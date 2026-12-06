@@ -5,6 +5,29 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.04.00 (Prompt no. 3) — 2026-12-06
+
+### What Changed
+- Added live **horizontal dashed Average (`Avg`) lines** across Temperature, Relative Humidity, and VPD charts in both **Charts** mode (one color-matched line per active sensor; secondary dashed Dew Point overlay skipped to avoid clutter) and **Compare Dates** mode (color-matched lines for both Line 1 and Line 2).
+- Strictly follows **GAPS STAY GAPS**: computes each line's average over real recorded readings inside the currently displayed window only, recalculating live on every zoom, pan, drag-zoom, preset, custom range, unit toggle, or Compare Dates change (draws nothing if a sensor has 0 real readings in view).
+- Added color-matched left-axis Avg value pills (widened left axis margin to `54px`) with anti-overlap spacing (`>= 16px`), tiny connector ticks when nudged, suppression of colliding gray Y-axis ticks, and a subtle `"Avg"` tag at the left inside edge of each dashed line.
+- Added **Sheet-first** settings in `SETTINGS.avgLine` (`enabled`, `dash`, `lineWidth`, `alpha`, `showLineTag`, plus `SETTINGS.text.optAvgLine` and `SETTINGS.text.setShowAvgLine`), synced live with toolbar **`Avg line`** toggles on Charts & Compare Dates, the **Settings** modal checkbox, and Control Sheet `Settings` overrides (`avgLine.enabled`).
+- Bumped displayed page version to `v00.04.00`. `apps-script/Code.gs` did **not** change (still `SENSOR SCRIPT 1`).
+
+### What Was Tested
+- `node tests/test_apps_script.js` — **PASSED** (`Code.gs` unchanged and verified).
+- `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 console/JS errors):
+  - Verified Avg line recalculates live across zoomed sub-ranges (warm morning window vs cool evening window).
+  - Verified Avg strictly excludes gaps (`54` real readings in `11:00–11:59`) and omits the Avg line when a sensor has `0` real readings in view (`11:37–11:40`).
+  - Verified Compare Dates renders both Line 1 and Line 2 Avg lines with non-overlapping left-axis pills (`>= 15.5px` separation).
+  - Verified toggling Avg line off/on via toolbar, Settings modal, Compare Dates toggle, and mocked Control Sheet `avgLine.enabled = false` override (with Sign Out resetting back to `true`).
+  - Verified clean rendering at desktop and `390×844` mobile viewports (0 px horizontal overflow, visual screenshot inspection confirmed zero clipping/overlap).
+
+### What Is Left
+- Ready for Prompt no. 4 on `Sensor Analyzer Brain > Prompts`.
+
+---
+
 ## v00.03.01 (docs — Prompt no. 1) — 2026-12-06
 
 ### What Changed

@@ -95,7 +95,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
 
     page.goto(INDEX_URL)
     version_text = page.locator("#versionBadge").text_content().strip()
-    assert version_text == "v00.03.01", f"Expected v00.03.01, got {version_text}"
+    assert version_text == "v00.04.00", f"Expected v00.04.00, got {version_text}"
     assert page.locator("#driveSignInBox").is_visible(), "Google Sign-In box should be visible when SETTINGS.googleBackend is wired"
 
     # 1. Load 3 made-up CSVs (2 overlapping for Test Alpha + 1 continuous for Test Beta)
@@ -152,6 +152,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
     page.uncheck("#chkDew")
     page.uncheck("#chkGaps")
     page.uncheck("#chkComfort")
+    page.uncheck("#chkAvgLine")
     page.wait_for_timeout(150)
 
     pixel_proof = page.evaluate(
@@ -159,7 +160,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
         const canvas = document.getElementById("canvasTemp");
         const ctx = canvas.getContext("2d");
         const dpr = canvas.width / canvas.getBoundingClientRect().width;
-        const padLeft = 48, padRight = 14, padTop = 10, padBottom = 26;
+        const padLeft = 54, padRight = 14, padTop = 10, padBottom = 26;
         const cssW = canvas.width / dpr, cssH = canvas.height / dpr;
         const plotW = cssW - padLeft - padRight, plotH = cssH - padTop - padBottom;
         const xMin = Date.UTC(2026, 0, 2, 11, 20, 0);
@@ -204,7 +205,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
         const canvas = document.getElementById("canvasTemp");
         const ctx = canvas.getContext("2d");
         const dpr = canvas.width / canvas.getBoundingClientRect().width;
-        const padLeft = 48, padRight = 14, padTop = 10, padBottom = 26;
+        const padLeft = 54, padRight = 14, padTop = 10, padBottom = 26;
         const cssW = canvas.width / dpr, cssH = canvas.height / dpr;
         const plotW = cssW - padLeft - padRight, plotH = cssH - padTop - padBottom;
         const xMin = Date.UTC(2026, 0, 2, 14, 5, 0);
@@ -225,17 +226,69 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert pixel_proof_2m["blue"] == 0, f"Alpha bridged 2-min gap: {pixel_proof_2m}"
     assert pixel_proof_2m["orange"] > 10
 
-    # 6. Honest hover readout at 11:38 (gap for Alpha, real reading for Beta)
+    # 5b. Dynamic Avg line tests: zoom recalc, gap exclusion, zero-point skip, Settings modal & toolbar toggle
+    page.check("#chkAvgLine")
     page.check("#chkDew")
     page.check("#chkGaps")
     page.check("#chkComfort")
+
+    # (a) Avg recalculates live across different zoomed windows (morning warm peak vs evening cool trough)
+    page.fill("#rangeStart", "2026-01-02T04:00")
+    page.fill("#rangeEnd", "2026-01-02T08:00")
+    page.click("#btnApplyRange")
+    page.wait_for_timeout(120)
+    avgs_morning = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')
+    assert len(avgs_morning) == 2, f"Expected 2 Avg lines (one per active sensor, excluding Dew Pt), got {avgs_morning}"
+    alpha_morning = next(a for a in avgs_morning if a["label"] == "Test Alpha")
+    assert alpha_morning["avg"] > 76.5, f"Expected morning warm peak avg > 76.5, got {alpha_morning}"
+
+    page.fill("#rangeStart", "2026-01-02T16:00")
+    page.fill("#rangeEnd", "2026-01-02T20:00")
+    page.click("#btnApplyRange")
+    page.wait_for_timeout(120)
+    avgs_evening = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')
+    alpha_evening = next(a for a in avgs_evening if a["label"] == "Test Alpha")
+    assert alpha_evening["avg"] < 73.5, f"Expected evening trough avg < 73.5, got {alpha_evening}"
+    assert alpha_morning["avg"] - alpha_evening["avg"] > 3.0
+
+    # (b) Avg strictly excludes gaps (Jan 2 11:00..11:59 has 54 real readings for Alpha)
+    expected_avg = sum(expected_alpha_11h) / len(expected_alpha_11h)
+    page.fill("#rangeStart", "2026-01-02T11:00")
+    page.fill("#rangeEnd", "2026-01-02T11:59")
+    page.click("#btnApplyRange")
+    page.wait_for_timeout(120)
+    avgs_gap_hour = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')
+    alpha_gap_avg = next(a for a in avgs_gap_hour if a["label"] == "Test Alpha")
+    assert alpha_gap_avg["count"] == 54, f"Expected 54 real readings in Avg line, got {alpha_gap_avg}"
+    assert abs(alpha_gap_avg["avg"] - expected_avg) < 0.01
+
+    # Inside Alpha's gap only (11:37..11:40): Alpha has 0 real readings -> NO Avg line for Alpha, only Beta!
+    page.fill("#rangeStart", "2026-01-02T11:37")
+    page.fill("#rangeEnd", "2026-01-02T11:40")
+    page.click("#btnApplyRange")
+    page.wait_for_timeout(120)
+    avgs_inside_gap = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')
+    assert [a["label"] for a in avgs_inside_gap] == ["Test Beta"], f"Expected only Test Beta Avg line inside Alpha's gap, got {avgs_inside_gap}"
+
+    # (d) Toolbar & Settings modal toggles hide/show Avg line
     page.fill("#rangeStart", "2026-01-02T11:20")
     page.fill("#rangeEnd", "2026-01-02T11:55")
     page.click("#btnApplyRange")
-    page.wait_for_timeout(120)
+    page.wait_for_timeout(100)
+    assert len(page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')) == 2
+    page.click("#btnSettings")
+    page.uncheck("#setShowAvgLine")
+    page.click("#btnSaveSettings")
+    page.wait_for_timeout(100)
+    assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")') == []
+    assert not page.locator("#chkAvgLine").is_checked()
+    page.check("#chkAvgLine")
+    page.wait_for_timeout(100)
+    assert len(page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')) == 2
 
+    # 6. Honest hover readout at 11:38 (gap for Alpha, real reading for Beta)
     box = page.locator("#canvasTemp").bounding_box()
-    hover_x = box["x"] + 48 + (18.0 / 35.0) * (box["width"] - 48 - 14)
+    hover_x = box["x"] + 54 + (18.0 / 35.0) * (box["width"] - 54 - 14)
     page.mouse.move(hover_x, box["y"] + box["height"] / 2)
     page.wait_for_timeout(120)
     readout_text = page.locator("#readoutTemp").text_content()
@@ -257,7 +310,6 @@ def run_local_tests(browser, files, expected_alpha_11h):
         return api.computeStatsForSlice(alpha.ts, valsF, Date.UTC(2026,0,2,11,0,0), Date.UTC(2026,0,2,11,59,0), 60);
     }"""
     )
-    expected_avg = sum(expected_alpha_11h) / len(expected_alpha_11h)
     assert stats_check["count"] == 54
     assert abs(stats_check["avg"] - expected_avg) < 0.01
 
@@ -272,7 +324,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert "14:11" in page.locator("#gapsTableWrap").text_content()
     page.click('[data-gap-quick="5"]')
 
-    # 9. Compare Dates (elapsed-time alignment + independent gaps)
+    # 9. Compare Dates (elapsed-time alignment + independent gaps + Line 1 & Line 2 Avg lines with anti-overlap)
     page.click("#tabCompare")
     page.wait_for_timeout(120)
     page.select_option("#cmpSensor", "Test Alpha")
@@ -280,10 +332,24 @@ def run_local_tests(browser, files, expected_alpha_11h):
     page.fill("#cmpL1End", "2026-01-02T11:55")
     page.dispatch_event("#cmpL1End", "change")
     page.click("#btnCmpPrevDay")
-    page.wait_for_timeout(120)
+    page.wait_for_timeout(150)
+
+    # Verify Compare Dates renders BOTH Line 1 & Line 2 Avg lines and prevents overlapping left-axis pills!
+    cmp_avgs = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("cmpCanvas_temp")')
+    assert len(cmp_avgs) == 2, f"Expected Line 1 & Line 2 Avg lines in Compare Dates, got {cmp_avgs}"
+    assert set(a["label"] for a in cmp_avgs) == {"Line 1", "Line 2"}
+    assert abs(cmp_avgs[1]["yLabel"] - cmp_avgs[0]["yLabel"]) >= 15.5, f"Compare Dates Avg pills overlapped: {cmp_avgs}"
+
+    # Verify Compare Dates toolbar toggle hides/shows both Avg lines
+    page.uncheck("#chkCmpAvgLine")
+    page.wait_for_timeout(80)
+    assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("cmpCanvas_temp")') == []
+    page.check("#chkCmpAvgLine")
+    page.wait_for_timeout(80)
+    assert len(page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("cmpCanvas_temp")')) == 2
 
     cbox = page.locator("#cmpCanvas_temp").bounding_box()
-    chover_x = cbox["x"] + 48 + (18.0 / 35.0) * (cbox["width"] - 48 - 14)
+    chover_x = cbox["x"] + 54 + (18.0 / 35.0) * (cbox["width"] - 54 - 14)
     page.mouse.move(chover_x, cbox["y"] + cbox["height"] / 2)
     page.wait_for_timeout(120)
     cmp_readout = page.locator("#cmpReadout_temp").text_content()
@@ -296,7 +362,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert "°C" in page.locator("#cmpSummaryTable").text_content()
     page.click("#btnUnitF")
 
-    # 11. Mobile layout (390x844): zero horizontal overflow + dark active tab contrast
+    # 11. Mobile layout (390x844): zero horizontal overflow + dark active tab contrast + Avg pills stay within plot bounds
     page.set_viewport_size({"width": 390, "height": 844})
     page.click("#tabCharts")
     page.wait_for_timeout(150)
@@ -304,6 +370,9 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert overflow <= 1, f"Mobile horizontal overflow: {overflow}px"
     tab_bg = page.eval_on_selector("#tabCharts", "el => getComputedStyle(el).backgroundColor")
     assert tab_bg == "rgb(15, 23, 42)", f"Active tab background broken on hover: {tab_bg}"
+    mob_avgs = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')
+    assert len(mob_avgs) == 2
+    assert abs(mob_avgs[1]["yLabel"] - mob_avgs[0]["yLabel"]) >= 15.5
 
     assert not console_errors, f"Local test console/JS errors: {console_errors}"
     context.close()
@@ -368,6 +437,7 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
                     "settings": {
                         "text.title": "Platts Sensor Dashboard",
                         "gap.listMinMinutes": 2,
+                        "avgLine.enabled": "false",
                         "sensorNames.Test Alpha": "Hallway Alpha",
                     },
                     "files": [
@@ -435,6 +505,9 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert "Hallway Alpha" in page.locator("#sensorStrip").text_content()
     assert "Owner" in page.locator("#authUserInfo").text_content()
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().gap.listMinMinutes") == 2
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().avgLine.enabled") is False
+    assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")') == []
+    assert not page.locator("#chkAvgLine").is_checked()
     assert page.evaluate("() => window.localStorage.length + window.sessionStorage.length") == 0
 
     # Case C: Sign Out clears readings from RAM and resets Sheet overrides back to code defaults
@@ -442,6 +515,7 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     page.wait_for_selector("#emptyState:not(.hidden)")
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getState().sensors.size") == 0
     assert page.locator("#txtTitle").text_content() == "Sensor Analyzer"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().avgLine.enabled") is True
 
     # Case D: Sensor-restricted viewer -> sees ONLY Test Alpha (renamed Hallway Alpha), never Test Beta
     page.evaluate(
@@ -474,7 +548,7 @@ def run_tests():
             run_mocked_drive_backend_tests(browser, csv_contents)
             browser.close()
 
-    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.03.01)!")
+    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.04.00)!")
 
 
 if __name__ == "__main__":

@@ -821,7 +821,7 @@
     <div>
       <div class="brand">
         <h1 id="txtTitle">Sensor Analyzer</h1>
-        <span class="version-badge" id="versionBadge">v00.03.01</span>
+        <span class="version-badge" id="versionBadge">v00.04.00</span>
       </div>
       <div class="privacy-pill" id="txtPrivacy">Readings stay in browser memory only — nothing is stored on your device.</div>
     </div>
@@ -936,6 +936,7 @@
           <label class="toggle-pill"><input type="checkbox" id="chkVpd" checked> <span id="lblOptVpd">VPD</span></label>
           <label class="toggle-pill"><input type="checkbox" id="chkGaps" checked> <span id="lblOptGaps">Gap markers</span></label>
           <label class="toggle-pill"><input type="checkbox" id="chkComfort" checked> <span id="lblOptComfort">Comfort bands</span></label>
+          <label class="toggle-pill"><input type="checkbox" id="chkAvgLine" checked> <span id="lblOptAvgLine">Avg line</span></label>
         </div>
       </div>
     </section>
@@ -992,6 +993,7 @@
             <button type="button" class="btn-sm" id="btnCmpPrevDay">Prev Day</button>
             <button type="button" class="btn-sm" id="btnCmpPrevWeek">Prev Week</button>
             <button type="button" class="btn-sm" id="btnCmpPrevMonth">Prev Month</button>
+            <label class="toggle-pill"><input type="checkbox" id="chkCmpAvgLine" checked> <span id="lblCmpOptAvgLine">Avg line</span></label>
           </div>
         </div>
 
@@ -1139,6 +1141,12 @@
         <label>Comfort VPD High (kPa)</label>
         <input type="number" id="setVpdHigh" step="0.05">
       </div>
+      <div class="field" style="grid-column:1/-1;">
+        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);">
+          <input type="checkbox" id="setShowAvgLine" checked>
+          <span id="lblSetShowAvgLine">Show horizontal dashed Avg line on charts</span>
+        </label>
+      </div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
       <div style="display:flex;gap:6px;">
@@ -1159,7 +1167,7 @@
    Code defaults below act ONLY as fallbacks if a key is omitted.
    ============================================================================ */
 const SETTINGS = {
-  version: "v00.03.01",
+  version: "v00.04.00",
   googleBackend: {
     clientId: "518028041919-d6dir799lk0ml484ni3l6fuapj404dij.apps.googleusercontent.com",
     webAppUrl: "https://script.google.com/macros/s/AKfycbxBUOYLecKap83XcAKbXeqMWZQqurBCjRaD6AEVUOzmLBcSzzrgOXM02KMxYsgMX-ts/exec",
@@ -1176,6 +1184,13 @@ const SETTINGS = {
     lineBreakMultiplier: 1.5,    // Any step > 1.5x interval (90s) ALWAYS breaks the chart line
     listMinMinutes: 5,           // Smallest missing duration listed in Gaps view & shaded on charts
     showGapBandsOnChart: true
+  },
+  avgLine: {
+    enabled: true,               // Horizontal dashed Avg line across each chart (live for visible range)
+    dash: [6, 4],                // Dash pattern [dashPx, gapPx]
+    lineWidth: 1.5,
+    alpha: 0.85,
+    showLineTag: true            // Small "Avg" tag near the left edge of each dashed line
   },
   defaults: {
     rangePreset: "1W",           // "1H", "1D", "1W", "1M", "1Y", "ALL"
@@ -1239,6 +1254,8 @@ const SETTINGS = {
     optVpd: "VPD",
     optGaps: "Gap markers",
     optComfort: "Comfort bands",
+    optAvgLine: "Avg line",
+    setShowAvgLine: "Show horizontal dashed Avg line on charts",
     labelAvg: "Avg",
     labelMin: "Min",
     labelMax: "Max",
@@ -1269,10 +1286,11 @@ const SETTINGS = {
    FALLBACK SETTINGS (used only if a key is missing from SETTINGS / Sheet)
    ============================================================================ */
 const FALLBACK_SETTINGS = {
-  version: "v00.03.01",
+  version: "v00.04.00",
   googleBackend: { clientId: "", webAppUrl: "", batchMaxBytes: 4194304, batchMaxFiles: 10, maxConcurrentBatches: 2 },
   units: { temp: "F", vpd: "kPa" },
   gap: { expectedIntervalSec: 60, lineBreakMultiplier: 1.5, listMinMinutes: 5, showGapBandsOnChart: true },
+  avgLine: { enabled: true, dash: [6, 4], lineWidth: 1.5, alpha: 0.85, showLineTag: true },
   defaults: { rangePreset: "1W", activeTab: "charts", showTemp: true, showDewPoint: true, showRh: true, showVpd: true, showComfortBands: true, compareDurationHours: 24 },
   comfort: { tempF: [68, 76], rh: [40, 60], vpdKpa: [0.8, 1.2] },
   colors: {
@@ -1294,6 +1312,7 @@ const FALLBACK_SETTINGS = {
     tabCharts: "Charts", tabCompare: "Compare Dates", tabStats: "Stats", tabGaps: "Gaps",
     rangeFrom: "From", rangeTo: "To", btnApply: "Apply",
     optTemp: "Temp", optDew: "Dew Pt", optRh: "RH", optVpd: "VPD", optGaps: "Gap markers", optComfort: "Comfort bands",
+    optAvgLine: "Avg line", setShowAvgLine: "Show horizontal dashed Avg line on charts",
     labelAvg: "Avg", labelMin: "Min", labelMax: "Max",
     chartTemp: "Temperature", chartDew: "Dew Point", chartRh: "Relative Humidity", chartVpd: "VPD",
     chartHint: "Drag to zoom · Tap/hover to read",
@@ -1404,6 +1423,7 @@ const FALLBACK_SETTINGS = {
     showVpd: CFG.defaults.showVpd,
     showGapBands: CFG.gap.showGapBandsOnChart,
     showComfort: CFG.defaults.showComfortBands,
+    showAvgLine: CFG.avgLine.enabled,
     hoverTs: null,
     // Compare Dates state
     cmpSensorKey: null,
@@ -1906,6 +1926,7 @@ const FALLBACK_SETTINGS = {
     state.showVpd = CFG.defaults.showVpd;
     state.showGapBands = CFG.gap.showGapBandsOnChart;
     state.showComfort = CFG.defaults.showComfortBands;
+    state.showAvgLine = CFG.avgLine.enabled;
     state.activePreset = CFG.defaults.rangePreset;
     applyStaticText();
   }
@@ -2074,6 +2095,7 @@ const FALLBACK_SETTINGS = {
     lastSheetSettings = null;
     CFG = deepMerge(FALLBACK_SETTINGS, typeof SETTINGS !== "undefined" ? SETTINGS : {});
     state.unitTemp = CFG.units.temp;
+    state.showAvgLine = CFG.avgLine.enabled;
     renderAll();
     showToast("Signed out and cleared readings from browser memory.");
   }
@@ -2434,14 +2456,15 @@ const FALLBACK_SETTINGS = {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
 
-    const pad = { top: 10, right: 14, bottom: 26, left: 48 };
+    const pad = { top: 10, right: 14, bottom: 26, left: 54 };
     const plotW = Math.max(40, cssW - pad.left - pad.right);
     const plotH = Math.max(40, cssH - pad.top - pad.bottom);
 
     const { xMin, xMax, seriesList, gapBands, comfortRange, hoverX, isElapsed, dragRange, metric } = spec;
 
-    // Save layout metadata for pointer interactions
-    chartInstances.set(canvas, { spec, pad, plotW, plotH, cssW, cssH });
+    // Save layout metadata for pointer interactions and diagnostics
+    const instanceMeta = { spec, pad, plotW, plotH, cssW, cssH, avgLines: [] };
+    chartInstances.set(canvas, instanceMeta);
 
     if (!Number.isFinite(xMin) || !Number.isFinite(xMax) || xMax <= xMin) {
       ctx.fillStyle = CFG.colors.axisText;
@@ -2490,6 +2513,75 @@ const FALLBACK_SETTINGS = {
 
     const toX = x => pad.left + ((x - xMin) / xSpan) * plotW;
     const toY = y => pad.top + plotH - ((y - yAxisMin) / ySpan) * plotH;
+
+    // Pre-compute visible-window horizontal Avg lines (STRICTLY real readings only; GAPS STAY GAPS)
+    const avgLines = [];
+    if (spec.showAvgLine) {
+      for (const ser of seriesList) {
+        if (ser.dashed) continue; // Skip secondary dashed overlay (e.g. Dew Point on Temp chart)
+        const i0 = lowerBound(ser.x, xMin);
+        const i1 = upperBound(ser.x, xMax);
+        let sum = 0;
+        let count = 0;
+        for (let i = i0; i < i1; i++) {
+          const v = ser.y[i];
+          if (!Number.isFinite(v)) continue;
+          sum += v;
+          count++;
+        }
+        if (count === 0) continue; // Zero real readings in view -> draw no Avg line
+        const avg = sum / count;
+        const yRaw = toY(avg);
+        const mType = ser.metric || metric;
+        const axisText = mType === "vpd"
+          ? avg.toFixed(2)
+          : mType === "rh"
+            ? `${avg.toFixed(1)}%`
+            : `${avg.toFixed(1)}°`;
+        avgLines.push({
+          label: ser.label,
+          color: ser.color,
+          avg,
+          count,
+          yRaw,
+          yLabel: yRaw,
+          axisText
+        });
+      }
+
+      // Resolve anti-overlap Y positions for left-axis badges (and inner Avg tags)
+      if (avgLines.length) {
+        const minLabelY = pad.top + 8;
+        const maxLabelY = pad.top + plotH - 8;
+        const minSpacing = 16;
+        avgLines.sort((a, b) => a.yRaw - b.yRaw);
+        for (const item of avgLines) {
+          item.yLabel = Math.max(minLabelY, Math.min(maxLabelY, item.yRaw));
+        }
+        for (let i = 1; i < avgLines.length; i++) {
+          if (avgLines[i].yLabel - avgLines[i - 1].yLabel < minSpacing) {
+            avgLines[i].yLabel = avgLines[i - 1].yLabel + minSpacing;
+          }
+        }
+        if (avgLines[avgLines.length - 1].yLabel > maxLabelY) {
+          avgLines[avgLines.length - 1].yLabel = maxLabelY;
+          for (let i = avgLines.length - 2; i >= 0; i--) {
+            if (avgLines[i + 1].yLabel - avgLines[i].yLabel < minSpacing) {
+              avgLines[i].yLabel = avgLines[i + 1].yLabel - minSpacing;
+            }
+          }
+          if (avgLines[0].yLabel < minLabelY) {
+            avgLines[0].yLabel = minLabelY;
+            for (let i = 1; i < avgLines.length; i++) {
+              if (avgLines[i].yLabel - avgLines[i - 1].yLabel < minSpacing) {
+                avgLines[i].yLabel = Math.min(maxLabelY, avgLines[i - 1].yLabel + minSpacing);
+              }
+            }
+          }
+        }
+      }
+    }
+    instanceMeta.avgLines = avgLines;
 
     // 1. Plot background & grid
     ctx.fillStyle = "#ffffff";
@@ -2594,6 +2686,43 @@ const FALLBACK_SETTINGS = {
       ctx.restore();
     }
 
+    // 6b. Dynamic horizontal dashed Avg lines (drawn over series so always readable)
+    if (avgLines.length) {
+      const avgCfg = CFG.avgLine || FALLBACK_SETTINGS.avgLine;
+      const dashPat = Array.isArray(avgCfg.dash) && avgCfg.dash.length ? avgCfg.dash : [6, 4];
+      const avgTag = (CFG.text && CFG.text.labelAvg) || "Avg";
+      for (const item of avgLines) {
+        if (item.yRaw < pad.top - 1 || item.yRaw > pad.top + plotH + 1) continue;
+        const ly = Math.round(item.yRaw) + 0.5;
+        ctx.save();
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = avgCfg.lineWidth || 1.5;
+        ctx.globalAlpha = avgCfg.alpha !== undefined ? avgCfg.alpha : 0.85;
+        ctx.setLineDash(dashPat);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, ly);
+        ctx.lineTo(pad.left + plotW, ly);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (avgCfg.showLineTag) {
+          ctx.font = "700 9px system-ui, sans-serif";
+          const tw = ctx.measureText(avgTag).width;
+          const tagY = Math.max(pad.top + 8, Math.min(pad.top + plotH - 8, item.yLabel));
+          const tx = pad.left + 4;
+          ctx.globalAlpha = 0.88;
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(tx - 1, tagY - 6, tw + 4, 12);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = item.color;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(avgTag, tx + 1, tagY);
+        }
+        ctx.restore();
+      }
+    }
+
     // 7. Drag-zoom selection overlay
     if (dragRange) {
       const dx1 = toX(Math.min(dragRange.x1, dragRange.x2));
@@ -2640,7 +2769,7 @@ const FALLBACK_SETTINGS = {
     ctx.lineWidth = 1;
     ctx.strokeRect(pad.left + 0.5, pad.top + 0.5, plotW - 1, plotH - 1);
 
-    // 10. Y-axis labels
+    // 10. Y-axis labels (hide ticks that would collide behind an Avg pill)
     ctx.fillStyle = CFG.colors.axisText;
     ctx.font = "11px system-ui, sans-serif";
     ctx.textAlign = "right";
@@ -2648,8 +2777,54 @@ const FALLBACK_SETTINGS = {
     for (const tick of yTicks) {
       const py = toY(tick);
       if (py < pad.top - 4 || py > pad.top + plotH + 4) continue;
+      if (avgLines.some(a => Math.abs(a.yLabel - py) < 11)) continue;
       const lbl = metric === "vpd" ? tick.toFixed(2) : (Number.isInteger(tick) ? String(tick) : tick.toFixed(1));
       ctx.fillText(lbl, pad.left - 6, py);
+    }
+
+    // 10b. Left-axis colored Avg value pills (anti-overlap with connector ticks when nudged)
+    if (avgLines.length) {
+      ctx.save();
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const item of avgLines) {
+        const tw = ctx.measureText(item.axisText).width;
+        const pillW = Math.min(pad.left - 5, Math.ceil(tw) + 8);
+        const pillH = 15;
+        const px = Math.max(2, pad.left - 3 - pillW);
+        const py = Math.round(item.yLabel - pillH / 2);
+
+        // Connector tick from pill right edge to actual Avg line Y when nudged
+        if (Math.abs(item.yLabel - item.yRaw) > 1.5 && item.yRaw >= pad.top && item.yRaw <= pad.top + plotH) {
+          ctx.strokeStyle = item.color;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(px + pillW, item.yLabel);
+          ctx.lineTo(pad.left, item.yRaw);
+          ctx.stroke();
+        }
+
+        // Rounded pill background
+        const r = 4;
+        ctx.fillStyle = item.color;
+        ctx.beginPath();
+        ctx.moveTo(px + r, py);
+        ctx.lineTo(px + pillW - r, py);
+        ctx.quadraticCurveTo(px + pillW, py, px + pillW, py + r);
+        ctx.lineTo(px + pillW, py + pillH - r);
+        ctx.quadraticCurveTo(px + pillW, py + pillH, px + pillW - r, py + pillH);
+        ctx.lineTo(px + r, py + pillH);
+        ctx.quadraticCurveTo(px, py + pillH, px, py + pillH - r);
+        ctx.lineTo(px, py + r);
+        ctx.quadraticCurveTo(px, py, px + r, py);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(item.axisText, px + pillW / 2, py + pillH / 2 + 0.5);
+      }
+      ctx.restore();
     }
 
     // 11. X-axis labels
@@ -2995,6 +3170,9 @@ const FALLBACK_SETTINGS = {
     document.getElementById("lblOptVpd").textContent = T.optVpd;
     document.getElementById("lblOptGaps").textContent = T.optGaps;
     document.getElementById("lblOptComfort").textContent = T.optComfort;
+    document.getElementById("lblOptAvgLine").textContent = T.optAvgLine;
+    document.getElementById("lblCmpOptAvgLine").textContent = T.optAvgLine;
+    document.getElementById("lblSetShowAvgLine").textContent = T.setShowAvgLine;
     document.getElementById("txtChartTemp").textContent = T.chartTemp;
     document.getElementById("txtChartRh").textContent = T.chartRh;
     document.getElementById("txtChartVpd").textContent = T.chartVpd;
@@ -3020,6 +3198,8 @@ const FALLBACK_SETTINGS = {
     document.getElementById("chkVpd").checked = state.showVpd;
     document.getElementById("chkGaps").checked = state.showGapBands;
     document.getElementById("chkComfort").checked = state.showComfort;
+    document.getElementById("chkAvgLine").checked = state.showAvgLine;
+    document.getElementById("chkCmpAvgLine").checked = state.showAvgLine;
   }
 
   function renderSensorStrip() {
@@ -3203,6 +3383,7 @@ const FALLBACK_SETTINGS = {
         comfortRange: tempComfort,
         showGapBands: state.showGapBands,
         showComfort: state.showComfort,
+        showAvgLine: state.showAvgLine,
         hoverX: state.hoverTs,
         dragRange,
         isElapsed: false,
@@ -3233,6 +3414,7 @@ const FALLBACK_SETTINGS = {
         comfortRange: CFG.comfort.rh,
         showGapBands: state.showGapBands,
         showComfort: state.showComfort,
+        showAvgLine: state.showAvgLine,
         hoverX: state.hoverTs,
         dragRange,
         isElapsed: false,
@@ -3263,6 +3445,7 @@ const FALLBACK_SETTINGS = {
         comfortRange: CFG.comfort.vpdKpa,
         showGapBands: state.showGapBands,
         showComfort: state.showComfort,
+        showAvgLine: state.showAvgLine,
         hoverX: state.hoverTs,
         dragRange,
         isElapsed: false,
@@ -3405,6 +3588,7 @@ const FALLBACK_SETTINGS = {
           comfortRange: m === "temp" ? tempComfort : m === "rh" ? CFG.comfort.rh : m === "vpd" ? CFG.comfort.vpdKpa : null,
           showGapBands: state.showGapBands,
           showComfort: state.showComfort,
+          showAvgLine: state.showAvgLine,
           hoverX: state.cmpHoverElapsed,
           dragRange: null,
           isElapsed: true,
@@ -3704,6 +3888,7 @@ const FALLBACK_SETTINGS = {
     document.getElementById("setRhHigh").value = CFG.comfort.rh[1];
     document.getElementById("setVpdLow").value = CFG.comfort.vpdKpa[0];
     document.getElementById("setVpdHigh").value = CFG.comfort.vpdKpa[1];
+    document.getElementById("setShowAvgLine").checked = Boolean(state.showAvgLine);
     document.getElementById("settingsModal").classList.add("open");
   }
 
@@ -3727,6 +3912,8 @@ const FALLBACK_SETTINGS = {
       Number(document.getElementById("setVpdLow").value),
       Number(document.getElementById("setVpdHigh").value)
     ];
+    state.showAvgLine = document.getElementById("setShowAvgLine").checked;
+    CFG.avgLine.enabled = state.showAvgLine;
     closeSettingsModal();
     renderAll();
     showToast("Settings updated.");
@@ -3869,6 +4056,16 @@ const FALLBACK_SETTINGS = {
     document.getElementById("chkVpd").addEventListener("change", e => { state.showVpd = e.target.checked; renderMainCharts(null); });
     document.getElementById("chkGaps").addEventListener("change", e => { state.showGapBands = e.target.checked; renderMainCharts(null); });
     document.getElementById("chkComfort").addEventListener("change", e => { state.showComfort = e.target.checked; renderMainCharts(null); });
+    const setShowAvgLine = checked => {
+      state.showAvgLine = checked;
+      CFG.avgLine.enabled = checked;
+      document.getElementById("chkAvgLine").checked = checked;
+      document.getElementById("chkCmpAvgLine").checked = checked;
+      if (state.activeTab === "charts") renderMainCharts(null);
+      else if (state.activeTab === "compare") renderCompareCharts();
+    };
+    document.getElementById("chkAvgLine").addEventListener("change", e => setShowAvgLine(e.target.checked));
+    document.getElementById("chkCmpAvgLine").addEventListener("change", e => setShowAvgLine(e.target.checked));
 
     // Compare controls
     document.getElementById("cmpSensor").addEventListener("change", e => {
@@ -3954,6 +4151,7 @@ const FALLBACK_SETTINGS = {
       const base = deepMerge(FALLBACK_SETTINGS, typeof SETTINGS !== "undefined" ? SETTINGS : {});
       CFG = applyFlatSheetSettings(base, lastSheetSettings);
       state.unitTemp = CFG.units.temp;
+      state.showAvgLine = CFG.avgLine.enabled;
       closeSettingsModal();
       renderAll();
       showToast("Settings reset to defaults.");
@@ -3982,6 +4180,11 @@ const FALLBACK_SETTINGS = {
     applyFlatSheetSettings,
     handleGoogleCredentialResponse,
     signOutGoogle,
+    getRenderedAvgLines: (canvasId) => {
+      const c = document.getElementById(canvasId);
+      const meta = c ? chartInstances.get(c) : null;
+      return meta && meta.avgLines ? meta.avgLines.map(x => Object.assign({}, x)) : [];
+    },
     configureBackendForTest: (cfg) => {
       CFG.googleBackend = Object.assign({}, CFG.googleBackend, cfg || {});
       initGoogleSignIn();
