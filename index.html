@@ -1,0 +1,3392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sensor Analyzer</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --success: #16a34a;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .num { font-variant-numeric: tabular-nums; }
+
+  .app {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 12px 12px 48px;
+  }
+
+  /* Header */
+  .header {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .version-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid #bfdbfe;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .privacy-pill {
+    font-size: 11px;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  button, .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 36px;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+
+  button:not(.btn-primary):not(.active):not(.btn-danger):hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+  }
+
+  .btn-sm {
+    padding: 5px 9px;
+    min-height: 30px;
+    font-size: 12px;
+  }
+
+  .btn-danger {
+    color: var(--danger);
+    border-color: #fecaca;
+    background: var(--danger-soft);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: #fee2e2;
+  }
+
+  .segmented {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f8fafc;
+  }
+
+  .segmented button {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    min-height: 34px;
+    padding: 6px 10px;
+    color: var(--muted);
+  }
+
+  .segmented button.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* Sensor strip */
+  .sensor-strip {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .sensor-chip {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    user-select: none;
+    transition: opacity 0.15s, border-color 0.15s;
+  }
+
+  .sensor-chip.inactive {
+    opacity: 0.48;
+    background: #f8fafc;
+  }
+
+  .sensor-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .sensor-chip-info {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+  }
+
+  .sensor-chip-name {
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .sensor-chip-meta {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .gap-pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+  }
+
+  /* Tabs */
+  .tabs-bar {
+    margin-top: 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tab-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-weight: 600;
+    color: var(--muted);
+    min-height: 38px;
+  }
+
+  .tab-btn.active {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+
+  /* Controls Panel */
+  .controls-card {
+    margin-top: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .preset-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .preset-btn {
+    padding: 5px 10px;
+    min-height: 32px;
+    font-size: 12px;
+    border-radius: 7px;
+  }
+
+  .preset-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .date-inputs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  input[type="datetime-local"],
+  input[type="number"],
+  input[type="text"],
+  select {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--text);
+    background: #fff;
+    min-height: 34px;
+  }
+
+  .toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .toggle-pill input { margin: 0; accent-color: var(--accent); }
+
+  /* KPI Grid */
+  .kpi-grid {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  @media (max-width: 820px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .kpi-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .kpi-avg {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 4px 0 2px;
+    letter-spacing: -0.02em;
+  }
+
+  .kpi-minmax {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Chart cards */
+  .charts-stack {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px 8px;
+    box-shadow: var(--shadow);
+  }
+
+  .chart-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .chart-title {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chart-subtitle {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .readout-bar {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    min-height: 30px;
+  }
+
+  .readout-time {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .readout-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .readout-gap {
+    color: #b91c1c;
+    font-weight: 700;
+    background: #fef2f2;
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid #fecaca;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 230px;
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  @media (max-width: 640px) {
+    .canvas-wrap { height: 200px; }
+  }
+
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Empty / Drop zone */
+  .empty-state {
+    margin-top: 16px;
+    background: var(--card);
+    border: 2px dashed #cbd5e1;
+    border-radius: var(--radius);
+    padding: 36px 20px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+
+  .empty-state.dragover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .empty-state h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+  }
+
+  .empty-state p {
+    margin: 0 auto 16px;
+    max-width: 480px;
+    color: var(--muted);
+  }
+
+  /* Tables */
+  .section-card {
+    margin-top: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .section-card h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    background: #f8fafc;
+    position: sticky;
+    top: 0;
+  }
+
+  tr:hover td { background: #f8fafc; }
+
+  .range-bar-track {
+    position: relative;
+    width: 110px;
+    height: 10px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .range-bar-span {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    background: #93c5fd;
+    border-radius: 999px;
+  }
+
+  .range-bar-avg {
+    position: absolute;
+    top: -1px;
+    width: 4px;
+    height: 12px;
+    background: #1d4ed8;
+    border-radius: 2px;
+    transform: translateX(-50%);
+  }
+
+  /* Compare grid */
+  .compare-pickers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  @media (max-width: 720px) {
+    .compare-pickers { grid-template-columns: 1fr; }
+  }
+
+  .compare-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    background: #f8fafc;
+  }
+
+  .compare-box-title {
+    font-weight: 700;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  /* Modal (Settings) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1000;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: var(--card);
+    border-radius: var(--radius);
+    max-width: 540px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 16px;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-header h2 { margin: 0; font-size: 16px; }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  @media (max-width: 480px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--text);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    z-index: 1100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .toast.show { opacity: 1; }
+
+  .hidden { display: none !important; }
+
+  .banner-note {
+    font-size: 12px;
+    color: var(--muted);
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+
+  .status-line {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <!-- Header -->
+  <header class="header">
+    <div>
+      <div class="brand">
+        <h1 id="txtTitle">Sensor Analyzer</h1>
+        <span class="version-badge" id="versionBadge">v00.01.00</span>
+      </div>
+      <div class="privacy-pill" id="txtPrivacy">Local only — files stay in your browser and are never uploaded.</div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-primary" id="btnChooseFolder">Choose Folder</button>
+      <button type="button" id="btnAddFiles">Add Files</button>
+      <div class="segmented" role="group" aria-label="Temperature Unit">
+        <button type="button" id="btnUnitF" class="active">°F</button>
+        <button type="button" id="btnUnitC">°C</button>
+      </div>
+      <button type="button" id="btnSettings">Settings</button>
+      <button type="button" class="btn-danger hidden" id="btnClear">Clear</button>
+    </div>
+    <input type="file" id="inputFolder" webkitdirectory directory multiple accept=".csv,text/csv" class="hidden">
+    <input type="file" id="inputFiles" multiple accept=".csv,text/csv" class="hidden">
+  </header>
+
+  <div class="status-line hidden" id="loadStatus"></div>
+
+  <!-- Sensor chips -->
+  <div class="sensor-strip hidden" id="sensorStrip"></div>
+
+  <!-- Empty state -->
+  <section class="empty-state" id="emptyState">
+    <h2 id="txtEmptyHeading">Load Govee CSV Exports</h2>
+    <p id="txtEmptyBody">Pick your Readings folder or select one or more Govee export CSV files. Overlapping exports for the same sensor merge automatically with duplicate timestamps removed. Gaps stay empty and are never filled in.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+      <button type="button" class="btn-primary" id="btnEmptyFolder">Choose Folder</button>
+      <button type="button" id="btnEmptyFiles">Add Files</button>
+    </div>
+  </section>
+
+  <!-- Main Workspace (shown once data is loaded) -->
+  <main id="workspace" class="hidden">
+    <!-- Mode Tabs -->
+    <nav class="tabs-bar" id="tabsBar">
+      <button type="button" class="tab-btn active" data-tab="charts" id="tabCharts">Charts</button>
+      <button type="button" class="tab-btn" data-tab="compare" id="tabCompare">Compare Dates</button>
+      <button type="button" class="tab-btn" data-tab="stats" id="tabStats">Stats</button>
+      <button type="button" class="tab-btn" data-tab="gaps" id="tabGaps">Gaps</button>
+    </nav>
+
+    <!-- Shared Range Bar (Charts, Stats, Gaps) -->
+    <section class="controls-card" id="rangeControls">
+      <div class="controls-row" style="justify-content:space-between;">
+        <div class="preset-group" id="presetGroup">
+          <button type="button" class="preset-btn" data-preset="1H">1H</button>
+          <button type="button" class="preset-btn" data-preset="1D">1D</button>
+          <button type="button" class="preset-btn" data-preset="1W">1W</button>
+          <button type="button" class="preset-btn" data-preset="1M">1M</button>
+          <button type="button" class="preset-btn" data-preset="1Y">1Y</button>
+          <button type="button" class="preset-btn" data-preset="ALL">All</button>
+        </div>
+        <div class="controls-row">
+          <button type="button" class="btn-sm" id="btnPanLeft" title="Previous range">◀</button>
+          <button type="button" class="btn-sm" id="btnZoomIn" title="Zoom in">＋</button>
+          <button type="button" class="btn-sm" id="btnZoomOut" title="Zoom out">－</button>
+          <button type="button" class="btn-sm" id="btnPanRight" title="Next range">▶</button>
+        </div>
+      </div>
+
+      <div class="controls-row" style="justify-content:space-between;">
+        <div class="date-inputs">
+          <label style="font-size:12px;color:var(--muted);font-weight:600;" id="lblRangeFrom">From</label>
+          <input type="datetime-local" id="rangeStart">
+          <label style="font-size:12px;color:var(--muted);font-weight:600;" id="lblRangeTo">To</label>
+          <input type="datetime-local" id="rangeEnd">
+          <button type="button" class="btn-sm" id="btnApplyRange">Apply</button>
+        </div>
+
+        <div class="controls-row" id="chartOptionsRow">
+          <label class="toggle-pill"><input type="checkbox" id="chkTemp" checked> <span id="lblOptTemp">Temp</span></label>
+          <label class="toggle-pill"><input type="checkbox" id="chkDew" checked> <span id="lblOptDew">Dew Pt</span></label>
+          <label class="toggle-pill"><input type="checkbox" id="chkRh" checked> <span id="lblOptRh">RH</span></label>
+          <label class="toggle-pill"><input type="checkbox" id="chkVpd" checked> <span id="lblOptVpd">VPD</span></label>
+          <label class="toggle-pill"><input type="checkbox" id="chkGaps" checked> <span id="lblOptGaps">Gap markers</span></label>
+          <label class="toggle-pill"><input type="checkbox" id="chkComfort" checked> <span id="lblOptComfort">Comfort bands</span></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: CHARTS -->
+    <section id="viewCharts">
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="charts-stack" id="chartsStack">
+        <div class="chart-card" id="cardTemp">
+          <div class="chart-header">
+            <div class="chart-title"><span id="txtChartTemp">Temperature</span> <span class="chart-subtitle" id="subChartTemp"></span></div>
+            <div class="chart-subtitle" id="hintChartTemp">Drag to zoom · Tap/hover to read</div>
+          </div>
+          <div class="readout-bar num" id="readoutTemp"></div>
+          <div class="canvas-wrap"><canvas id="canvasTemp"></canvas></div>
+        </div>
+
+        <div class="chart-card" id="cardRh">
+          <div class="chart-header">
+            <div class="chart-title"><span id="txtChartRh">Relative Humidity</span> <span class="chart-subtitle" id="subChartRh"></span></div>
+          </div>
+          <div class="readout-bar num" id="readoutRh"></div>
+          <div class="canvas-wrap"><canvas id="canvasRh"></canvas></div>
+        </div>
+
+        <div class="chart-card" id="cardVpd">
+          <div class="chart-header">
+            <div class="chart-title"><span id="txtChartVpd">VPD (Vapor Pressure Deficit)</span> <span class="chart-subtitle" id="subChartVpd"></span></div>
+          </div>
+          <div class="readout-bar num" id="readoutVpd"></div>
+          <div class="canvas-wrap"><canvas id="canvasVpd"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: COMPARE DATES -->
+    <section id="viewCompare" class="hidden">
+      <div class="controls-card">
+        <div class="controls-row" style="justify-content:space-between;">
+          <div class="controls-row">
+            <label style="font-size:12px;font-weight:700;color:var(--muted);" id="lblCmpSensor">Sensor</label>
+            <select id="cmpSensor"></select>
+            <label style="font-size:12px;font-weight:700;color:var(--muted);" id="lblCmpMetric">Chart</label>
+            <select id="cmpMetric">
+              <option value="all">All (Temp, RH, VPD)</option>
+              <option value="temp">Temperature</option>
+              <option value="rh">Relative Humidity</option>
+              <option value="vpd">VPD</option>
+              <option value="dew">Dew Point</option>
+            </select>
+          </div>
+          <div class="controls-row">
+            <span style="font-size:12px;color:var(--muted);font-weight:600;">Quick Line 2:</span>
+            <button type="button" class="btn-sm" id="btnCmpPrevDay">Prev Day</button>
+            <button type="button" class="btn-sm" id="btnCmpPrevWeek">Prev Week</button>
+            <button type="button" class="btn-sm" id="btnCmpPrevMonth">Prev Month</button>
+          </div>
+        </div>
+
+        <div class="compare-pickers">
+          <div class="compare-box">
+            <div class="compare-box-title"><span class="sensor-dot" id="dotLine1"></span><span id="txtLine1Label">Line 1</span></div>
+            <div class="date-inputs">
+              <input type="datetime-local" id="cmpL1Start">
+              <span>→</span>
+              <input type="datetime-local" id="cmpL1End">
+            </div>
+          </div>
+          <div class="compare-box">
+            <div class="compare-box-title"><span class="sensor-dot" id="dotLine2"></span><span id="txtLine2Label">Line 2</span></div>
+            <div class="date-inputs">
+              <input type="datetime-local" id="cmpL2Start">
+              <span>→</span>
+              <input type="datetime-local" id="cmpL2End">
+            </div>
+          </div>
+        </div>
+        <div class="banner-note" id="txtCmpNote">Aligned by elapsed time from each range's start. Each line keeps its own gaps independently.</div>
+      </div>
+
+      <div class="charts-stack" id="compareChartsStack"></div>
+
+      <div class="section-card">
+        <h3 id="txtCmpSummaryTitle">Line 1 vs Line 2 Summary (Real Readings Only)</h3>
+        <div class="table-wrap" id="cmpSummaryTable"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: STATS -->
+    <section id="viewStats" class="hidden">
+      <div class="controls-card">
+        <div class="controls-row" style="justify-content:space-between;">
+          <div class="controls-row">
+            <label style="font-size:12px;font-weight:700;color:var(--muted);" id="lblStatsSensor">Sensor</label>
+            <select id="statsSensor"></select>
+            <label style="font-size:12px;font-weight:700;color:var(--muted);" id="lblStatsMetric">Metric</label>
+            <select id="statsMetric">
+              <option value="temp">Temperature</option>
+              <option value="rh">Relative Humidity</option>
+              <option value="vpd">VPD (kPa)</option>
+              <option value="dew">Dew Point</option>
+            </select>
+          </div>
+          <div class="status-line" id="statsRangeInfo" style="margin:0;"></div>
+        </div>
+      </div>
+
+      <div class="section-card" id="statsAllSensorsCard">
+        <h3 id="txtStatsAllSensors">Active Sensors Summary (Active Range)</h3>
+        <div class="table-wrap" id="statsAllSensorsTable"></div>
+      </div>
+
+      <div class="section-card">
+        <h3 id="txtStatsOverall">Overall Summary (Real Readings Only)</h3>
+        <div class="kpi-grid" id="statsOverallGrid"></div>
+      </div>
+
+      <div class="section-card">
+        <h3 id="txtStatsByHour">By Hour of Day (00:00 – 23:00)</h3>
+        <div class="table-wrap" id="statsHourTable"></div>
+      </div>
+
+      <div class="section-card">
+        <h3 id="txtStatsByDay">By Day</h3>
+        <div class="table-wrap" id="statsDayTable"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: GAPS -->
+    <section id="viewGaps" class="hidden">
+      <div class="controls-card">
+        <div class="controls-row" style="justify-content:space-between;">
+          <div class="controls-row">
+            <label style="font-size:12px;font-weight:700;color:var(--muted);" id="lblGapsSensor">Sensor</label>
+            <select id="gapsSensor"></select>
+            <label style="font-size:12px;font-weight:700;color:var(--muted);" id="lblGapMin">Min gap (min)</label>
+            <input type="number" id="inputGapMin" min="1" step="1" style="width:76px;">
+            <button type="button" class="btn-sm" data-gap-quick="1">1m</button>
+            <button type="button" class="btn-sm" data-gap-quick="5">5m</button>
+            <button type="button" class="btn-sm" data-gap-quick="15">15m</button>
+            <button type="button" class="btn-sm" data-gap-quick="60">60m</button>
+          </div>
+          <label class="toggle-pill"><input type="checkbox" id="chkGapsInRangeOnly"> <span id="lblGapsRangeOnly">Active range only</span></label>
+        </div>
+        <div class="banner-note" id="txtGapsExplain"></div>
+      </div>
+
+      <div class="kpi-grid" id="gapsSummaryGrid"></div>
+
+      <div class="section-card">
+        <h3 id="txtGapsListTitle">Detected Gaps</h3>
+        <div class="table-wrap" id="gapsTableWrap"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="settingsTitle">Settings</h2>
+      <button type="button" class="btn-sm" id="btnCloseSettings">Close</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:0;">
+      Changes apply immediately. Use <strong>Copy SETTINGS JSON</strong> to save your values into the top <code>SETTINGS</code> block (or a future Google Sheet).
+    </p>
+    <div class="form-grid">
+      <div class="field">
+        <label>Temperature Unit</label>
+        <select id="setUnitTemp">
+          <option value="F">Fahrenheit (°F)</option>
+          <option value="C">Celsius (°C)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Min Gap to List (minutes)</label>
+        <input type="number" id="setGapMin" min="1" step="1">
+      </div>
+      <div class="field">
+        <label>Comfort Temp Low (°F)</label>
+        <input type="number" id="setTempLow" step="0.5">
+      </div>
+      <div class="field">
+        <label>Comfort Temp High (°F)</label>
+        <input type="number" id="setTempHigh" step="0.5">
+      </div>
+      <div class="field">
+        <label>Comfort RH Low (%)</label>
+        <input type="number" id="setRhLow" step="1">
+      </div>
+      <div class="field">
+        <label>Comfort RH High (%)</label>
+        <input type="number" id="setRhHigh" step="1">
+      </div>
+      <div class="field">
+        <label>Comfort VPD Low (kPa)</label>
+        <input type="number" id="setVpdLow" step="0.05">
+      </div>
+      <div class="field">
+        <label>Comfort VPD High (kPa)</label>
+        <input type="number" id="setVpdHigh" step="0.05">
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn-sm" id="btnCopySettings">Copy SETTINGS JSON</button>
+        <button type="button" class="btn-sm" id="btnResetSettings">Reset Defaults</button>
+      </div>
+      <button type="button" class="btn-primary btn-sm" id="btnSaveSettings">Apply</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================================
+   SETTINGS FIRST — Plain JSON-compatible data block.
+   Edit values here (or later load this exact structure from a Google Sheet).
+   Code defaults below act ONLY as fallbacks if a key is omitted.
+   ============================================================================ */
+const SETTINGS = {
+  version: "v00.01.00",
+  units: {
+    temp: "F",        // "F" or "C"
+    vpd: "kPa"
+  },
+  gap: {
+    expectedIntervalSec: 60,     // Normal Govee reading step (1 minute)
+    lineBreakMultiplier: 1.5,    // Any step > 1.5x interval (90s) ALWAYS breaks the chart line
+    listMinMinutes: 5,           // Smallest missing duration listed in Gaps view & shaded on charts
+    showGapBandsOnChart: true
+  },
+  defaults: {
+    rangePreset: "1W",           // "1H", "1D", "1W", "1M", "1Y", "ALL"
+    activeTab: "charts",         // "charts", "compare", "stats", "gaps"
+    showTemp: true,
+    showDewPoint: true,
+    showRh: true,
+    showVpd: true,
+    showComfortBands: true,
+    compareDurationHours: 24
+  },
+  comfort: {
+    tempF: [68, 76],             // Comfortable temperature band in °F
+    rh: [40, 60],                // Comfortable relative humidity band in %
+    vpdKpa: [0.8, 1.2]           // Comfortable VPD band in kPa
+  },
+  colors: {
+    sensors: [
+      "#2563eb", "#ea580c", "#059669", "#9333ea",
+      "#dc2626", "#0891b2", "#ca8a04", "#db2777"
+    ],
+    compareLine1: "#2563eb",
+    compareLine2: "#ea580c",
+    comfortBand: "rgba(34, 197, 94, 0.11)",
+    comfortBorder: "rgba(22, 163, 74, 0.30)",
+    gapBand: "rgba(239, 68, 68, 0.12)",
+    gapBorder: "rgba(239, 68, 68, 0.45)",
+    grid: "#e2e8f0",
+    axisText: "#475569",
+    crosshair: "#0f172a"
+  },
+  sensorNames: {
+    // Optional friendly display names keyed by raw filename prefix before "_export_"
+    // Example: "Jackie Stairwell": "Stairwell"
+  },
+  text: {
+    title: "Sensor Analyzer",
+    privacy: "Local only — files stay in your browser and are never uploaded.",
+    btnChooseFolder: "Choose Folder",
+    btnAddFiles: "Add Files",
+    btnSettings: "Settings",
+    btnClear: "Clear",
+    emptyHeading: "Load Govee CSV Exports",
+    emptyBody: "Choose your Readings folder or pick one or more Govee CSV files. Overlapping files for the same sensor merge cleanly with duplicates removed. Gaps stay empty and are never filled in.",
+    tabCharts: "Charts",
+    tabCompare: "Compare Dates",
+    tabStats: "Stats",
+    tabGaps: "Gaps",
+    rangeFrom: "From",
+    rangeTo: "To",
+    btnApply: "Apply",
+    optTemp: "Temp",
+    optDew: "Dew Pt",
+    optRh: "RH",
+    optVpd: "VPD",
+    optGaps: "Gap markers",
+    optComfort: "Comfort bands",
+    chartTemp: "Temperature",
+    chartDew: "Dew Point",
+    chartRh: "Relative Humidity",
+    chartVpd: "VPD (Vapor Pressure Deficit)",
+    chartHint: "Drag to zoom · Tap/hover to read",
+    noReadingGap: "No reading (gap)",
+    noReadingRange: "No reading",
+    hoverPrompt: "Tap or hover chart to inspect exact readings",
+    line1: "Line 1",
+    line2: "Line 2",
+    cmpNote: "Aligned by elapsed time from each range's start. Each line keeps its own gaps independently.",
+    cmpSummaryTitle: "Line 1 vs Line 2 Summary (Real Readings Only)",
+    statsAllSensors: "Active Sensors Summary (Active Range)",
+    statsOverall: "Overall Summary (Real Readings Only)",
+    statsByHour: "By Hour of Day (00:00 – 23:00)",
+    statsByDay: "By Day",
+    gapsListTitle: "Detected Gaps",
+    gapsRangeOnly: "Active range only",
+    gapsExplainTemplate: "Charts always break on any missing minute. This list and chart shading highlight gaps of {min} min or longer.",
+    btnViewOnChart: "View"
+  }
+};
+
+/* ============================================================================
+   FALLBACK SETTINGS (used only if a key is missing from SETTINGS above)
+   ============================================================================ */
+const FALLBACK_SETTINGS = {
+  version: "v00.01.00",
+  units: { temp: "F", vpd: "kPa" },
+  gap: { expectedIntervalSec: 60, lineBreakMultiplier: 1.5, listMinMinutes: 5, showGapBandsOnChart: true },
+  defaults: { rangePreset: "1W", activeTab: "charts", showTemp: true, showDewPoint: true, showRh: true, showVpd: true, showComfortBands: true, compareDurationHours: 24 },
+  comfort: { tempF: [68, 76], rh: [40, 60], vpdKpa: [0.8, 1.2] },
+  colors: {
+    sensors: ["#2563eb", "#ea580c", "#059669", "#9333ea", "#dc2626", "#0891b2", "#ca8a04", "#db2777"],
+    compareLine1: "#2563eb", compareLine2: "#ea580c",
+    comfortBand: "rgba(34, 197, 94, 0.11)", comfortBorder: "rgba(22, 163, 74, 0.30)",
+    gapBand: "rgba(239, 68, 68, 0.12)", gapBorder: "rgba(239, 68, 68, 0.45)",
+    grid: "#e2e8f0", axisText: "#475569", crosshair: "#0f172a"
+  },
+  sensorNames: {},
+  text: {
+    title: "Sensor Analyzer", privacy: "Local only — files stay in your browser.",
+    btnChooseFolder: "Choose Folder", btnAddFiles: "Add Files", btnSettings: "Settings", btnClear: "Clear",
+    emptyHeading: "Load Govee CSV Exports", emptyBody: "Select Govee CSV files to analyze.",
+    tabCharts: "Charts", tabCompare: "Compare Dates", tabStats: "Stats", tabGaps: "Gaps",
+    rangeFrom: "From", rangeTo: "To", btnApply: "Apply",
+    optTemp: "Temp", optDew: "Dew Pt", optRh: "RH", optVpd: "VPD", optGaps: "Gap markers", optComfort: "Comfort bands",
+    chartTemp: "Temperature", chartDew: "Dew Point", chartRh: "Relative Humidity", chartVpd: "VPD",
+    chartHint: "Drag to zoom · Tap/hover to read",
+    noReadingGap: "No reading (gap)", noReadingRange: "No reading", hoverPrompt: "Tap or hover chart to inspect",
+    line1: "Line 1", line2: "Line 2", cmpNote: "Aligned by elapsed time.", cmpSummaryTitle: "Comparison Summary",
+    statsAllSensors: "Active Sensors Summary", statsOverall: "Overall Summary", statsByHour: "By Hour of Day", statsByDay: "By Day",
+    gapsListTitle: "Detected Gaps", gapsRangeOnly: "Active range only",
+    gapsExplainTemplate: "Charts break on any missing minute. Listed gaps >= {min} min.", btnViewOnChart: "View"
+  }
+};
+
+(function () {
+  "use strict";
+
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function deepMerge(base, override) {
+    if (!override || typeof override !== "object") return deepClone(base);
+    const out = Array.isArray(base) ? base.slice() : Object.assign({}, base);
+    for (const k of Object.keys(override)) {
+      const ov = override[k];
+      if (ov && typeof ov === "object" && !Array.isArray(ov) && base && base[k] && typeof base[k] === "object" && !Array.isArray(base[k])) {
+        out[k] = deepMerge(base[k], ov);
+      } else if (ov !== undefined) {
+        out[k] = Array.isArray(ov) ? ov.slice() : ov;
+      }
+    }
+    return out;
+  }
+
+  let CFG = deepMerge(FALLBACK_SETTINGS, typeof SETTINGS !== "undefined" ? SETTINGS : {});
+
+  /* ==========================================================================
+     STATE
+     ========================================================================== */
+  const state = {
+    sensors: new Map(), // key: rawSensorName -> sensor object
+    sensorOrder: [],
+    activeTab: CFG.defaults.activeTab,
+    unitTemp: CFG.units.temp,
+    rangeStart: null,   // wall-clock UTC ms
+    rangeEnd: null,
+    activePreset: CFG.defaults.rangePreset,
+    showTemp: CFG.defaults.showTemp,
+    showDew: CFG.defaults.showDewPoint,
+    showRh: CFG.defaults.showRh,
+    showVpd: CFG.defaults.showVpd,
+    showGapBands: CFG.gap.showGapBandsOnChart,
+    showComfort: CFG.defaults.showComfortBands,
+    hoverTs: null,
+    // Compare Dates state
+    cmpSensorKey: null,
+    cmpMetric: "all",
+    cmpL1Start: null,
+    cmpL1End: null,
+    cmpL2Start: null,
+    cmpL2End: null,
+    cmpHoverElapsed: null,
+    // Stats state
+    statsSensorKey: null,
+    statsMetric: "temp",
+    // Gaps state
+    gapsSensorKey: "__ALL__",
+    gapsRangeOnly: false,
+    // Load counters
+    filesLoaded: 0,
+    duplicatesDropped: 0
+  };
+
+  /* ==========================================================================
+     MATH & FORMATTING HELPERS (Wall-Clock UTC to prevent DST / TZ distortion)
+     ========================================================================== */
+  function fToC(f) { return (f - 32) * (5 / 9); }
+  function cToF(c) { return c * (9 / 5) + 32; }
+
+  function calcVpdKpa(tempC, rh) {
+    const rhClamped = Math.min(100, Math.max(0, rh));
+    const svp = 0.61078 * Math.exp((17.27 * tempC) / (tempC + 237.3));
+    return Math.max(0, svp * (1 - rhClamped / 100));
+  }
+
+  function calcDewPointC(tempC, rh) {
+    const rhSafe = Math.min(100, Math.max(0.1, rh));
+    const a = 17.625;
+    const b = 243.04;
+    const gamma = Math.log(rhSafe / 100) + (a * tempC) / (b + tempC);
+    return (b * gamma) / (a - gamma);
+  }
+
+  function tempToDisplay(tempC) {
+    return state.unitTemp === "C" ? tempC : cToF(tempC);
+  }
+
+  function tempUnitLabel() {
+    return state.unitTemp === "C" ? "°C" : "°F";
+  }
+
+  function metricUnit(metric) {
+    if (metric === "temp" || metric === "dew") return tempUnitLabel();
+    if (metric === "rh") return "%";
+    if (metric === "vpd") return CFG.units.vpd || "kPa";
+    return "";
+  }
+
+  function metricLabel(metric) {
+    if (metric === "temp") return CFG.text.chartTemp;
+    if (metric === "dew") return CFG.text.chartDew;
+    if (metric === "rh") return CFG.text.chartRh;
+    if (metric === "vpd") return CFG.text.chartVpd;
+    return metric;
+  }
+
+  function formatVal(val, metric) {
+    if (val === null || val === undefined || !Number.isFinite(val)) return "—";
+    if (metric === "vpd") return val.toFixed(2) + " " + metricUnit(metric);
+    if (metric === "rh") return val.toFixed(1) + "%";
+    return val.toFixed(1) + tempUnitLabel();
+  }
+
+  function pad2(n) { return n < 10 ? "0" + n : String(n); }
+
+  function parseTimestampWallUtc(str) {
+    const m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(str.trim());
+    if (!m) return NaN;
+    return Date.UTC(
+      Number(m[1]),
+      Number(m[2]) - 1,
+      Number(m[3]),
+      Number(m[4]),
+      Number(m[5]),
+      m[6] ? Number(m[6]) : 0
+    );
+  }
+
+  function fmtDateTime(ms, includeSeconds) {
+    if (!Number.isFinite(ms)) return "—";
+    const d = new Date(ms);
+    const base = `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+    return includeSeconds ? base + ":" + pad2(d.getUTCSeconds()) : base;
+  }
+
+  function fmtShortDate(ms) {
+    const d = new Date(ms);
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return `${months[d.getUTCMonth()]} ${d.getUTCDate()}`;
+  }
+
+  function fmtDateYmd(ms) {
+    const d = new Date(ms);
+    return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+  }
+
+  function fmtTimeHm(ms) {
+    const d = new Date(ms);
+    return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+  }
+
+  function toDatetimeLocalValue(ms) {
+    if (!Number.isFinite(ms)) return "";
+    const d = new Date(ms);
+    return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+  }
+
+  function fromDatetimeLocalValue(val) {
+    if (!val) return NaN;
+    return parseTimestampWallUtc(val.replace("T", " "));
+  }
+
+  function fmtDurationMin(mins) {
+    const totalMin = Math.round(mins);
+    if (totalMin < 60) return `${totalMin} min`;
+    const d = Math.floor(totalMin / 1440);
+    const h = Math.floor((totalMin % 1440) / 60);
+    const m = totalMin % 60;
+    const parts = [];
+    if (d > 0) parts.push(`${d}d`);
+    if (h > 0) parts.push(`${h}h`);
+    if (m > 0 || parts.length === 0) parts.push(`${m}m`);
+    return parts.join(" ");
+  }
+
+  function fmtElapsed(ms) {
+    const totalSec = Math.max(0, Math.round(ms / 1000));
+    const totalMin = Math.floor(totalSec / 60);
+    if (totalMin < 60) return `+${totalMin}m`;
+    const totalH = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    if (totalH < 48) return m ? `+${totalH}h ${m}m` : `+${totalH}h`;
+    const d = Math.floor(totalH / 24);
+    const h = totalH % 24;
+    return h ? `+${d}d ${h}h` : `+${d}d`;
+  }
+
+  function getSensorDisplayName(rawName) {
+    if (CFG.sensorNames && CFG.sensorNames[rawName]) return CFG.sensorNames[rawName];
+    return rawName;
+  }
+
+  function extractSensorNameFromFilename(fileName) {
+    const base = fileName.replace(/^.*[\\/]/, "");
+    const idx = base.toLowerCase().indexOf("_export_");
+    if (idx > 0) return base.slice(0, idx).trim();
+    return base.replace(/\.csv$/i, "").trim() || "Sensor";
+  }
+
+  function getLineBreakMs(sensor) {
+    const sec = (sensor && sensor.expectedIntervalSec) || CFG.gap.expectedIntervalSec || 60;
+    const mult = CFG.gap.lineBreakMultiplier || 1.5;
+    return sec * 1000 * mult;
+  }
+
+  /* ==========================================================================
+     CSV PARSER & MERGER (Handles BOM, NBSP, CRLF, °F or °C, overlaps, dedup)
+     ========================================================================== */
+  function parseGoveeCsv(text, fileName) {
+    // Strip UTF-8 BOM if present
+    const cleaned = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+    const lines = cleaned.split(/\r?\n/);
+    let headerIdx = -1;
+    let headers = [];
+
+    for (let i = 0; i < Math.min(lines.length, 10); i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      // Normalize non-breaking spaces (\u00A0) and multiple spaces
+      const cols = line.split(",").map(c => c.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim());
+      if (cols.length >= 3 && /time|date/i.test(cols[0])) {
+        headerIdx = i;
+        headers = cols;
+        break;
+      }
+    }
+
+    if (headerIdx === -1) {
+      throw new Error(`Could not find valid Govee header in ${fileName}`);
+    }
+
+    let tsCol = 0;
+    let tempCol = -1;
+    let rhCol = -1;
+    let tempIsCelsius = false;
+    let detectedIntervalSec = CFG.gap.expectedIntervalSec || 60;
+
+    headers.forEach((h, idx) => {
+      const low = h.toLowerCase();
+      if (low.includes("timestamp") || low.includes("time")) {
+        tsCol = idx;
+        const stepMatch = /every\s+(\d+)\s*(min|sec|hour|hr)/i.exec(h);
+        if (stepMatch) {
+          const num = Number(stepMatch[1]);
+          const u = stepMatch[2].toLowerCase();
+          if (u.startsWith("min")) detectedIntervalSec = num * 60;
+          else if (u.startsWith("sec")) detectedIntervalSec = num;
+          else if (u.startsWith("h")) detectedIntervalSec = num * 3600;
+        }
+      } else if (low.includes("temp")) {
+        tempCol = idx;
+        if (low.includes("celsius") || low.includes("°c") || low.endsWith("_c")) {
+          tempIsCelsius = true;
+        }
+      } else if (low.includes("humid") || low === "rh") {
+        rhCol = idx;
+      }
+    });
+
+    if (tempCol === -1) tempCol = 1;
+    if (rhCol === -1) rhCol = 2;
+
+    const rows = [];
+    for (let i = headerIdx + 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      const parts = line.split(",");
+      if (parts.length <= Math.max(tsCol, tempCol, rhCol)) continue;
+      const ts = parseTimestampWallUtc(parts[tsCol]);
+      const rawTemp = Number(parts[tempCol]);
+      const rh = Number(parts[rhCol]);
+      if (!Number.isFinite(ts) || !Number.isFinite(rawTemp) || !Number.isFinite(rh)) continue;
+      const tempC = tempIsCelsius ? rawTemp : fToC(rawTemp);
+      rows.push({ ts, tempC, rh });
+    }
+
+    return {
+      sensorRawName: extractSensorNameFromFilename(fileName),
+      expectedIntervalSec: detectedIntervalSec,
+      rows
+    };
+  }
+
+  function rebuildSensorArrays(sensor) {
+    const keys = Array.from(sensor.pointMap.keys()).sort((a, b) => a - b);
+    const n = keys.length;
+    const ts = new Float64Array(n);
+    const tempC = new Float64Array(n);
+    const rh = new Float64Array(n);
+    const vpd = new Float64Array(n);
+    const dewC = new Float64Array(n);
+
+    for (let i = 0; i < n; i++) {
+      const t = keys[i];
+      const rec = sensor.pointMap.get(t);
+      ts[i] = t;
+      tempC[i] = rec.tempC;
+      rh[i] = rec.rh;
+      vpd[i] = calcVpdKpa(rec.tempC, rec.rh);
+      dewC[i] = calcDewPointC(rec.tempC, rec.rh);
+    }
+
+    sensor.ts = ts;
+    sensor.tempC = tempC;
+    sensor.rh = rh;
+    sensor.vpd = vpd;
+    sensor.dewC = dewC;
+    sensor.minTs = n ? ts[0] : null;
+    sensor.maxTs = n ? ts[n - 1] : null;
+
+    // Detect ALL gaps where consecutive timestamps exceed lineBreakMs
+    const stepMs = (sensor.expectedIntervalSec || CFG.gap.expectedIntervalSec || 60) * 1000;
+    const breakMs = getLineBreakMs(sensor);
+    const allGaps = [];
+    for (let i = 1; i < n; i++) {
+      const deltaMs = ts[i] - ts[i - 1];
+      if (deltaMs > breakMs) {
+        const missingMs = Math.max(stepMs, deltaMs - stepMs);
+        allGaps.push({
+          sensorKey: sensor.key,
+          prevTs: ts[i - 1],
+          nextTs: ts[i],
+          startTs: ts[i - 1] + stepMs,
+          endTs: ts[i] - stepMs,
+          missingMs,
+          missingMin: missingMs / 60000,
+          spanMs: deltaMs
+        });
+      }
+    }
+    sensor.allGaps = allGaps;
+  }
+
+  function getListedGaps(sensor, minMinutes) {
+    const threshold = minMinutes !== undefined ? minMinutes : CFG.gap.listMinMinutes;
+    return sensor.allGaps.filter(g => g.missingMin >= threshold - 1e-6);
+  }
+
+  async function ingestFiles(fileList) {
+    const csvFiles = Array.from(fileList).filter(f => /\.csv$/i.test(f.name) || f.type === "text/csv");
+    if (!csvFiles.length) {
+      showToast("No .csv files found in selection.");
+      return;
+    }
+
+    let addedFiles = 0;
+    let addedRows = 0;
+    let dups = 0;
+    const errors = [];
+
+    for (const file of csvFiles) {
+      try {
+        const text = await file.text();
+        const parsed = parseGoveeCsv(text, file.name);
+        if (!parsed.rows.length) continue;
+
+        const key = parsed.sensorRawName;
+        let sensor = state.sensors.get(key);
+        if (!sensor) {
+          const colorIdx = state.sensorOrder.length % CFG.colors.sensors.length;
+          sensor = {
+            key,
+            color: CFG.colors.sensors[colorIdx],
+            active: true,
+            expectedIntervalSec: parsed.expectedIntervalSec,
+            fileNames: new Set(),
+            pointMap: new Map(),
+            ts: new Float64Array(0),
+            tempC: new Float64Array(0),
+            rh: new Float64Array(0),
+            vpd: new Float64Array(0),
+            dewC: new Float64Array(0),
+            allGaps: [],
+            minTs: null,
+            maxTs: null
+          };
+          state.sensors.set(key, sensor);
+          state.sensorOrder.push(key);
+        }
+
+        sensor.fileNames.add(file.name);
+        for (const row of parsed.rows) {
+          if (sensor.pointMap.has(row.ts)) {
+            dups++;
+          } else {
+            addedRows++;
+          }
+          sensor.pointMap.set(row.ts, { tempC: row.tempC, rh: row.rh });
+        }
+        addedFiles++;
+      } catch (err) {
+        errors.push(`${file.name}: ${err.message}`);
+      }
+    }
+
+    if (addedFiles === 0) {
+      showToast(errors.length ? errors[0] : "No valid Govee rows found.");
+      return;
+    }
+
+    for (const sensor of state.sensors.values()) {
+      rebuildSensorArrays(sensor);
+    }
+
+    state.filesLoaded += addedFiles;
+    state.duplicatesDropped += dups;
+
+    // Initialize range & selections if needed
+    applyPresetRange(state.activePreset || CFG.defaults.rangePreset, true);
+    ensureSelectionsValid();
+    initCompareDefaultsIfNeeded();
+
+    const statusEl = document.getElementById("loadStatus");
+    const totalReadings = Array.from(state.sensors.values()).reduce((acc, s) => acc + s.ts.length, 0);
+    statusEl.textContent = `Loaded ${state.filesLoaded} file(s) · ${state.sensors.size} sensor(s) · ${totalReadings.toLocaleString()} unique readings` +
+      (state.duplicatesDropped ? ` · ${state.duplicatesDropped.toLocaleString()} duplicate timestamps merged` : "") +
+      (errors.length ? ` · ${errors.length} skipped` : "");
+    statusEl.classList.remove("hidden");
+
+    renderAll();
+    showToast(`Loaded ${addedFiles} file(s) (${addedRows.toLocaleString()} readings${dups ? `, ${dups.toLocaleString()} dupes dropped` : ""})`);
+  }
+
+  /* ==========================================================================
+     ARRAY BINARY SEARCH & SERIES VALUE EXTRACTION
+     ========================================================================== */
+  function lowerBound(arr, target) {
+    let lo = 0, hi = arr.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (arr[mid] < target) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  function upperBound(arr, target) {
+    let lo = 0, hi = arr.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (arr[mid] <= target) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  function getMetricArray(sensor, metric) {
+    if (metric === "temp") {
+      if (state.unitTemp === "C") return sensor.tempC;
+      // Convert on demand for clean rendering (fast Float64Array)
+      const out = new Float64Array(sensor.tempC.length);
+      for (let i = 0; i < out.length; i++) out[i] = cToF(sensor.tempC[i]);
+      return out;
+    }
+    if (metric === "dew") {
+      if (state.unitTemp === "C") return sensor.dewC;
+      const out = new Float64Array(sensor.dewC.length);
+      for (let i = 0; i < out.length; i++) out[i] = cToF(sensor.dewC[i]);
+      return out;
+    }
+    if (metric === "rh") return sensor.rh;
+    if (metric === "vpd") return sensor.vpd;
+    return sensor.tempC;
+  }
+
+  function getActiveSensors() {
+    return state.sensorOrder.map(k => state.sensors.get(k)).filter(s => s && s.active && s.ts.length > 0);
+  }
+
+  function getAllSensors() {
+    return state.sensorOrder.map(k => state.sensors.get(k)).filter(s => s && s.ts.length > 0);
+  }
+
+  function getGlobalBounds() {
+    const list = getActiveSensors();
+    const pool = list.length ? list : getAllSensors();
+    if (!pool.length) return { minTs: null, maxTs: null };
+    let minTs = Infinity, maxTs = -Infinity;
+    for (const s of pool) {
+      if (s.minTs < minTs) minTs = s.minTs;
+      if (s.maxTs > maxTs) maxTs = s.maxTs;
+    }
+    return { minTs, maxTs };
+  }
+
+  /* ==========================================================================
+     GAP-FAITHFUL STATISTICS (STRICTLY REAL READINGS ONLY)
+     ========================================================================== */
+  function computeStatsForSlice(ts, vals, startTs, endTs, expectedIntervalSec) {
+    const i0 = lowerBound(ts, startTs);
+    const i1 = upperBound(ts, endTs);
+    let count = 0;
+    let sum = 0;
+    let min = Infinity, max = -Infinity;
+    let minTs = null, maxTs = null;
+
+    for (let i = i0; i < i1; i++) {
+      const v = vals[i];
+      if (!Number.isFinite(v)) continue;
+      count++;
+      sum += v;
+      if (v < min) { min = v; minTs = ts[i]; }
+      if (v > max) { max = v; maxTs = ts[i]; }
+    }
+
+    const stepMs = (expectedIntervalSec || CFG.gap.expectedIntervalSec || 60) * 1000;
+    const expectedCount = endTs >= startTs ? Math.floor((endTs - startTs) / stepMs) + 1 : 0;
+    const coverage = expectedCount > 0 ? Math.min(100, (count / expectedCount) * 100) : 0;
+
+    return {
+      count,
+      expectedCount,
+      coverage,
+      avg: count ? sum / count : null,
+      min: count ? min : null,
+      max: count ? max : null,
+      minTs,
+      maxTs
+    };
+  }
+
+  function computeHourlyStats(ts, vals, startTs, endTs) {
+    const buckets = Array.from({ length: 24 }, (_, h) => ({
+      hour: h, count: 0, sum: 0, min: Infinity, max: -Infinity
+    }));
+    const i0 = lowerBound(ts, startTs);
+    const i1 = upperBound(ts, endTs);
+    for (let i = i0; i < i1; i++) {
+      const v = vals[i];
+      if (!Number.isFinite(v)) continue;
+      const h = new Date(ts[i]).getUTCHours();
+      const b = buckets[h];
+      b.count++;
+      b.sum += v;
+      if (v < b.min) b.min = v;
+      if (v > b.max) b.max = v;
+    }
+    return buckets.map(b => ({
+      hour: b.hour,
+      count: b.count,
+      avg: b.count ? b.sum / b.count : null,
+      min: b.count ? b.min : null,
+      max: b.count ? b.max : null
+    }));
+  }
+
+  function computeDailyStats(sensor, vals, startTs, endTs) {
+    const dayMap = new Map();
+    const ts = sensor.ts;
+    const i0 = lowerBound(ts, startTs);
+    const i1 = upperBound(ts, endTs);
+    for (let i = i0; i < i1; i++) {
+      const v = vals[i];
+      if (!Number.isFinite(v)) continue;
+      const dayKey = fmtDateYmd(ts[i]);
+      let d = dayMap.get(dayKey);
+      if (!d) {
+        d = { day: dayKey, count: 0, sum: 0, min: Infinity, max: -Infinity, gaps: 0 };
+        dayMap.set(dayKey, d);
+      }
+      d.count++;
+      d.sum += v;
+      if (v < d.min) d.min = v;
+      if (v > d.max) d.max = v;
+    }
+    // Count listed gaps touching each day inside [startTs, endTs]
+    const listedGaps = getListedGaps(sensor);
+    for (const g of listedGaps) {
+      if (g.nextTs < startTs || g.prevTs > endTs) continue;
+      const dayKey = fmtDateYmd(g.startTs);
+      const d = dayMap.get(dayKey);
+      if (d) d.gaps++;
+    }
+    return Array.from(dayMap.values())
+      .sort((a, b) => a.day.localeCompare(b.day))
+      .map(d => ({
+        day: d.day,
+        count: d.count,
+        avg: d.count ? d.sum / d.count : null,
+        min: d.count ? d.min : null,
+        max: d.count ? d.max : null,
+        gaps: d.gaps
+      }));
+  }
+
+  /* ==========================================================================
+     GAP-FAITHFUL HOVER / TAP LOOKUP (Never snaps across a gap!)
+     ========================================================================== */
+  function lookupReadingAtX(xArr, valArr, targetX, breakMs, stepMs, extraTsArr) {
+    const n = xArr.length;
+    if (!n) return { status: "none" };
+
+    // Allow a small edge tolerance (half a step) outside data start/end
+    const edgeTol = stepMs * 0.6;
+    if (targetX < xArr[0] - edgeTol || targetX > xArr[n - 1] + edgeTol) {
+      return { status: "none" };
+    }
+
+    const right = lowerBound(xArr, targetX);
+    if (right < n && Math.abs(xArr[right] - targetX) <= stepMs * 0.5) {
+      return {
+        status: "ok",
+        x: xArr[right],
+        origTs: extraTsArr ? extraTsArr[right] : xArr[right],
+        val: valArr[right]
+      };
+    }
+    const left = right - 1;
+    if (left >= 0 && Math.abs(targetX - xArr[left]) <= stepMs * 0.5) {
+      return {
+        status: "ok",
+        x: xArr[left],
+        origTs: extraTsArr ? extraTsArr[left] : xArr[left],
+        val: valArr[left]
+      };
+    }
+
+    if (left >= 0 && right < n) {
+      const span = xArr[right] - xArr[left];
+      if (span > breakMs) {
+        // Strictly inside a gap!
+        return {
+          status: "gap",
+          prevX: xArr[left],
+          nextX: xArr[right],
+          missingMin: Math.max(stepMs, span - stepMs) / 60000
+        };
+      }
+      // Within normal sampling interval: pick closer real reading
+      const idx = (targetX - xArr[left]) <= (xArr[right] - targetX) ? left : right;
+      return {
+        status: "ok",
+        x: xArr[idx],
+        origTs: extraTsArr ? extraTsArr[idx] : xArr[idx],
+        val: valArr[idx]
+      };
+    }
+
+    const idx = left >= 0 ? left : 0;
+    return {
+      status: "ok",
+      x: xArr[idx],
+      origTs: extraTsArr ? extraTsArr[idx] : xArr[idx],
+      val: valArr[idx]
+    };
+  }
+
+  /* ==========================================================================
+     GAP-FAITHFUL HTML5 CANVAS 2D CHART ENGINE
+     - Every reading plotted at exact clock time (or elapsed time in Compare mode)
+     - Splits into contiguous gap-free runs BEFORE rendering/downsampling so NO
+       two readings across ANY missing minute are ever joined!
+     ========================================================================== */
+  const chartInstances = new Map();
+
+  function niceTicks(minVal, maxVal, targetCount) {
+    if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) return [0, 1];
+    if (maxVal === minVal) {
+      const pad = Math.abs(minVal) * 0.1 || 1;
+      minVal -= pad;
+      maxVal += pad;
+    }
+    const range = maxVal - minVal;
+    const rough = range / Math.max(2, targetCount);
+    const pow10 = Math.pow(10, Math.floor(Math.log10(rough)));
+    const frac = rough / pow10;
+    let step;
+    if (frac <= 1.2) step = 1 * pow10;
+    else if (frac <= 2.5) step = 2 * pow10;
+    else if (frac <= 5.5) step = 5 * pow10;
+    else step = 10 * pow10;
+
+    const start = Math.floor(minVal / step) * step;
+    const end = Math.ceil(maxVal / step) * step;
+    const ticks = [];
+    for (let v = start; v <= end + step * 0.25; v += step) {
+      ticks.push(Math.round(v * 1e6) / 1e6);
+    }
+    return ticks;
+  }
+
+  function computeTimeTicks(xMin, xMax, plotW, isElapsed) {
+    const span = Math.max(1, xMax - xMin);
+    const maxLabels = Math.max(3, Math.floor(plotW / 90));
+    const candidatesMs = [
+      60e3, 2 * 60e3, 5 * 60e3, 10 * 60e3, 15 * 60e3, 30 * 60e3,
+      3600e3, 2 * 3600e3, 3 * 3600e3, 6 * 3600e3, 12 * 3600e3,
+      86400e3, 2 * 86400e3, 3 * 86400e3, 7 * 86400e3, 14 * 86400e3, 30 * 86400e3, 60 * 86400e3
+    ];
+    let step = candidatesMs[candidatesMs.length - 1];
+    for (const c of candidatesMs) {
+      if (span / c <= maxLabels) { step = c; break; }
+    }
+    const ticks = [];
+    const first = isElapsed ? 0 : Math.ceil(xMin / step) * step;
+    for (let t = first; t <= xMax; t += step) {
+      if (t >= xMin) ticks.push(t);
+    }
+    return { ticks, step };
+  }
+
+  function formatAxisTimeTick(t, spanMs, isElapsed) {
+    if (isElapsed) return fmtElapsed(t);
+    if (spanMs <= 36 * 3600e3) {
+      const d = new Date(t);
+      if (d.getUTCHours() === 0 && d.getUTCMinutes() === 0) return fmtShortDate(t);
+      return fmtTimeHm(t);
+    }
+    if (spanMs <= 14 * 86400e3) {
+      const d = new Date(t);
+      if (d.getUTCHours() === 0 && d.getUTCMinutes() === 0) return fmtShortDate(t);
+      return `${fmtShortDate(t)} ${pad2(d.getUTCHours())}h`;
+    }
+    return fmtShortDate(t);
+  }
+
+  function renderCanvasChart(canvas, spec) {
+    const wrap = canvas.parentElement;
+    const rect = wrap.getBoundingClientRect();
+    const cssW = Math.max(260, Math.floor(rect.width));
+    const cssH = Math.max(160, Math.floor(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+    }
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    const pad = { top: 10, right: 14, bottom: 26, left: 48 };
+    const plotW = Math.max(40, cssW - pad.left - pad.right);
+    const plotH = Math.max(40, cssH - pad.top - pad.bottom);
+
+    const { xMin, xMax, seriesList, gapBands, comfortRange, hoverX, isElapsed, dragRange, metric } = spec;
+
+    // Save layout metadata for pointer interactions
+    chartInstances.set(canvas, { spec, pad, plotW, plotH, cssW, cssH });
+
+    if (!Number.isFinite(xMin) || !Number.isFinite(xMax) || xMax <= xMin) {
+      ctx.fillStyle = CFG.colors.axisText;
+      ctx.font = "13px system-ui, sans-serif";
+      ctx.fillText("No time range", pad.left + 10, pad.top + 24);
+      return;
+    }
+
+    // Compute Y bounds from real visible readings (+ comfort range softly if no points)
+    let yMin = Infinity, yMax = -Infinity;
+    for (const ser of seriesList) {
+      const i0 = lowerBound(ser.x, xMin);
+      const i1 = upperBound(ser.x, xMax);
+      for (let i = i0; i < i1; i++) {
+        const v = ser.y[i];
+        if (!Number.isFinite(v)) continue;
+        if (v < yMin) yMin = v;
+        if (v > yMax) yMax = v;
+      }
+    }
+
+    if (!Number.isFinite(yMin) || !Number.isFinite(yMax)) {
+      if (comfortRange) {
+        yMin = comfortRange[0];
+        yMax = comfortRange[1];
+      } else {
+        yMin = 0;
+        yMax = 10;
+      }
+    }
+
+    const rawSpan = yMax - yMin;
+    const padY = rawSpan > 0 ? rawSpan * 0.08 : (Math.abs(yMin) * 0.05 || 1);
+    let yTicks = niceTicks(yMin - padY, yMax + padY, 5);
+    if (metric === "rh") {
+      yTicks = yTicks.filter(v => v >= 0 && v <= 100);
+      if (yTicks.length < 2) yTicks = [0, 25, 50, 75, 100];
+    } else if (metric === "vpd") {
+      yTicks = yTicks.filter(v => v >= 0);
+      if (yTicks.length < 2) yTicks = [0, 0.5, 1, 1.5, 2];
+    }
+    const yAxisMin = yTicks[0];
+    const yAxisMax = yTicks[yTicks.length - 1];
+    const ySpan = Math.max(1e-9, yAxisMax - yAxisMin);
+    const xSpan = xMax - xMin;
+
+    const toX = x => pad.left + ((x - xMin) / xSpan) * plotW;
+    const toY = y => pad.top + plotH - ((y - yAxisMin) / ySpan) * plotH;
+
+    // 1. Plot background & grid
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(pad.left, pad.top, plotW, plotH);
+
+    // 2. Comfort band (clipped to plot area)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad.left, pad.top, plotW, plotH);
+    ctx.clip();
+
+    if (comfortRange && spec.showComfort) {
+      const cyTop = toY(comfortRange[1]);
+      const cyBot = toY(comfortRange[0]);
+      ctx.fillStyle = CFG.colors.comfortBand;
+      ctx.fillRect(pad.left, cyTop, plotW, cyBot - cyTop);
+      ctx.strokeStyle = CFG.colors.comfortBorder;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, cyTop); ctx.lineTo(pad.left + plotW, cyTop);
+      ctx.moveTo(pad.left, cyBot); ctx.lineTo(pad.left + plotW, cyBot);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // 3. Gap vertical shading bands (for gaps >= listMinMinutes)
+    if (gapBands && gapBands.length && spec.showGapBands) {
+      for (const g of gapBands) {
+        if (g.x2 < xMin || g.x1 > xMax) continue;
+        const gx1 = Math.max(pad.left, toX(g.x1));
+        const gx2 = Math.min(pad.left + plotW, toX(g.x2));
+        const w = Math.max(2, gx2 - gx1);
+        ctx.fillStyle = CFG.colors.gapBand;
+        ctx.fillRect(gx1, pad.top, w, plotH);
+        ctx.strokeStyle = CFG.colors.gapBorder;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(gx1, pad.top); ctx.lineTo(gx1, pad.top + plotH);
+        if (gx2 - gx1 >= 3) {
+          ctx.moveTo(gx2, pad.top); ctx.lineTo(gx2, pad.top + plotH);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // 4. Horizontal gridlines
+    ctx.strokeStyle = CFG.colors.grid;
+    ctx.lineWidth = 1;
+    for (const tick of yTicks) {
+      const py = Math.round(toY(tick)) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, py);
+      ctx.lineTo(pad.left + plotW, py);
+      ctx.stroke();
+    }
+
+    // 5. Vertical gridlines
+    const { ticks: xTicks } = computeTimeTicks(xMin, xMax, plotW, isElapsed);
+    for (const xt of xTicks) {
+      const px = Math.round(toX(xt)) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(px, pad.top);
+      ctx.lineTo(px, pad.top + plotH);
+      ctx.stroke();
+    }
+
+    // 6. Plot every series using GAP-FREE CONTIGUOUS RUNS ONLY
+    for (const ser of seriesList) {
+      const xArr = ser.x;
+      const yArr = ser.y;
+      const n = xArr.length;
+      if (!n) continue;
+
+      let i0 = lowerBound(xArr, xMin);
+      let i1 = upperBound(xArr, xMax);
+      // Include immediate boundary point ONLY if NOT separated by a gap!
+      if (i0 > 0 && (xArr[i0] - xArr[i0 - 1]) <= ser.breakMs) i0--;
+      if (i1 < n && i1 > 0 && (xArr[i1] - xArr[i1 - 1]) <= ser.breakMs) i1++;
+      if (i0 >= i1) continue;
+
+      ctx.save();
+      ctx.strokeStyle = ser.color;
+      ctx.fillStyle = ser.color;
+      ctx.lineWidth = ser.lineWidth || 2;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      if (ser.dashed) ctx.setLineDash([5, 4]);
+      if (ser.alpha !== undefined) ctx.globalAlpha = ser.alpha;
+
+      // Split [i0, i1) into strictly contiguous runs with NO gap inside any run
+      let runStart = i0;
+      while (runStart < i1) {
+        let runEnd = runStart + 1;
+        while (runEnd < i1 && (xArr[runEnd] - xArr[runEnd - 1]) <= ser.breakMs) {
+          runEnd++;
+        }
+        drawContiguousRun(ctx, xArr, yArr, runStart, runEnd, toX, toY, plotLeftOrZero(pad.left), plotW);
+        runStart = runEnd;
+      }
+
+      ctx.restore();
+    }
+
+    // 7. Drag-zoom selection overlay
+    if (dragRange) {
+      const dx1 = toX(Math.min(dragRange.x1, dragRange.x2));
+      const dx2 = toX(Math.max(dragRange.x1, dragRange.x2));
+      ctx.fillStyle = "rgba(37, 99, 235, 0.14)";
+      ctx.fillRect(dx1, pad.top, dx2 - dx1, plotH);
+      ctx.strokeStyle = "rgba(37, 99, 235, 0.65)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(dx1, pad.top, dx2 - dx1, plotH);
+    }
+
+    // 8. Crosshair & active real-reading dots (NO dot inside a gap!)
+    if (hoverX !== null && hoverX >= xMin && hoverX <= xMax) {
+      const hx = toX(hoverX);
+      ctx.strokeStyle = CFG.colors.crosshair;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(hx, pad.top);
+      ctx.lineTo(hx, pad.top + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (const ser of seriesList) {
+        const hit = lookupReadingAtX(ser.x, ser.y, hoverX, ser.breakMs, ser.stepMs, ser.origTs);
+        if (hit.status === "ok") {
+          const px = toX(hit.x);
+          const py = toY(hit.val);
+          ctx.beginPath();
+          ctx.arc(px, py, ser.dashed ? 3.5 : 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = ser.color;
+          ctx.stroke();
+        }
+      }
+    }
+
+    ctx.restore(); // end plot clip
+
+    // 9. Plot border
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(pad.left + 0.5, pad.top + 0.5, plotW - 1, plotH - 1);
+
+    // 10. Y-axis labels
+    ctx.fillStyle = CFG.colors.axisText;
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (const tick of yTicks) {
+      const py = toY(tick);
+      if (py < pad.top - 4 || py > pad.top + plotH + 4) continue;
+      const lbl = metric === "vpd" ? tick.toFixed(2) : (Number.isInteger(tick) ? String(tick) : tick.toFixed(1));
+      ctx.fillText(lbl, pad.left - 6, py);
+    }
+
+    // 11. X-axis labels
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (const xt of xTicks) {
+      const px = toX(xt);
+      if (px < pad.left + 16 || px > pad.left + plotW - 16) continue;
+      ctx.fillText(formatAxisTimeTick(xt, xSpan, isElapsed), px, pad.top + plotH + 6);
+    }
+  }
+
+  function plotLeftOrZero(v) { return v; }
+
+  function drawContiguousRun(ctx, xArr, yArr, runStart, runEnd, toX, toY, plotLeft, plotW) {
+    const count = runEnd - runStart;
+    if (count === 1) {
+      // Isolated single real reading surrounded by gaps -> draw a visible dot
+      ctx.beginPath();
+      ctx.arc(toX(xArr[runStart]), toY(yArr[runStart]), 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+
+    // Direct polyline when point count is modest
+    if (count <= plotW * 2) {
+      ctx.beginPath();
+      ctx.moveTo(toX(xArr[runStart]), toY(yArr[runStart]));
+      for (let i = runStart + 1; i < runEnd; i++) {
+        ctx.lineTo(toX(xArr[i]), toY(yArr[i]));
+      }
+      ctx.stroke();
+
+      // When zoomed in closely (>= 12px between consecutive minutes), show real sample dots
+      const avgPxStep = (toX(xArr[runEnd - 1]) - toX(xArr[runStart])) / Math.max(1, count - 1);
+      if (avgPxStep >= 12) {
+        for (let i = runStart; i < runEnd; i++) {
+          ctx.beginPath();
+          ctx.arc(toX(xArr[i]), toY(yArr[i]), 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      return;
+    }
+
+    // Dense contiguous run: pixel-column min/max downsampling (preserves every spike/dip)
+    const buckets = new Map();
+    for (let i = runStart; i < runEnd; i++) {
+      const px = Math.floor(toX(xArr[i]));
+      const py = toY(yArr[i]);
+      let b = buckets.get(px);
+      if (!b) {
+        buckets.set(px, { firstY: py, minY: py, maxY: py, lastY: py });
+      } else {
+        if (py < b.minY) b.minY = py;
+        if (py > b.maxY) b.maxY = py;
+        b.lastY = py;
+      }
+    }
+    const cols = Array.from(buckets.keys()).sort((a, b) => a - b);
+    if (!cols.length) return;
+
+    ctx.beginPath();
+    let started = false;
+    for (const px of cols) {
+      const b = buckets.get(px);
+      const x = px + 0.5;
+      if (!started) {
+        ctx.moveTo(x, b.firstY);
+        started = true;
+      } else {
+        ctx.lineTo(x, b.firstY);
+      }
+      if (b.minY !== b.firstY) ctx.lineTo(x, b.minY);
+      if (b.maxY !== b.minY) ctx.lineTo(x, b.maxY);
+      if (b.lastY !== b.maxY) ctx.lineTo(x, b.lastY);
+    }
+    ctx.stroke();
+  }
+
+  /* ==========================================================================
+     INTERACTIVE POINTER / TOUCH HANDLERS FOR CHARTS
+     ========================================================================== */
+  function attachChartInteractions(canvas, mode) {
+    if (canvas.dataset.bound === "1") return;
+    canvas.dataset.bound = "1";
+
+    let dragging = false;
+    let dragStartX = null;
+    let touchStartPos = null;
+    let touchScrubbing = false;
+
+    function clientToDataX(clientX) {
+      const meta = chartInstances.get(canvas);
+      if (!meta) return null;
+      const rect = canvas.getBoundingClientRect();
+      const localX = clientX - rect.left;
+      const clamped = Math.max(meta.pad.left, Math.min(meta.pad.left + meta.plotW, localX));
+      const frac = (clamped - meta.pad.left) / meta.plotW;
+      return meta.spec.xMin + frac * (meta.spec.xMax - meta.spec.xMin);
+    }
+
+    canvas.addEventListener("mousedown", e => {
+      if (e.button !== 0 || mode !== "charts") return;
+      const dx = clientToDataX(e.clientX);
+      if (dx === null) return;
+      dragging = true;
+      dragStartX = dx;
+    });
+
+    window.addEventListener("mousemove", e => {
+      if (!dragging) return;
+      const dx = clientToDataX(e.clientX);
+      if (dx === null) return;
+      renderMainCharts({ x1: dragStartX, x2: dx });
+    });
+
+    window.addEventListener("mouseup", e => {
+      if (!dragging) return;
+      dragging = false;
+      const dx = clientToDataX(e.clientX);
+      if (dx !== null && dragStartX !== null) {
+        const lo = Math.min(dragStartX, dx);
+        const hi = Math.max(dragStartX, dx);
+        if (hi - lo >= 5 * 60e3) {
+          state.rangeStart = lo;
+          state.rangeEnd = hi;
+          state.activePreset = null;
+          syncRangeInputs();
+          renderActiveView();
+          return;
+        }
+      }
+      renderMainCharts(null);
+    });
+
+    canvas.addEventListener("mousemove", e => {
+      if (dragging) return;
+      const dx = clientToDataX(e.clientX);
+      if (dx === null) return;
+      if (mode === "charts") {
+        state.hoverTs = dx;
+        renderMainCharts(null);
+      } else {
+        state.cmpHoverElapsed = dx;
+        renderCompareCharts();
+      }
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      if (dragging) return;
+      if (mode === "charts") {
+        state.hoverTs = null;
+        renderMainCharts(null);
+      } else {
+        state.cmpHoverElapsed = null;
+        renderCompareCharts();
+      }
+    });
+
+    canvas.addEventListener("dblclick", () => {
+      if (mode === "charts") {
+        applyPresetRange("ALL", false);
+        renderActiveView();
+      }
+    });
+
+    // Touch support: tap to inspect, horizontal drag to scrub without blocking vertical scroll
+    canvas.addEventListener("touchstart", e => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      touchStartPos = { x: t.clientX, y: t.clientY };
+      touchScrubbing = false;
+      const dx = clientToDataX(t.clientX);
+      if (dx !== null) {
+        if (mode === "charts") {
+          state.hoverTs = dx;
+          renderMainCharts(null);
+        } else {
+          state.cmpHoverElapsed = dx;
+          renderCompareCharts();
+        }
+      }
+    }, { passive: true });
+
+    canvas.addEventListener("touchmove", e => {
+      if (e.touches.length !== 1 || !touchStartPos) return;
+      const t = e.touches[0];
+      const adx = Math.abs(t.clientX - touchStartPos.x);
+      const ady = Math.abs(t.clientY - touchStartPos.y);
+      if (!touchScrubbing && adx > 8 && adx > ady) {
+        touchScrubbing = true;
+      }
+      if (touchScrubbing) {
+        e.preventDefault();
+        const dx = clientToDataX(t.clientX);
+        if (dx !== null) {
+          if (mode === "charts") {
+            state.hoverTs = dx;
+            renderMainCharts(null);
+          } else {
+            state.cmpHoverElapsed = dx;
+            renderCompareCharts();
+          }
+        }
+      }
+    }, { passive: false });
+
+    canvas.addEventListener("touchend", () => {
+      touchStartPos = null;
+      touchScrubbing = false;
+    });
+  }
+
+  /* ==========================================================================
+     RANGE & PRESET MANAGEMENT
+     ========================================================================== */
+  const PRESET_MS = {
+    "1H": 3600e3,
+    "1D": 86400e3,
+    "1W": 7 * 86400e3,
+    "1M": 30 * 86400e3,
+    "1Y": 365 * 86400e3
+  };
+
+  function applyPresetRange(preset, clampToData) {
+    const { minTs, maxTs } = getGlobalBounds();
+    if (minTs === null || maxTs === null) return;
+    state.activePreset = preset;
+    if (preset === "ALL" || !PRESET_MS[preset]) {
+      state.rangeStart = minTs;
+      state.rangeEnd = maxTs;
+    } else {
+      const span = PRESET_MS[preset];
+      state.rangeEnd = maxTs;
+      state.rangeStart = clampToData ? Math.max(minTs, maxTs - span) : (maxTs - span);
+    }
+    if (state.rangeEnd <= state.rangeStart) {
+      state.rangeEnd = state.rangeStart + 3600e3;
+    }
+    syncRangeInputs();
+  }
+
+  function syncRangeInputs() {
+    document.getElementById("rangeStart").value = toDatetimeLocalValue(state.rangeStart);
+    document.getElementById("rangeEnd").value = toDatetimeLocalValue(state.rangeEnd);
+    document.querySelectorAll("#presetGroup .preset-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.preset === state.activePreset);
+    });
+  }
+
+  function panRange(direction) {
+    if (!Number.isFinite(state.rangeStart) || !Number.isFinite(state.rangeEnd)) return;
+    const span = state.rangeEnd - state.rangeStart;
+    const shift = Math.round(span * 0.5) * direction;
+    state.rangeStart += shift;
+    state.rangeEnd += shift;
+    state.activePreset = null;
+    syncRangeInputs();
+    renderActiveView();
+  }
+
+  function zoomRange(factor) {
+    if (!Number.isFinite(state.rangeStart) || !Number.isFinite(state.rangeEnd)) return;
+    const mid = (state.rangeStart + state.rangeEnd) / 2;
+    const newSpan = Math.max(10 * 60e3, Math.min(5 * 365 * 86400e3, (state.rangeEnd - state.rangeStart) * factor));
+    state.rangeStart = mid - newSpan / 2;
+    state.rangeEnd = mid + newSpan / 2;
+    state.activePreset = null;
+    syncRangeInputs();
+    renderActiveView();
+  }
+
+  function ensureSelectionsValid() {
+    const all = getAllSensors();
+    if (!all.length) return;
+    if (!state.cmpSensorKey || !state.sensors.has(state.cmpSensorKey)) {
+      state.cmpSensorKey = all[0].key;
+    }
+    if (!state.statsSensorKey || !state.sensors.has(state.statsSensorKey)) {
+      state.statsSensorKey = all[0].key;
+    }
+    if (state.gapsSensorKey !== "__ALL__" && !state.sensors.has(state.gapsSensorKey)) {
+      state.gapsSensorKey = "__ALL__";
+    }
+  }
+
+  function initCompareDefaultsIfNeeded() {
+    const sensor = state.sensors.get(state.cmpSensorKey);
+    if (!sensor || !sensor.ts.length) return;
+    if (Number.isFinite(state.cmpL1Start) && Number.isFinite(state.cmpL1End)) return;
+    const defaultDur = (CFG.defaults.compareDurationHours || 24) * 3600e3;
+    const totalSpan = sensor.maxTs - sensor.minTs;
+    const dur = totalSpan >= defaultDur * 2 ? defaultDur : Math.max(3600e3, Math.floor(totalSpan / 2));
+    state.cmpL1End = sensor.maxTs;
+    state.cmpL1Start = sensor.maxTs - dur;
+    state.cmpL2End = state.cmpL1Start;
+    state.cmpL2Start = Math.max(sensor.minTs, state.cmpL2End - dur);
+    syncCompareInputs();
+  }
+
+  function syncCompareInputs() {
+    document.getElementById("cmpL1Start").value = toDatetimeLocalValue(state.cmpL1Start);
+    document.getElementById("cmpL1End").value = toDatetimeLocalValue(state.cmpL1End);
+    document.getElementById("cmpL2Start").value = toDatetimeLocalValue(state.cmpL2Start);
+    document.getElementById("cmpL2End").value = toDatetimeLocalValue(state.cmpL2End);
+  }
+
+  /* ==========================================================================
+     RENDERING — UI CHROME, SENSORS, CHARTS, COMPARE, STATS, GAPS
+     ========================================================================== */
+  function applyStaticText() {
+    const T = CFG.text;
+    document.title = T.title;
+    document.getElementById("txtTitle").textContent = T.title;
+    document.getElementById("versionBadge").textContent = CFG.version;
+    document.getElementById("txtPrivacy").textContent = T.privacy;
+    document.getElementById("btnChooseFolder").textContent = T.btnChooseFolder;
+    document.getElementById("btnAddFiles").textContent = T.btnAddFiles;
+    document.getElementById("btnEmptyFolder").textContent = T.btnChooseFolder;
+    document.getElementById("btnEmptyFiles").textContent = T.btnAddFiles;
+    document.getElementById("btnSettings").textContent = T.btnSettings;
+    document.getElementById("btnClear").textContent = T.btnClear;
+    document.getElementById("txtEmptyHeading").textContent = T.emptyHeading;
+    document.getElementById("txtEmptyBody").textContent = T.emptyBody;
+    document.getElementById("tabCharts").textContent = T.tabCharts;
+    document.getElementById("tabCompare").textContent = T.tabCompare;
+    document.getElementById("tabStats").textContent = T.tabStats;
+    document.getElementById("tabGaps").textContent = T.tabGaps;
+    document.getElementById("lblRangeFrom").textContent = T.rangeFrom;
+    document.getElementById("lblRangeTo").textContent = T.rangeTo;
+    document.getElementById("btnApplyRange").textContent = T.btnApply;
+    document.getElementById("lblOptTemp").textContent = T.optTemp;
+    document.getElementById("lblOptDew").textContent = T.optDew;
+    document.getElementById("lblOptRh").textContent = T.optRh;
+    document.getElementById("lblOptVpd").textContent = T.optVpd;
+    document.getElementById("lblOptGaps").textContent = T.optGaps;
+    document.getElementById("lblOptComfort").textContent = T.optComfort;
+    document.getElementById("txtChartTemp").textContent = T.chartTemp;
+    document.getElementById("txtChartRh").textContent = T.chartRh;
+    document.getElementById("txtChartVpd").textContent = T.chartVpd;
+    document.getElementById("hintChartTemp").textContent = T.chartHint;
+    document.getElementById("txtLine1Label").textContent = T.line1;
+    document.getElementById("txtLine2Label").textContent = T.line2;
+    document.getElementById("dotLine1").style.background = CFG.colors.compareLine1;
+    document.getElementById("dotLine2").style.background = CFG.colors.compareLine2;
+    document.getElementById("txtCmpNote").textContent = T.cmpNote;
+    document.getElementById("txtCmpSummaryTitle").textContent = T.cmpSummaryTitle;
+    document.getElementById("txtStatsAllSensors").textContent = T.statsAllSensors;
+    document.getElementById("txtStatsOverall").textContent = T.statsOverall;
+    document.getElementById("txtStatsByHour").textContent = T.statsByHour;
+    document.getElementById("txtStatsByDay").textContent = T.statsByDay;
+    document.getElementById("txtGapsListTitle").textContent = T.gapsListTitle;
+    document.getElementById("lblGapsRangeOnly").textContent = T.gapsRangeOnly;
+
+    document.getElementById("btnUnitF").classList.toggle("active", state.unitTemp === "F");
+    document.getElementById("btnUnitC").classList.toggle("active", state.unitTemp === "C");
+    document.getElementById("chkTemp").checked = state.showTemp;
+    document.getElementById("chkDew").checked = state.showDew;
+    document.getElementById("chkRh").checked = state.showRh;
+    document.getElementById("chkVpd").checked = state.showVpd;
+    document.getElementById("chkGaps").checked = state.showGapBands;
+    document.getElementById("chkComfort").checked = state.showComfort;
+  }
+
+  function renderSensorStrip() {
+    const strip = document.getElementById("sensorStrip");
+    const all = getAllSensors();
+    if (!all.length) {
+      strip.classList.add("hidden");
+      return;
+    }
+    strip.classList.remove("hidden");
+    strip.innerHTML = "";
+
+    for (const sensor of all) {
+      const listedGaps = getListedGaps(sensor);
+      const chip = document.createElement("div");
+      chip.className = "sensor-chip" + (sensor.active ? "" : " inactive");
+      chip.style.borderColor = sensor.active ? sensor.color : "";
+      chip.title = "Tap to show/hide this sensor";
+      chip.innerHTML = `
+        <span class="sensor-dot" style="background:${sensor.color}"></span>
+        <div class="sensor-chip-info">
+          <span class="sensor-chip-name">${escapeHtml(getSensorDisplayName(sensor.key))}</span>
+          <span class="sensor-chip-meta num">${fmtShortDate(sensor.minTs)} – ${fmtShortDate(sensor.maxTs)} · ${sensor.ts.length.toLocaleString()} pts</span>
+        </div>
+        ${listedGaps.length ? `<span class="gap-pill num">${listedGaps.length} gap${listedGaps.length > 1 ? "s" : ""}</span>` : ""}
+      `;
+      chip.addEventListener("click", () => {
+        sensor.active = !sensor.active;
+        renderSensorStrip();
+        renderActiveView();
+      });
+      strip.appendChild(chip);
+    }
+  }
+
+  function populateSensorDropdowns() {
+    const all = getAllSensors();
+    const fill = (id, selected, includeAll) => {
+      const sel = document.getElementById(id);
+      sel.innerHTML = "";
+      if (includeAll) {
+        const opt = document.createElement("option");
+        opt.value = "__ALL__";
+        opt.textContent = "All active sensors";
+        sel.appendChild(opt);
+      }
+      for (const s of all) {
+        const opt = document.createElement("option");
+        opt.value = s.key;
+        opt.textContent = getSensorDisplayName(s.key);
+        sel.appendChild(opt);
+      }
+      sel.value = selected;
+    };
+    fill("cmpSensor", state.cmpSensorKey, false);
+    fill("statsSensor", state.statsSensorKey, false);
+    fill("gapsSensor", state.gapsSensorKey, true);
+  }
+
+  function renderKpis() {
+    const grid = document.getElementById("kpiGrid");
+    const active = getActiveSensors();
+    if (!active.length) {
+      grid.innerHTML = `<div class="banner-note" style="grid-column:1/-1;">Enable at least one sensor above to view charts and stats.</div>`;
+      return;
+    }
+
+    // Show KPI summary for primary active sensor (or note multi-sensor)
+    const primary = active[0];
+    const labelSuffix = active.length > 1 ? ` · ${escapeHtml(getSensorDisplayName(primary.key))}` : "";
+    const cards = [
+      { metric: "temp", title: `${CFG.text.chartTemp}${labelSuffix}` },
+      { metric: "rh", title: `${CFG.text.chartRh}${labelSuffix}` },
+      { metric: "vpd", title: `VPD${labelSuffix}` },
+      { metric: "dew", title: `${CFG.text.chartDew}${labelSuffix}` }
+    ];
+
+    grid.innerHTML = cards.map(c => {
+      const arr = getMetricArray(primary, c.metric);
+      const st = computeStatsForSlice(primary.ts, arr, state.rangeStart, state.rangeEnd, primary.expectedIntervalSec);
+      return `
+        <div class="kpi-card">
+          <div class="kpi-title"><span>${c.title}</span><span class="num">${st.count.toLocaleString()} pts</span></div>
+          <div class="kpi-avg num">${formatVal(st.avg, c.metric)}</div>
+          <div class="kpi-minmax num">
+            <span>Min: <strong>${formatVal(st.min, c.metric)}</strong></span>
+            <span>Max: <strong>${formatVal(st.max, c.metric)}</strong></span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function buildReadoutHtml(hoverX, seriesList, metric, isElapsed) {
+    if (hoverX === null || !Number.isFinite(hoverX)) {
+      return `<span style="color:var(--muted);">${escapeHtml(CFG.text.hoverPrompt)}</span>`;
+    }
+    const displayX = Math.round(hoverX / 60000) * 60000;
+    const timeLabel = isElapsed ? fmtElapsed(displayX) : fmtDateTime(displayX, false);
+    const items = seriesList.map(ser => {
+      const hit = lookupReadingAtX(ser.x, ser.y, hoverX, ser.breakMs, ser.stepMs, ser.origTs);
+      const dot = `<span class="sensor-dot" style="background:${ser.color};${ser.dashed ? "opacity:0.65;" : ""}"></span>`;
+      if (hit.status === "gap") {
+        return `<span class="readout-item">${dot}<span>${escapeHtml(ser.label)}:</span> <span class="readout-gap">${escapeHtml(CFG.text.noReadingGap)}</span></span>`;
+      }
+      if (hit.status === "none") {
+        return `<span class="readout-item">${dot}<span>${escapeHtml(ser.label)}:</span> <span style="color:var(--muted);">${escapeHtml(CFG.text.noReadingRange)}</span></span>`;
+      }
+      const extraTime = isElapsed ? ` <span style="color:var(--muted);">(${fmtDateTime(hit.origTs, false)})</span>` : "";
+      return `<span class="readout-item">${dot}<span>${escapeHtml(ser.label)}:</span> <strong>${formatVal(hit.val, ser.metric || metric)}</strong>${extraTime}</span>`;
+    });
+
+    // If Compare mode with 2 solid series, show delta when both have real readings
+    if (isElapsed && seriesList.length === 2) {
+      const h1 = lookupReadingAtX(seriesList[0].x, seriesList[0].y, hoverX, seriesList[0].breakMs, seriesList[0].stepMs, seriesList[0].origTs);
+      const h2 = lookupReadingAtX(seriesList[1].x, seriesList[1].y, hoverX, seriesList[1].breakMs, seriesList[1].stepMs, seriesList[1].origTs);
+      if (h1.status === "ok" && h2.status === "ok") {
+        const diff = h1.val - h2.val;
+        const sign = diff > 0 ? "+" : "";
+        items.push(`<span class="readout-item" style="color:var(--muted);">Δ: <strong>${sign}${formatVal(diff, metric)}</strong></span>`);
+      }
+    }
+
+    return `<span class="readout-time">${timeLabel}</span>${items.join("")}`;
+  }
+
+  function renderMainCharts(dragRange) {
+    const active = getActiveSensors();
+    const cardTemp = document.getElementById("cardTemp");
+    const cardRh = document.getElementById("cardRh");
+    const cardVpd = document.getElementById("cardVpd");
+
+    cardTemp.classList.toggle("hidden", !state.showTemp && !state.showDew);
+    cardRh.classList.toggle("hidden", !state.showRh);
+    cardVpd.classList.toggle("hidden", !state.showVpd);
+
+    if (!active.length) return;
+
+    // Build shared gap bands from active sensors (gaps >= listMinMinutes)
+    const gapBands = [];
+    for (const s of active) {
+      for (const g of getListedGaps(s)) {
+        gapBands.push({ x1: g.prevTs, x2: g.nextTs, sensorKey: s.key });
+      }
+    }
+
+    // Comfort bands in display units
+    const tempComfort = state.unitTemp === "C"
+      ? [fToC(CFG.comfort.tempF[0]), fToC(CFG.comfort.tempF[1])]
+      : CFG.comfort.tempF;
+
+    document.getElementById("subChartTemp").textContent =
+      `(${tempUnitLabel()}${state.showDew ? " · dashed = Dew Point" : ""} · comfort ${tempComfort[0].toFixed(0)}–${tempComfort[1].toFixed(0)}${tempUnitLabel()})`;
+    document.getElementById("subChartRh").textContent =
+      `(% · comfort ${CFG.comfort.rh[0]}–${CFG.comfort.rh[1]}%)`;
+    document.getElementById("subChartVpd").textContent =
+      `(${CFG.units.vpd} · comfort ${CFG.comfort.vpdKpa[0]}–${CFG.comfort.vpdKpa[1]} ${CFG.units.vpd})`;
+
+    // 1. Temperature (+ optional Dew Point)
+    if (state.showTemp || state.showDew) {
+      const series = [];
+      for (const s of active) {
+        const stepMs = (s.expectedIntervalSec || 60) * 1000;
+        const breakMs = getLineBreakMs(s);
+        const name = getSensorDisplayName(s.key);
+        if (state.showTemp) {
+          series.push({ label: name, color: s.color, x: s.ts, y: getMetricArray(s, "temp"), breakMs, stepMs, metric: "temp", lineWidth: 2 });
+        }
+        if (state.showDew) {
+          series.push({ label: `${name} Dew`, color: s.color, x: s.ts, y: getMetricArray(s, "dew"), breakMs, stepMs, metric: "dew", dashed: true, lineWidth: 1.5, alpha: 0.72 });
+        }
+      }
+      document.getElementById("readoutTemp").innerHTML = buildReadoutHtml(state.hoverTs, series, "temp", false);
+      const canvas = document.getElementById("canvasTemp");
+      attachChartInteractions(canvas, "charts");
+      renderCanvasChart(canvas, {
+        xMin: state.rangeStart,
+        xMax: state.rangeEnd,
+        seriesList: series,
+        gapBands,
+        comfortRange: tempComfort,
+        showGapBands: state.showGapBands,
+        showComfort: state.showComfort,
+        hoverX: state.hoverTs,
+        dragRange,
+        isElapsed: false,
+        metric: "temp"
+      });
+    }
+
+    // 2. Relative Humidity
+    if (state.showRh) {
+      const series = active.map(s => ({
+        label: getSensorDisplayName(s.key),
+        color: s.color,
+        x: s.ts,
+        y: s.rh,
+        breakMs: getLineBreakMs(s),
+        stepMs: (s.expectedIntervalSec || 60) * 1000,
+        metric: "rh",
+        lineWidth: 2
+      }));
+      document.getElementById("readoutRh").innerHTML = buildReadoutHtml(state.hoverTs, series, "rh", false);
+      const canvas = document.getElementById("canvasRh");
+      attachChartInteractions(canvas, "charts");
+      renderCanvasChart(canvas, {
+        xMin: state.rangeStart,
+        xMax: state.rangeEnd,
+        seriesList: series,
+        gapBands,
+        comfortRange: CFG.comfort.rh,
+        showGapBands: state.showGapBands,
+        showComfort: state.showComfort,
+        hoverX: state.hoverTs,
+        dragRange,
+        isElapsed: false,
+        metric: "rh"
+      });
+    }
+
+    // 3. VPD
+    if (state.showVpd) {
+      const series = active.map(s => ({
+        label: getSensorDisplayName(s.key),
+        color: s.color,
+        x: s.ts,
+        y: s.vpd,
+        breakMs: getLineBreakMs(s),
+        stepMs: (s.expectedIntervalSec || 60) * 1000,
+        metric: "vpd",
+        lineWidth: 2
+      }));
+      document.getElementById("readoutVpd").innerHTML = buildReadoutHtml(state.hoverTs, series, "vpd", false);
+      const canvas = document.getElementById("canvasVpd");
+      attachChartInteractions(canvas, "charts");
+      renderCanvasChart(canvas, {
+        xMin: state.rangeStart,
+        xMax: state.rangeEnd,
+        seriesList: series,
+        gapBands,
+        comfortRange: CFG.comfort.vpdKpa,
+        showGapBands: state.showGapBands,
+        showComfort: state.showComfort,
+        hoverX: state.hoverTs,
+        dragRange,
+        isElapsed: false,
+        metric: "vpd"
+      });
+    }
+  }
+
+  /* ==========================================================================
+     VIEW: COMPARE DATES (Line 1 vs Line 2 aligned by elapsed time, gaps intact)
+     ========================================================================== */
+  function sliceElapsedSeries(sensor, metric, startTs, endTs, label, color) {
+    const ts = sensor.ts;
+    const vals = getMetricArray(sensor, metric);
+    const i0 = lowerBound(ts, startTs);
+    const i1 = upperBound(ts, endTs);
+    const count = Math.max(0, i1 - i0);
+    const x = new Float64Array(count);
+    const y = new Float64Array(count);
+    const origTs = new Float64Array(count);
+    for (let k = 0; k < count; k++) {
+      x[k] = ts[i0 + k] - startTs;
+      y[k] = vals[i0 + k];
+      origTs[k] = ts[i0 + k];
+    }
+    const stepMs = (sensor.expectedIntervalSec || 60) * 1000;
+    const breakMs = getLineBreakMs(sensor);
+    const gaps = [];
+    for (let k = 1; k < count; k++) {
+      const delta = x[k] - x[k - 1];
+      if (delta > breakMs) {
+        const missingMin = Math.max(stepMs, delta - stepMs) / 60000;
+        if (missingMin >= CFG.gap.listMinMinutes - 1e-6) {
+          gaps.push({ x1: x[k - 1], x2: x[k], missingMin });
+        }
+      }
+    }
+    return { label, color, x, y, origTs, breakMs, stepMs, metric, lineWidth: 2, gaps };
+  }
+
+  function renderCompareView() {
+    const sensor = state.sensors.get(state.cmpSensorKey);
+    const stack = document.getElementById("compareChartsStack");
+    const tableWrap = document.getElementById("cmpSummaryTable");
+    if (!sensor || !Number.isFinite(state.cmpL1Start) || !Number.isFinite(state.cmpL1End) ||
+        !Number.isFinite(state.cmpL2Start) || !Number.isFinite(state.cmpL2End)) {
+      stack.innerHTML = `<div class="banner-note">Pick valid Line 1 and Line 2 date ranges above.</div>`;
+      tableWrap.innerHTML = "";
+      return;
+    }
+
+    const metrics = state.cmpMetric === "all" ? ["temp", "rh", "vpd"] : [state.cmpMetric];
+
+    // Build chart containers if metric list changed
+    const sig = metrics.join(",");
+    if (stack.dataset.sig !== sig) {
+      stack.dataset.sig = sig;
+      stack.innerHTML = metrics.map(m => `
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">${escapeHtml(metricLabel(m))} <span class="chart-subtitle">(${metricUnit(m)})</span></div>
+          </div>
+          <div class="readout-bar num" id="cmpReadout_${m}"></div>
+          <div class="canvas-wrap"><canvas id="cmpCanvas_${m}"></canvas></div>
+        </div>
+      `).join("");
+    }
+
+    renderCompareCharts();
+
+    // Comparison summary table (strictly real readings)
+    const rowsHtml = ["temp", "rh", "vpd", "dew"].map(m => {
+      const arr = getMetricArray(sensor, m);
+      const s1 = computeStatsForSlice(sensor.ts, arr, state.cmpL1Start, state.cmpL1End, sensor.expectedIntervalSec);
+      const s2 = computeStatsForSlice(sensor.ts, arr, state.cmpL2Start, state.cmpL2End, sensor.expectedIntervalSec);
+      const diffAvg = (s1.avg !== null && s2.avg !== null) ? (s1.avg - s2.avg) : null;
+      const diffStr = diffAvg !== null ? `${diffAvg > 0 ? "+" : ""}${formatVal(diffAvg, m)}` : "—";
+      return `
+        <tr class="num">
+          <td><strong>${escapeHtml(metricLabel(m))}</strong></td>
+          <td>${formatVal(s1.avg, m)}</td>
+          <td>${formatVal(s1.min, m)} / ${formatVal(s1.max, m)}</td>
+          <td>${s1.count.toLocaleString()}</td>
+          <td>${formatVal(s2.avg, m)}</td>
+          <td>${formatVal(s2.min, m)} / ${formatVal(s2.max, m)}</td>
+          <td>${s2.count.toLocaleString()}</td>
+          <td><strong>${diffStr}</strong></td>
+        </tr>
+      `;
+    }).join("");
+
+    tableWrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Line 1 Avg</th>
+            <th>Line 1 Min / Max</th>
+            <th>L1 Pts</th>
+            <th>Line 2 Avg</th>
+            <th>Line 2 Min / Max</th>
+            <th>L2 Pts</th>
+            <th>Avg Δ (L1−L2)</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
+  }
+
+  function renderCompareCharts() {
+    const sensor = state.sensors.get(state.cmpSensorKey);
+    if (!sensor) return;
+    const metrics = state.cmpMetric === "all" ? ["temp", "rh", "vpd"] : [state.cmpMetric];
+    const maxElapsed = Math.max(
+      60e3,
+      state.cmpL1End - state.cmpL1Start,
+      state.cmpL2End - state.cmpL2Start
+    );
+
+    const tempComfort = state.unitTemp === "C"
+      ? [fToC(CFG.comfort.tempF[0]), fToC(CFG.comfort.tempF[1])]
+      : CFG.comfort.tempF;
+
+    for (const m of metrics) {
+      const l1 = sliceElapsedSeries(sensor, m, state.cmpL1Start, state.cmpL1End, CFG.text.line1, CFG.colors.compareLine1);
+      const l2 = sliceElapsedSeries(sensor, m, state.cmpL2Start, state.cmpL2End, CFG.text.line2, CFG.colors.compareLine2);
+      const seriesList = [l1, l2];
+      const gapBands = [...l1.gaps, ...l2.gaps];
+      const readoutEl = document.getElementById(`cmpReadout_${m}`);
+      if (readoutEl) readoutEl.innerHTML = buildReadoutHtml(state.cmpHoverElapsed, seriesList, m, true);
+      const canvas = document.getElementById(`cmpCanvas_${m}`);
+      if (canvas) {
+        attachChartInteractions(canvas, "compare");
+        renderCanvasChart(canvas, {
+          xMin: 0,
+          xMax: maxElapsed,
+          seriesList,
+          gapBands,
+          comfortRange: m === "temp" ? tempComfort : m === "rh" ? CFG.comfort.rh : m === "vpd" ? CFG.comfort.vpdKpa : null,
+          showGapBands: state.showGapBands,
+          showComfort: state.showComfort,
+          hoverX: state.cmpHoverElapsed,
+          dragRange: null,
+          isElapsed: true,
+          metric: m
+        });
+      }
+    }
+  }
+
+  /* ==========================================================================
+     VIEW: STATS (Overall, Multi-Sensor Summary, By Hour of Day, By Day)
+     ========================================================================== */
+  function renderStatsView() {
+    const sensor = state.sensors.get(state.statsSensorKey);
+    const metric = state.statsMetric;
+    if (!sensor) return;
+
+    document.getElementById("statsRangeInfo").textContent =
+      `Active range: ${fmtDateTime(state.rangeStart, false)} → ${fmtDateTime(state.rangeEnd, false)}`;
+
+    // Multi-sensor summary table (shown when >1 active sensor)
+    const active = getActiveSensors();
+    const allCard = document.getElementById("statsAllSensorsCard");
+    if (active.length > 1) {
+      allCard.classList.remove("hidden");
+      const rows = active.map(s => {
+        const st = computeStatsForSlice(s.ts, getMetricArray(s, metric), state.rangeStart, state.rangeEnd, s.expectedIntervalSec);
+        return `
+          <tr class="num">
+            <td><span class="sensor-dot" style="background:${s.color};display:inline-block;margin-right:6px;"></span><strong>${escapeHtml(getSensorDisplayName(s.key))}</strong></td>
+            <td><strong>${formatVal(st.avg, metric)}</strong></td>
+            <td>${formatVal(st.min, metric)}</td>
+            <td>${formatVal(st.max, metric)}</td>
+            <td>${st.count.toLocaleString()}</td>
+            <td>${st.coverage.toFixed(1)}%</td>
+          </tr>
+        `;
+      }).join("");
+      document.getElementById("statsAllSensorsTable").innerHTML = `
+        <table>
+          <thead><tr><th>Sensor</th><th>Avg</th><th>Min</th><th>Max</th><th>Real Readings</th><th>Coverage</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    } else {
+      allCard.classList.add("hidden");
+    }
+
+    const arr = getMetricArray(sensor, metric);
+    const overall = computeStatsForSlice(sensor.ts, arr, state.rangeStart, state.rangeEnd, sensor.expectedIntervalSec);
+
+    document.getElementById("statsOverallGrid").innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-title">Average (${escapeHtml(metricLabel(metric))})</div>
+        <div class="kpi-avg num">${formatVal(overall.avg, metric)}</div>
+        <div class="kpi-minmax num">From ${overall.count.toLocaleString()} real readings</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Minimum</div>
+        <div class="kpi-avg num">${formatVal(overall.min, metric)}</div>
+        <div class="kpi-minmax num">${overall.minTs ? fmtDateTime(overall.minTs, false) : "—"}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Maximum</div>
+        <div class="kpi-avg num">${formatVal(overall.max, metric)}</div>
+        <div class="kpi-minmax num">${overall.maxTs ? fmtDateTime(overall.maxTs, false) : "—"}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Data Coverage</div>
+        <div class="kpi-avg num">${overall.coverage.toFixed(1)}%</div>
+        <div class="kpi-minmax num">${overall.count.toLocaleString()} / ${overall.expectedCount.toLocaleString()} expected</div>
+      </div>
+    `;
+
+    // By Hour of Day (00-23)
+    const hourly = computeHourlyStats(sensor.ts, arr, state.rangeStart, state.rangeEnd);
+    const gMin = overall.min !== null ? overall.min : 0;
+    const gMax = overall.max !== null ? overall.max : 1;
+    const gSpan = Math.max(1e-9, gMax - gMin);
+
+    document.getElementById("statsHourTable").innerHTML = `
+      <table>
+        <thead>
+          <tr><th>Hour</th><th>Avg</th><th>Min</th><th>Max</th><th>Range</th><th>Readings</th></tr>
+        </thead>
+        <tbody>
+          ${hourly.map(h => {
+            let bar = "—";
+            if (h.count > 0) {
+              const leftPct = ((h.min - gMin) / gSpan) * 100;
+              const widthPct = Math.max(2, ((h.max - h.min) / gSpan) * 100);
+              const avgPct = ((h.avg - gMin) / gSpan) * 100;
+              bar = `<span class="range-bar-track"><span class="range-bar-span" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%;"></span><span class="range-bar-avg" style="left:${avgPct.toFixed(1)}%;"></span></span>`;
+            }
+            return `
+              <tr class="num">
+                <td><strong>${pad2(h.hour)}:00</strong></td>
+                <td><strong>${formatVal(h.avg, metric)}</strong></td>
+                <td>${formatVal(h.min, metric)}</td>
+                <td>${formatVal(h.max, metric)}</td>
+                <td>${bar}</td>
+                <td>${h.count.toLocaleString()}</td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
+
+    // By Day
+    const daily = computeDailyStats(sensor, arr, state.rangeStart, state.rangeEnd);
+    if (!daily.length) {
+      document.getElementById("statsDayTable").innerHTML = `<div class="banner-note">No real readings in this range.</div>`;
+    } else {
+      document.getElementById("statsDayTable").innerHTML = `
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Avg</th><th>Min</th><th>Max</th><th>Readings</th><th>Listed Gaps</th></tr>
+          </thead>
+          <tbody>
+            ${daily.map(d => `
+              <tr class="num">
+                <td><strong>${d.day}</strong></td>
+                <td><strong>${formatVal(d.avg, metric)}</strong></td>
+                <td>${formatVal(d.min, metric)}</td>
+                <td>${formatVal(d.max, metric)}</td>
+                <td>${d.count.toLocaleString()}</td>
+                <td>${d.gaps ? `<span class="gap-pill">${d.gaps}</span>` : "0"}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+  }
+
+  /* ==========================================================================
+     VIEW: GAPS (List every gap >= threshold with jump-to-chart)
+     ========================================================================== */
+  function renderGapsView() {
+    const minGap = CFG.gap.listMinMinutes;
+    document.getElementById("inputGapMin").value = minGap;
+    document.getElementById("chkGapsInRangeOnly").checked = state.gapsRangeOnly;
+    document.getElementById("txtGapsExplain").textContent =
+      CFG.text.gapsExplainTemplate.replace("{min}", String(minGap));
+
+    const targetSensors = state.gapsSensorKey === "__ALL__"
+      ? getActiveSensors()
+      : [state.sensors.get(state.gapsSensorKey)].filter(Boolean);
+
+    let gaps = [];
+    for (const s of targetSensors) {
+      for (const g of getListedGaps(s, minGap)) {
+        if (state.gapsRangeOnly && (g.nextTs < state.rangeStart || g.prevTs > state.rangeEnd)) continue;
+        gaps.push(Object.assign({ sensor: s }, g));
+      }
+    }
+    gaps.sort((a, b) => a.startTs - b.startTs);
+
+    const totalMissingMin = gaps.reduce((acc, g) => acc + g.missingMin, 0);
+    const longestMin = gaps.reduce((acc, g) => Math.max(acc, g.missingMin), 0);
+    const totalBreaksAny = targetSensors.reduce((acc, s) => acc + s.allGaps.length, 0);
+
+    document.getElementById("gapsSummaryGrid").innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-title">Listed Gaps (≥ ${minGap} min)</div>
+        <div class="kpi-avg num">${gaps.length.toLocaleString()}</div>
+        <div class="kpi-minmax num">${totalBreaksAny.toLocaleString()} total line break(s) ≥ 1 min</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Total Missing Time</div>
+        <div class="kpi-avg num">${gaps.length ? fmtDurationMin(totalMissingMin) : "0 min"}</div>
+        <div class="kpi-minmax">From listed gaps</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Longest Gap</div>
+        <div class="kpi-avg num">${gaps.length ? fmtDurationMin(longestMin) : "—"}</div>
+        <div class="kpi-minmax">Continuous missing stretch</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Sensors Checked</div>
+        <div class="kpi-avg num">${targetSensors.length}</div>
+        <div class="kpi-minmax">${state.gapsRangeOnly ? "Active range only" : "Full loaded history"}</div>
+      </div>
+    `;
+
+    const wrap = document.getElementById("gapsTableWrap");
+    if (!gaps.length) {
+      wrap.innerHTML = `<div class="banner-note">No gaps of ${minGap} minutes or longer found for the selected sensor(s).</div>`;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Sensor</th>
+            <th>Missing Start</th>
+            <th>Missing End</th>
+            <th>Duration</th>
+            <th>Last → Resumed</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${gaps.map((g, idx) => `
+            <tr class="num">
+              <td><span class="sensor-dot" style="background:${g.sensor.color};display:inline-block;margin-right:6px;"></span><strong>${escapeHtml(getSensorDisplayName(g.sensor.key))}</strong></td>
+              <td>${fmtDateTime(g.startTs, false)}</td>
+              <td>${fmtDateTime(g.endTs, false)}</td>
+              <td><span class="gap-pill">${fmtDurationMin(g.missingMin)}</span></td>
+              <td style="color:var(--muted);">${fmtTimeHm(g.prevTs)} → ${fmtTimeHm(g.nextTs)}</td>
+              <td><button type="button" class="btn-sm" data-jump-gap="${idx}">${escapeHtml(CFG.text.btnViewOnChart)}</button></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+
+    wrap.querySelectorAll("[data-jump-gap]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const g = gaps[Number(btn.dataset.jumpGap)];
+        if (!g) return;
+        g.sensor.active = true;
+        const padMs = Math.max(15 * 60e3, Math.min(3 * 3600e3, g.spanMs * 3));
+        state.rangeStart = g.prevTs - padMs;
+        state.rangeEnd = g.nextTs + padMs;
+        state.activePreset = null;
+        state.hoverTs = (g.prevTs + g.nextTs) / 2;
+        setActiveTab("charts");
+        syncRangeInputs();
+        renderSensorStrip();
+        renderActiveView();
+      });
+    });
+  }
+
+  /* ==========================================================================
+     TAB & VIEW COORDINATION
+     ========================================================================== */
+  function setActiveTab(tab) {
+    state.activeTab = tab;
+    document.querySelectorAll("#tabsBar .tab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === tab);
+    });
+    document.getElementById("viewCharts").classList.toggle("hidden", tab !== "charts");
+    document.getElementById("viewCompare").classList.toggle("hidden", tab !== "compare");
+    document.getElementById("viewStats").classList.toggle("hidden", tab !== "stats");
+    document.getElementById("viewGaps").classList.toggle("hidden", tab !== "gaps");
+    document.getElementById("rangeControls").classList.toggle("hidden", tab === "compare");
+    document.getElementById("chartOptionsRow").classList.toggle("hidden", tab !== "charts");
+  }
+
+  function renderActiveView() {
+    if (!state.sensors.size) return;
+    if (state.activeTab === "charts") {
+      renderKpis();
+      renderMainCharts(null);
+    } else if (state.activeTab === "compare") {
+      renderCompareView();
+    } else if (state.activeTab === "stats") {
+      renderStatsView();
+    } else if (state.activeTab === "gaps") {
+      renderGapsView();
+    }
+  }
+
+  function renderAll() {
+    const hasData = state.sensors.size > 0;
+    document.getElementById("emptyState").classList.toggle("hidden", hasData);
+    document.getElementById("workspace").classList.toggle("hidden", !hasData);
+    document.getElementById("btnClear").classList.toggle("hidden", !hasData);
+    applyStaticText();
+    if (!hasData) {
+      document.getElementById("sensorStrip").classList.add("hidden");
+      document.getElementById("loadStatus").classList.add("hidden");
+      return;
+    }
+    ensureSelectionsValid();
+    populateSensorDropdowns();
+    renderSensorStrip();
+    setActiveTab(state.activeTab);
+    syncRangeInputs();
+    renderActiveView();
+  }
+
+  /* ==========================================================================
+     SETTINGS MODAL
+     ========================================================================== */
+  function openSettingsModal() {
+    document.getElementById("setUnitTemp").value = state.unitTemp;
+    document.getElementById("setGapMin").value = CFG.gap.listMinMinutes;
+    document.getElementById("setTempLow").value = CFG.comfort.tempF[0];
+    document.getElementById("setTempHigh").value = CFG.comfort.tempF[1];
+    document.getElementById("setRhLow").value = CFG.comfort.rh[0];
+    document.getElementById("setRhHigh").value = CFG.comfort.rh[1];
+    document.getElementById("setVpdLow").value = CFG.comfort.vpdKpa[0];
+    document.getElementById("setVpdHigh").value = CFG.comfort.vpdKpa[1];
+    document.getElementById("settingsModal").classList.add("open");
+  }
+
+  function closeSettingsModal() {
+    document.getElementById("settingsModal").classList.remove("open");
+  }
+
+  function applySettingsModal() {
+    state.unitTemp = document.getElementById("setUnitTemp").value === "C" ? "C" : "F";
+    CFG.units.temp = state.unitTemp;
+    CFG.gap.listMinMinutes = Math.max(1, Number(document.getElementById("setGapMin").value) || 5);
+    CFG.comfort.tempF = [
+      Number(document.getElementById("setTempLow").value),
+      Number(document.getElementById("setTempHigh").value)
+    ];
+    CFG.comfort.rh = [
+      Number(document.getElementById("setRhLow").value),
+      Number(document.getElementById("setRhHigh").value)
+    ];
+    CFG.comfort.vpdKpa = [
+      Number(document.getElementById("setVpdLow").value),
+      Number(document.getElementById("setVpdHigh").value)
+    ];
+    closeSettingsModal();
+    renderAll();
+    showToast("Settings updated.");
+  }
+
+  /* ==========================================================================
+     UTILITIES & EVENT WIRING
+     ========================================================================== */
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function bindEvents() {
+    const inputFolder = document.getElementById("inputFolder");
+    const inputFiles = document.getElementById("inputFiles");
+
+    document.getElementById("btnChooseFolder").addEventListener("click", () => inputFolder.click());
+    document.getElementById("btnEmptyFolder").addEventListener("click", () => inputFolder.click());
+    document.getElementById("btnAddFiles").addEventListener("click", () => inputFiles.click());
+    document.getElementById("btnEmptyFiles").addEventListener("click", () => inputFiles.click());
+
+    inputFolder.addEventListener("change", e => {
+      if (e.target.files && e.target.files.length) ingestFiles(e.target.files);
+      e.target.value = "";
+    });
+
+    inputFiles.addEventListener("change", e => {
+      if (e.target.files && e.target.files.length) ingestFiles(e.target.files);
+      e.target.value = "";
+    });
+
+    // Drag & drop CSV files anywhere on page
+    const emptyEl = document.getElementById("emptyState");
+    document.addEventListener("dragover", e => {
+      e.preventDefault();
+      emptyEl.classList.add("dragover");
+    });
+    document.addEventListener("dragleave", () => emptyEl.classList.remove("dragover"));
+    document.addEventListener("drop", e => {
+      e.preventDefault();
+      emptyEl.classList.remove("dragover");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        ingestFiles(e.dataTransfer.files);
+      }
+    });
+
+    document.getElementById("btnClear").addEventListener("click", () => {
+      state.sensors.clear();
+      state.sensorOrder = [];
+      state.filesLoaded = 0;
+      state.duplicatesDropped = 0;
+      state.rangeStart = null;
+      state.rangeEnd = null;
+      state.cmpL1Start = null;
+      state.cmpL1End = null;
+      state.cmpL2Start = null;
+      state.cmpL2End = null;
+      state.hoverTs = null;
+      state.cmpHoverElapsed = null;
+      renderAll();
+      showToast("Cleared loaded files.");
+    });
+
+    document.getElementById("btnUnitF").addEventListener("click", () => {
+      state.unitTemp = "F";
+      CFG.units.temp = "F";
+      renderAll();
+    });
+    document.getElementById("btnUnitC").addEventListener("click", () => {
+      state.unitTemp = "C";
+      CFG.units.temp = "C";
+      renderAll();
+    });
+
+    // Tabs
+    document.querySelectorAll("#tabsBar .tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        setActiveTab(btn.dataset.tab);
+        renderActiveView();
+      });
+    });
+
+    // Range presets & pan/zoom
+    document.querySelectorAll("#presetGroup .preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyPresetRange(btn.dataset.preset, false);
+        renderActiveView();
+      });
+    });
+    document.getElementById("btnPanLeft").addEventListener("click", () => panRange(-1));
+    document.getElementById("btnPanRight").addEventListener("click", () => panRange(1));
+    document.getElementById("btnZoomIn").addEventListener("click", () => zoomRange(0.5));
+    document.getElementById("btnZoomOut").addEventListener("click", () => zoomRange(2));
+
+    document.getElementById("btnApplyRange").addEventListener("click", () => {
+      const s = fromDatetimeLocalValue(document.getElementById("rangeStart").value);
+      const e = fromDatetimeLocalValue(document.getElementById("rangeEnd").value);
+      if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) {
+        showToast("End date must be after start date.");
+        return;
+      }
+      state.rangeStart = s;
+      state.rangeEnd = e;
+      state.activePreset = null;
+      syncRangeInputs();
+      renderActiveView();
+    });
+
+    // Chart visibility toggles
+    document.getElementById("chkTemp").addEventListener("change", e => { state.showTemp = e.target.checked; renderMainCharts(null); });
+    document.getElementById("chkDew").addEventListener("change", e => { state.showDew = e.target.checked; renderMainCharts(null); });
+    document.getElementById("chkRh").addEventListener("change", e => { state.showRh = e.target.checked; renderMainCharts(null); });
+    document.getElementById("chkVpd").addEventListener("change", e => { state.showVpd = e.target.checked; renderMainCharts(null); });
+    document.getElementById("chkGaps").addEventListener("change", e => { state.showGapBands = e.target.checked; renderMainCharts(null); });
+    document.getElementById("chkComfort").addEventListener("change", e => { state.showComfort = e.target.checked; renderMainCharts(null); });
+
+    // Compare controls
+    document.getElementById("cmpSensor").addEventListener("change", e => {
+      state.cmpSensorKey = e.target.value;
+      state.cmpL1Start = null;
+      initCompareDefaultsIfNeeded();
+      renderCompareView();
+    });
+    document.getElementById("cmpMetric").addEventListener("change", e => {
+      state.cmpMetric = e.target.value;
+      renderCompareView();
+    });
+    ["cmpL1Start", "cmpL1End", "cmpL2Start", "cmpL2End"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => {
+        state.cmpL1Start = fromDatetimeLocalValue(document.getElementById("cmpL1Start").value);
+        state.cmpL1End = fromDatetimeLocalValue(document.getElementById("cmpL1End").value);
+        state.cmpL2Start = fromDatetimeLocalValue(document.getElementById("cmpL2Start").value);
+        state.cmpL2End = fromDatetimeLocalValue(document.getElementById("cmpL2End").value);
+        renderCompareView();
+      });
+    });
+
+    const shiftLine2 = offsetMs => {
+      if (!Number.isFinite(state.cmpL1Start) || !Number.isFinite(state.cmpL1End)) return;
+      state.cmpL2Start = state.cmpL1Start - offsetMs;
+      state.cmpL2End = state.cmpL1End - offsetMs;
+      syncCompareInputs();
+      renderCompareView();
+    };
+    document.getElementById("btnCmpPrevDay").addEventListener("click", () => shiftLine2(86400e3));
+    document.getElementById("btnCmpPrevWeek").addEventListener("click", () => shiftLine2(7 * 86400e3));
+    document.getElementById("btnCmpPrevMonth").addEventListener("click", () => shiftLine2(30 * 86400e3));
+
+    // Stats controls
+    document.getElementById("statsSensor").addEventListener("change", e => {
+      state.statsSensorKey = e.target.value;
+      renderStatsView();
+    });
+    document.getElementById("statsMetric").addEventListener("change", e => {
+      state.statsMetric = e.target.value;
+      renderStatsView();
+    });
+
+    // Gaps controls
+    document.getElementById("gapsSensor").addEventListener("change", e => {
+      state.gapsSensorKey = e.target.value;
+      renderGapsView();
+    });
+    document.getElementById("inputGapMin").addEventListener("change", e => {
+      CFG.gap.listMinMinutes = Math.max(1, Number(e.target.value) || 1);
+      renderSensorStrip();
+      renderGapsView();
+    });
+    document.querySelectorAll("[data-gap-quick]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        CFG.gap.listMinMinutes = Number(btn.dataset.gapQuick);
+        renderSensorStrip();
+        renderGapsView();
+      });
+    });
+    document.getElementById("chkGapsInRangeOnly").addEventListener("change", e => {
+      state.gapsRangeOnly = e.target.checked;
+      renderGapsView();
+    });
+
+    // Settings modal
+    document.getElementById("btnSettings").addEventListener("click", openSettingsModal);
+    document.getElementById("btnCloseSettings").addEventListener("click", closeSettingsModal);
+    document.getElementById("btnSaveSettings").addEventListener("click", applySettingsModal);
+    document.getElementById("settingsModal").addEventListener("click", e => {
+      if (e.target.id === "settingsModal") closeSettingsModal();
+    });
+    document.getElementById("btnCopySettings").addEventListener("click", async () => {
+      const json = JSON.stringify(CFG, null, 2);
+      try {
+        await navigator.clipboard.writeText(json);
+        showToast("Copied SETTINGS JSON to clipboard.");
+      } catch (_) {
+        window.prompt("Copy SETTINGS JSON:", json);
+      }
+    });
+    document.getElementById("btnResetSettings").addEventListener("click", () => {
+      CFG = deepMerge(FALLBACK_SETTINGS, typeof SETTINGS !== "undefined" ? SETTINGS : {});
+      state.unitTemp = CFG.units.temp;
+      closeSettingsModal();
+      renderAll();
+      showToast("Settings reset to defaults.");
+    });
+
+    // Re-render charts on resize
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (state.activeTab === "charts") renderMainCharts(null);
+        else if (state.activeTab === "compare") renderCompareCharts();
+      }, 100);
+    });
+  }
+
+  // Expose read-only diagnostics hook for automated browser testing
+  window.__SENSOR_ANALYZER_TEST__ = {
+    getState: () => state,
+    getConfig: () => CFG,
+    lookupReadingAtX,
+    calcVpdKpa,
+    calcDewPointC,
+    computeStatsForSlice,
+    getListedGaps
+  };
+
+  applyStaticText();
+  bindEvents();
+  renderAll();
+})();
+</script>
+</body>
+</html>

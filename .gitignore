@@ -1,0 +1,6 @@
+# Never commit real or sample sensor export CSV files
+*.csv
+*.CSV
+data/
+.DS_Store
+Thumbs.db

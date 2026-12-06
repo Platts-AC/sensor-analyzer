@@ -1,0 +1,51 @@
+# Sensor Analyzer — Decisions & Rules (NOTES)
+
+This file records binding user rules and architectural decisions so any future session can pick up the project cold.
+
+---
+
+## 1. GAPS STAY GAPS (Highest-Priority Rule)
+- **Real clock time only:** Every reading is placed at its actual clock timestamp on the X-axis, never by row number or array index.
+- **No bridging, filling, or smoothing:** If a sensor is missing `11:36` to `11:41`, that span stays empty: the line MUST break after `11:35` and restart at `11:42` without connecting them. Even a single missing minute breaks the line.
+- **Multi-sensor time alignment:** When comparing multiple sensors, they share the same true clock-time axis so the same clock time is always at the same horizontal position across all sensors, even if one sensor has a gap and another does not.
+- **Honest statistics:** Averages, minimums, and maximums are calculated strictly over real recorded readings. Missing minutes are never treated as zero, interpolated, or guessed.
+- **Compare Dates alignment:** Line 1 and Line 2 align by **elapsed time** (`timestamp - rangeStart`), never by row index, and each line preserves its own gaps independently.
+- **Gap listing vs. line breaks:** By default, gaps of **5 minutes or more** are listed in the Gaps view and highlighted with gap shading (configurable in `SETTINGS` and the UI), while **any missing minute** breaks the plotted line.
+- **Honest hover/tap readout:** When the cursor sits inside a gap for a sensor, show `"No reading (gap)"` for that sensor rather than snapping across the gap to a distant value.
+
+## 2. Privacy & Repository Hygiene
+- **100% browser-only:** Files are read strictly in-browser via File API. Nothing is ever uploaded or sent to any server.
+- **Never commit real exports:** The repository is public. `.gitignore` excludes `*.csv`, `*.CSV`, and `data/`.
+- **Synthetic tests only:** All tests use made-up numbers generated outside the repo (never real sensor data).
+
+## 3. Single-File, Zero-Dependency Architecture
+- Entire app lives in one self-contained `index.html` with no server, no build step, and no external CDN scripts, so it works on GitHub Pages and offline.
+- Charts use custom HTML5 Canvas 2D with gap-aware pixel-column min/max downsampling.
+
+## 4. Settings First, Code as Fallback
+- One top-level plain-data `SETTINGS` block at the top of `<script>` in `index.html` holds:
+  - version string, units, sensor display-name overrides, sensor & metric colors, comfort ranges, default range preset, gap threshold & visual options, and every user-facing UI string.
+- Keep `SETTINGS` pure JSON-compatible data so it can later be loaded from a Google Sheet without code changes.
+- Code defaults act strictly as fallbacks if a key is omitted from `SETTINGS`.
+
+## 5. Units, Formulas & Defaults
+- **Temperature:** Default `°F` with live `°F` / `°C` toggle.
+- **VPD:** Calculated in `kPa` via Tetens saturation vapor pressure:
+  - `SVP(T_c) = 0.61078 * exp((17.27 * T_c) / (T_c + 237.3))`
+  - `VPD = max(0, SVP * (1 - RH / 100))`
+- **Dew Point:** Calculated via Magnus-Tetens (`a = 17.625`, `b = 243.04`).
+- **Default comfort ranges** (in `SETTINGS`):
+  - Temp: `68–76 °F` (`20.0–24.4 °C`)
+  - Relative Humidity: `40–60 %`
+  - VPD: `0.8–1.2 kPa`
+- **Default gap list threshold:** `5` minutes.
+
+## 6. CSV Format Quirks & Timestamp Handling
+- Real Govee exports have a UTF-8 BOM (`\uFEFF`), CRLF endings, and non-breaking spaces (`\u00A0`) inside the first column header (`Timestamp for sample frequency every 1 min min`).
+- Parser strips BOM, normalizes `\u00A0` to space, detects Fahrenheit vs. Celsius headers, and extracts sensor names from the substring before `_export_`.
+- **Wall-clock UTC representation:** Export timestamps (`YYYY-MM-DD HH:MM:SS`) have no timezone offset. We parse them with `Date.UTC(...)` and format all axes/readouts/tables using UTC getters so timestamps display verbatim regardless of the viewer's browser timezone and never suffer phantom DST gaps or collisions.
+
+## 7. Versioning & Process
+- Version displayed on page in `vXX.YY.ZZ` format (`big redesign . feature . fix`), starting at `v00.01.00`.
+- Update `CHANGELOG.md` after every round with: what changed, what was tested, and what is left.
+- Test with made-up CSV files before every commit and push to `main`.
