@@ -5,6 +5,36 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.06.00 (Prompt no. 5) — 2026-12-06
+
+### What Changed
+- **Compare Dates `"All"` includes Dew Point + configurable `SETTINGS.chartOrder`:**
+  - Updated Compare Dates `"All"` option label to **`All (Temp, RH, Dew Pt, VPD)`** (driven by `SETTINGS.text.cmpMetricAll`) and rendered all 4 charts (`temp`, `rh`, `dew`, `vpd`) in Compare Dates `"All"` mode (plus matching summary table row order).
+  - Added `SETTINGS.chartOrder = { charts: ["temp", "rh", "vpd"], compare: ["temp", "rh", "dew", "vpd"] }` with Control Sheet comma-list override support (`chartOrder.charts`, `chartOrder.compare`) so chart order can be customized from the Control Sheet without editing code.
+- **Cool-teal Dew Point comfort band + optional VPD comfort band (off by default):**
+  - Added `SETTINGS.comfort.dewF = [50, 55]` (auto-converted for °C), `SETTINGS.comfort.showDewBand = true`, `SETTINGS.comfort.showVpdBand = false` (residential HVAC default), and cool-teal colors (`dewComfortBand`, `dewComfortBorder`) in `SETTINGS.colors`.
+  - Draws the cool-teal Dew Point comfort band on the Compare Dates Dew Point chart (when Comfort bands & `showDewBand` are ON) and on the main Temperature chart alongside the green Temperature band (when Dew Pt, Comfort bands, and `showDewBand` are all ON).
+  - Hides the VPD comfort band and `· comfort 0.8–1.2 kPa` subtitle by default unless turned on in **Settings** (`Show VPD comfort band`) or the Control Sheet (`comfort.showVpdBand = true`).
+  - Added Dew Pt Low/High (°F) inputs and **Show Dew Point comfort band** / **Show VPD comfort band** checkboxes to the **Settings** modal.
+- **Sliding crosshair readout pill in the top strip above every chart grid:**
+  - Expanded canvas top padding (`pad.top = 28`, `.canvas-wrap` `248px` desktop / `218px` mobile so plot height stays identical) and added a compact rounded pill that slides horizontally with the crosshair across both **Charts** and **Compare Dates**, connected down to the top gridline by a short stem and strictly clamped inside `[pad.left, pad.left + plotW - pillW]` (never clips at edges, never covers curves).
+  - Shows timestamp + color-coded dot/value pairs for 1–2 primary series (and honest red **`No reading (gap)`** inside gaps), falling back cleanly to a compact sliding timestamp pill for 3+ primary series or narrow screens while the readout bar above keeps the full breakdown.
+- Bumped displayed page version to `v00.06.00`. `apps-script/Code.gs` did **not** change (still `SENSOR SCRIPT 1`).
+
+### What Was Tested
+- `node tests/test_apps_script.js` — **PASSED** (`Code.gs` unchanged and verified).
+- `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 console/JS errors):
+  - Verified Compare Dates `"All"` renders 4 canvases (`temp`, `rh`, `dew`, `vpd`) in default order and reorders cleanly via mocked Control Sheet overrides (`chartOrder.charts` and `chartOrder.compare`, resetting on Sign Out).
+  - Verified Dew Point comfort band (`50–55°F`, auto-converting for °C) is ON by default and VPD comfort band is OFF by default, toggling cleanly via both the Settings modal and mocked Control Sheet overrides (`comfort.showVpdBand`, `comfort.showDewBand`).
+  - Verified the sliding crosshair pill renders inside the top strip (`y < 28`, `y + height <= 25`), tracks pointer movement left → center → right, clamps cleanly inside plot bounds on desktop and `390×844` mobile, and displays `"No reading (gap)"` inside gaps on both Charts and Compare Dates.
+  - Verified `0px` horizontal overflow on `390×844` mobile plus visual screenshot inspection of desktop Charts, desktop Compare Dates (all 4 charts), and mobile Charts.
+  - All existing GAPS STAY GAPS pixel proofs, Avg line, sticky layout, Stats, Gaps, and mocked Drive tests remain passing.
+
+### What Is Left
+- Ready for the next prompt on `Sensor Analyzer Brain > Prompts`.
+
+---
+
 ## v00.05.00 (Prompt no. 4) — 2026-12-06
 
 ### What Changed

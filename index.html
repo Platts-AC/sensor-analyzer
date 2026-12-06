@@ -616,13 +616,13 @@
   .canvas-wrap {
     position: relative;
     width: 100%;
-    height: 230px;
+    height: 248px;
     touch-action: pan-y;
     user-select: none;
   }
 
   @media (max-width: 640px) {
-    .canvas-wrap { height: 200px; }
+    .canvas-wrap { height: 218px; }
   }
 
   .canvas-wrap canvas {
@@ -966,7 +966,7 @@
   <header class="header">
     <div class="brand">
       <h1 id="txtTitle">Sensor Analyzer</h1>
-      <span class="version-badge" id="versionBadge">v00.05.00</span>
+      <span class="version-badge" id="versionBadge">v00.06.00</span>
     </div>
     <div class="header-actions">
       <div class="segmented" role="group" aria-label="Temperature Unit">
@@ -1155,11 +1155,11 @@
             <select id="cmpSensor"></select>
             <label style="font-size:12px;font-weight:700;color:var(--muted);" id="lblCmpMetric">Chart</label>
             <select id="cmpMetric">
-              <option value="all">All (Temp, RH, VPD)</option>
+              <option value="all" id="optCmpMetricAll">All (Temp, RH, Dew Pt, VPD)</option>
               <option value="temp">Temperature</option>
               <option value="rh">Relative Humidity</option>
-              <option value="vpd">VPD</option>
               <option value="dew">Dew Point</option>
+              <option value="vpd">VPD</option>
             </select>
           </div>
           <div class="controls-row">
@@ -1308,12 +1308,32 @@
         <input type="number" id="setRhHigh" step="1">
       </div>
       <div class="field">
+        <label>Comfort Dew Pt Low (°F)</label>
+        <input type="number" id="setDewLow" step="0.5">
+      </div>
+      <div class="field">
+        <label>Comfort Dew Pt High (°F)</label>
+        <input type="number" id="setDewHigh" step="0.5">
+      </div>
+      <div class="field">
         <label>Comfort VPD Low (kPa)</label>
         <input type="number" id="setVpdLow" step="0.05">
       </div>
       <div class="field">
         <label>Comfort VPD High (kPa)</label>
         <input type="number" id="setVpdHigh" step="0.05">
+      </div>
+      <div class="field" style="grid-column:1/-1;">
+        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);">
+          <input type="checkbox" id="setShowDewBand" checked>
+          <span id="lblSetShowDewBand">Show Dew Point comfort band</span>
+        </label>
+      </div>
+      <div class="field" style="grid-column:1/-1;">
+        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);">
+          <input type="checkbox" id="setShowVpdBand">
+          <span id="lblSetShowVpdBand">Show VPD comfort band</span>
+        </label>
       </div>
       <div class="field" style="grid-column:1/-1;">
         <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);">
@@ -1341,7 +1361,7 @@
    Code defaults below act ONLY as fallbacks if a key is omitted.
    ============================================================================ */
 const SETTINGS = {
-  version: "v00.05.00",
+  version: "v00.06.00",
   googleBackend: {
     clientId: "518028041919-d6dir799lk0ml484ni3l6fuapj404dij.apps.googleusercontent.com",
     webAppUrl: "https://script.google.com/macros/s/AKfycbxBUOYLecKap83XcAKbXeqMWZQqurBCjRaD6AEVUOzmLBcSzzrgOXM02KMxYsgMX-ts/exec",
@@ -1371,6 +1391,10 @@ const SETTINGS = {
     filtersCollapsed: true,        // Tuck custom date pickers & chart checkboxes behind Filters
     summaryCollapsed: false        // Compact KPI Summary strip starts expanded (1-tap collapse)
   },
+  chartOrder: {
+    charts: ["temp", "rh", "vpd"],
+    compare: ["temp", "rh", "dew", "vpd"]
+  },
   defaults: {
     rangePreset: "1W",           // "1H", "1D", "1W", "1M", "1Y", "ALL"
     activeTab: "charts",         // "charts", "compare", "stats", "gaps"
@@ -1384,7 +1408,10 @@ const SETTINGS = {
   comfort: {
     tempF: [68, 76],             // Comfortable temperature band in °F
     rh: [40, 60],                // Comfortable relative humidity band in %
-    vpdKpa: [0.8, 1.2]           // Comfortable VPD band in kPa
+    dewF: [50, 55],              // Comfortable Dew Point band in °F
+    vpdKpa: [0.8, 1.2],          // Comfortable VPD band in kPa (optional, off by default)
+    showDewBand: true,           // Draw cool-teal Dew Point comfort band
+    showVpdBand: false           // Draw VPD comfort band (residential HVAC default: off)
   },
   colors: {
     sensors: [
@@ -1395,6 +1422,8 @@ const SETTINGS = {
     compareLine2: "#ea580c",
     comfortBand: "rgba(34, 197, 94, 0.11)",
     comfortBorder: "rgba(22, 163, 74, 0.30)",
+    dewComfortBand: "rgba(14, 165, 233, 0.11)",
+    dewComfortBorder: "rgba(2, 132, 199, 0.34)",
     gapBand: "rgba(239, 68, 68, 0.12)",
     gapBorder: "rgba(239, 68, 68, 0.45)",
     grid: "#e2e8f0",
@@ -1439,7 +1468,10 @@ const SETTINGS = {
     optGaps: "Gap markers",
     optComfort: "Comfort bands",
     optAvgLine: "Avg line",
+    setShowDewBand: "Show Dew Point comfort band",
+    setShowVpdBand: "Show VPD comfort band",
     setShowAvgLine: "Show horizontal dashed Avg line on charts",
+    cmpMetricAll: "All (Temp, RH, Dew Pt, VPD)",
     labelAvg: "Avg",
     labelMin: "Min",
     labelMax: "Max",
@@ -1470,18 +1502,20 @@ const SETTINGS = {
    FALLBACK SETTINGS (used only if a key is missing from SETTINGS / Sheet)
    ============================================================================ */
 const FALLBACK_SETTINGS = {
-  version: "v00.05.00",
+  version: "v00.06.00",
   googleBackend: { clientId: "", webAppUrl: "", batchMaxBytes: 4194304, batchMaxFiles: 10, maxConcurrentBatches: 2 },
   units: { temp: "F", vpd: "kPa" },
   gap: { expectedIntervalSec: 60, lineBreakMultiplier: 1.5, listMinMinutes: 5, showGapBandsOnChart: true },
   avgLine: { enabled: true, dash: [6, 4], lineWidth: 1.5, alpha: 0.85, showLineTag: true },
   layout: { accountDrawerCollapsed: true, filtersCollapsed: true, summaryCollapsed: false },
+  chartOrder: { charts: ["temp", "rh", "vpd"], compare: ["temp", "rh", "dew", "vpd"] },
   defaults: { rangePreset: "1W", activeTab: "charts", showTemp: true, showDewPoint: true, showRh: true, showVpd: true, showComfortBands: true, compareDurationHours: 24 },
-  comfort: { tempF: [68, 76], rh: [40, 60], vpdKpa: [0.8, 1.2] },
+  comfort: { tempF: [68, 76], rh: [40, 60], dewF: [50, 55], vpdKpa: [0.8, 1.2], showDewBand: true, showVpdBand: false },
   colors: {
     sensors: ["#2563eb", "#ea580c", "#059669", "#9333ea", "#dc2626", "#0891b2", "#ca8a04", "#db2777"],
     compareLine1: "#2563eb", compareLine2: "#ea580c",
     comfortBand: "rgba(34, 197, 94, 0.11)", comfortBorder: "rgba(22, 163, 74, 0.30)",
+    dewComfortBand: "rgba(14, 165, 233, 0.11)", dewComfortBorder: "rgba(2, 132, 199, 0.34)",
     gapBand: "rgba(239, 68, 68, 0.12)", gapBorder: "rgba(239, 68, 68, 0.45)",
     grid: "#e2e8f0", axisText: "#475569", crosshair: "#0f172a"
   },
@@ -1498,7 +1532,8 @@ const FALLBACK_SETTINGS = {
     tabCharts: "Charts", tabCompare: "Compare Dates", tabStats: "Stats", tabGaps: "Gaps",
     rangeFrom: "From", rangeTo: "To", btnApply: "Apply",
     optTemp: "Temp", optDew: "Dew Pt", optRh: "RH", optVpd: "VPD", optGaps: "Gap markers", optComfort: "Comfort bands",
-    optAvgLine: "Avg line", setShowAvgLine: "Show horizontal dashed Avg line on charts",
+    optAvgLine: "Avg line", setShowDewBand: "Show Dew Point comfort band", setShowVpdBand: "Show VPD comfort band",
+    setShowAvgLine: "Show horizontal dashed Avg line on charts", cmpMetricAll: "All (Temp, RH, Dew Pt, VPD)",
     labelAvg: "Avg", labelMin: "Min", labelMax: "Max",
     chartTemp: "Temperature", chartDew: "Dew Point", chartRh: "Relative Humidity", chartVpd: "VPD",
     chartHint: "Drag to zoom · Tap/hover to read",
@@ -2654,14 +2689,19 @@ const FALLBACK_SETTINGS = {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
 
-    const pad = { top: 10, right: 14, bottom: 26, left: 54 };
+    const pad = { top: 28, right: 14, bottom: 26, left: 54 };
     const plotW = Math.max(40, cssW - pad.left - pad.right);
     const plotH = Math.max(40, cssH - pad.top - pad.bottom);
 
-    const { xMin, xMax, seriesList, gapBands, comfortRange, hoverX, isElapsed, dragRange, metric } = spec;
+    const {
+      xMin, xMax, seriesList, gapBands,
+      comfortRange, comfortStyle,
+      secondaryComfortRange, secondaryComfortStyle,
+      hoverX, isElapsed, dragRange, metric
+    } = spec;
 
     // Save layout metadata for pointer interactions and diagnostics
-    const instanceMeta = { spec, pad, plotW, plotH, cssW, cssH, avgLines: [] };
+    const instanceMeta = { spec, pad, plotW, plotH, cssW, cssH, avgLines: [], slidingPill: null };
     chartInstances.set(canvas, instanceMeta);
 
     if (!Number.isFinite(xMin) || !Number.isFinite(xMax) || xMax <= xMin) {
@@ -2688,6 +2728,9 @@ const FALLBACK_SETTINGS = {
       if (comfortRange) {
         yMin = comfortRange[0];
         yMax = comfortRange[1];
+      } else if (secondaryComfortRange) {
+        yMin = secondaryComfortRange[0];
+        yMax = secondaryComfortRange[1];
       } else {
         yMin = 0;
         yMax = 10;
@@ -2785,18 +2828,21 @@ const FALLBACK_SETTINGS = {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(pad.left, pad.top, plotW, plotH);
 
-    // 2. Comfort band (clipped to plot area)
+    // 2. Comfort bands (clipped to plot area)
     ctx.save();
     ctx.beginPath();
     ctx.rect(pad.left, pad.top, plotW, plotH);
     ctx.clip();
 
-    if (comfortRange && spec.showComfort) {
-      const cyTop = toY(comfortRange[1]);
-      const cyBot = toY(comfortRange[0]);
-      ctx.fillStyle = CFG.colors.comfortBand;
+    const drawComfortBand = (range, fill, border) => {
+      if (!range || range.length < 2 || !Number.isFinite(range[0]) || !Number.isFinite(range[1])) return;
+      const lo = Math.min(range[0], range[1]);
+      const hi = Math.max(range[0], range[1]);
+      const cyTop = toY(hi);
+      const cyBot = toY(lo);
+      ctx.fillStyle = fill;
       ctx.fillRect(pad.left, cyTop, plotW, cyBot - cyTop);
-      ctx.strokeStyle = CFG.colors.comfortBorder;
+      ctx.strokeStyle = border;
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -2804,6 +2850,23 @@ const FALLBACK_SETTINGS = {
       ctx.moveTo(pad.left, cyBot); ctx.lineTo(pad.left + plotW, cyBot);
       ctx.stroke();
       ctx.setLineDash([]);
+    };
+
+    if (spec.showComfort) {
+      if (comfortRange) {
+        drawComfortBand(
+          comfortRange,
+          (comfortStyle && comfortStyle.fill) || CFG.colors.comfortBand,
+          (comfortStyle && comfortStyle.border) || CFG.colors.comfortBorder
+        );
+      }
+      if (secondaryComfortRange) {
+        drawComfortBand(
+          secondaryComfortRange,
+          (secondaryComfortStyle && secondaryComfortStyle.fill) || CFG.colors.dewComfortBand,
+          (secondaryComfortStyle && secondaryComfortStyle.border) || CFG.colors.dewComfortBorder
+        );
+      }
     }
 
     // 3. Gap vertical shading bands (for gaps >= listMinMinutes)
@@ -3032,6 +3095,133 @@ const FALLBACK_SETTINGS = {
       const px = toX(xt);
       if (px < pad.left + 16 || px > pad.left + plotW - 16) continue;
       ctx.fillText(formatAxisTimeTick(xt, xSpan, isElapsed), px, pad.top + plotH + 6);
+    }
+
+    // 12. Sliding crosshair readout pill in the white strip [2, pad.top - 3] above the plot grid
+    if (hoverX !== null && Number.isFinite(hoverX) && hoverX >= xMin && hoverX <= xMax) {
+      const hx = toX(hoverX);
+      const displayX = Math.round(hoverX / 60000) * 60000;
+      const fullTimeStr = isElapsed ? fmtElapsed(displayX) : fmtDateTime(displayX, false);
+      const timeStr = (!isElapsed && plotW < 420 && fullTimeStr.length >= 16)
+        ? fullTimeStr.slice(5) // Compact "MM-DD HH:MM" on narrow screens so value fits cleanly
+        : fullTimeStr;
+
+      const nonDashed = seriesList.filter(s => !s.dashed);
+      const primarySeries = nonDashed.length ? nonDashed : seriesList;
+      const segments = [];
+      if (primarySeries.length >= 1 && primarySeries.length <= 2) {
+        for (const ser of primarySeries) {
+          const hit = lookupReadingAtX(ser.x, ser.y, hoverX, ser.breakMs, ser.stepMs, ser.origTs);
+          if (hit.status === "gap") {
+            segments.push({ color: ser.color, text: CFG.text.noReadingGap, isGap: true, isMuted: false });
+          } else if (hit.status === "none") {
+            segments.push({ color: ser.color, text: CFG.text.noReadingRange, isGap: false, isMuted: true });
+          } else {
+            segments.push({ color: ser.color, text: formatVal(hit.val, ser.metric || metric), isGap: false, isMuted: false });
+          }
+        }
+      }
+
+      ctx.save();
+      const pillY = 3;
+      const pillH = Math.max(18, pad.top - 7); // Spans [3, 24] when pad.top = 28 (strictly above grid)
+      const padX = 8;
+      const dotR = 3;
+      const dotGap = 4;
+      const itemGap = 8;
+      const fontBold = "700 10.5px system-ui, sans-serif";
+      const fontSemi = "600 10.5px system-ui, sans-serif";
+
+      ctx.font = fontBold;
+      const timeW = ctx.measureText(timeStr).width;
+      let fullW = padX * 2 + timeW;
+      const segWidths = [];
+      for (const seg of segments) {
+        ctx.font = seg.isMuted ? fontSemi : fontBold;
+        const sw = ctx.measureText(seg.text).width;
+        segWidths.push(sw);
+        fullW += itemGap + dotR * 2 + dotGap + sw;
+      }
+
+      const useFull = segments.length > 0 && fullW <= plotW - 4;
+      const pillW = Math.min(plotW, Math.ceil(useFull ? fullW : (padX * 2 + timeW)));
+      const leftBound = pad.left;
+      const rightBound = pad.left + plotW;
+      const pillX = Math.max(leftBound, Math.min(rightBound - pillW, Math.round(hx - pillW / 2)));
+
+      // Vertical connector stem from pill bottom to top plot gridline
+      const stemX = Math.round(Math.max(leftBound, Math.min(rightBound, hx))) + 0.5;
+      ctx.strokeStyle = CFG.colors.crosshair;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(stemX, pillY + pillH);
+      ctx.lineTo(stemX, pad.top);
+      ctx.stroke();
+
+      // Rounded pill background & crisp border
+      const r = 6;
+      ctx.fillStyle = "#f8fafc";
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pillX + r, pillY);
+      ctx.lineTo(pillX + pillW - r, pillY);
+      ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + r);
+      ctx.lineTo(pillX + pillW, pillY + pillH - r);
+      ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - r, pillY + pillH);
+      ctx.lineTo(pillX + r, pillY + pillH);
+      ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - r);
+      ctx.lineTo(pillX, pillY + r);
+      ctx.quadraticCurveTo(pillX, pillY, pillX + r, pillY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.save();
+      ctx.clip();
+      const midY = pillY + pillH / 2 + 0.5;
+      let cx = pillX + padX;
+
+      ctx.font = fontBold;
+      ctx.fillStyle = "#0f172a";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(timeStr, cx, midY);
+      cx += timeW;
+
+      const textParts = [timeStr];
+      if (useFull) {
+        for (let i = 0; i < segments.length; i++) {
+          const seg = segments[i];
+          cx += itemGap;
+          ctx.beginPath();
+          ctx.arc(cx + dotR, pillY + pillH / 2, dotR, 0, Math.PI * 2);
+          ctx.fillStyle = seg.color;
+          ctx.fill();
+          cx += dotR * 2 + dotGap;
+
+          ctx.font = seg.isMuted ? fontSemi : fontBold;
+          ctx.fillStyle = seg.isGap ? "#b91c1c" : (seg.isMuted ? "#64748b" : "#0f172a");
+          ctx.fillText(seg.text, cx, midY);
+          cx += segWidths[i];
+          textParts.push(seg.text);
+        }
+      }
+      ctx.restore();
+      ctx.restore();
+
+      instanceMeta.slidingPill = {
+        visible: true,
+        x: pillX,
+        y: pillY,
+        width: pillW,
+        height: pillH,
+        leftBound,
+        rightBound,
+        crosshairX: hx,
+        text: textParts.join(" · "),
+        mode: useFull ? "full" : "time-only"
+      };
     }
   }
 
@@ -3414,7 +3604,10 @@ const FALLBACK_SETTINGS = {
     document.getElementById("lblOptComfort").textContent = T.optComfort;
     document.getElementById("lblOptAvgLine").textContent = T.optAvgLine;
     document.getElementById("lblCmpOptAvgLine").textContent = T.optAvgLine;
+    document.getElementById("lblSetShowDewBand").textContent = T.setShowDewBand;
+    document.getElementById("lblSetShowVpdBand").textContent = T.setShowVpdBand;
     document.getElementById("lblSetShowAvgLine").textContent = T.setShowAvgLine;
+    document.getElementById("optCmpMetricAll").textContent = T.cmpMetricAll;
     document.getElementById("txtChartTemp").textContent = T.chartTemp;
     document.getElementById("txtChartRh").textContent = T.chartRh;
     document.getElementById("txtChartVpd").textContent = T.chartVpd;
@@ -3571,11 +3764,48 @@ const FALLBACK_SETTINGS = {
     return `<span class="readout-time">${timeLabel}</span>${items.join("")}`;
   }
 
+  function normalizeChartOrder(list, allowed, fallback) {
+    const out = [];
+    const seen = new Set();
+    if (Array.isArray(list)) {
+      for (const raw of list) {
+        const k = String(raw || "").trim().toLowerCase();
+        if (allowed.includes(k) && !seen.has(k)) {
+          seen.add(k);
+          out.push(k);
+        }
+      }
+    }
+    for (const k of fallback) {
+      if (!seen.has(k)) {
+        seen.add(k);
+        out.push(k);
+      }
+    }
+    return out;
+  }
+
   function renderMainCharts(dragRange) {
     const active = getActiveSensors();
+    const chartsStack = document.getElementById("chartsStack");
     const cardTemp = document.getElementById("cardTemp");
     const cardRh = document.getElementById("cardRh");
     const cardVpd = document.getElementById("cardVpd");
+
+    // Reorder chart cards according to SETTINGS.chartOrder.charts
+    const cardMap = { temp: cardTemp, rh: cardRh, vpd: cardVpd };
+    const orderedKeys = normalizeChartOrder(
+      CFG.chartOrder && CFG.chartOrder.charts,
+      ["temp", "rh", "vpd"],
+      ["temp", "rh", "vpd"]
+    );
+    const sig = orderedKeys.join(",");
+    if (chartsStack && chartsStack.dataset.orderSig !== sig) {
+      chartsStack.dataset.orderSig = sig;
+      for (const k of orderedKeys) {
+        if (cardMap[k]) chartsStack.appendChild(cardMap[k]);
+      }
+    }
 
     cardTemp.classList.toggle("hidden", !state.showTemp && !state.showDew);
     cardRh.classList.toggle("hidden", !state.showRh);
@@ -3595,13 +3825,32 @@ const FALLBACK_SETTINGS = {
     const tempComfort = state.unitTemp === "C"
       ? [fToC(CFG.comfort.tempF[0]), fToC(CFG.comfort.tempF[1])]
       : CFG.comfort.tempF;
+    const dewF = Array.isArray(CFG.comfort.dewF) && CFG.comfort.dewF.length >= 2
+      ? CFG.comfort.dewF
+      : FALLBACK_SETTINGS.comfort.dewF;
+    const dewComfort = state.unitTemp === "C"
+      ? [fToC(dewF[0]), fToC(dewF[1])]
+      : dewF;
+    const showDewBand = Boolean(state.showDew && state.showComfort && CFG.comfort.showDewBand);
+    const showVpdBand = Boolean(state.showComfort && CFG.comfort.showVpdBand);
 
-    document.getElementById("subChartTemp").textContent =
-      `(${tempUnitLabel()}${state.showDew ? " · dashed = Dew Point" : ""} · comfort ${tempComfort[0].toFixed(0)}–${tempComfort[1].toFixed(0)}${tempUnitLabel()})`;
-    document.getElementById("subChartRh").textContent =
-      `(% · comfort ${CFG.comfort.rh[0]}–${CFG.comfort.rh[1]}%)`;
-    document.getElementById("subChartVpd").textContent =
-      `(${CFG.units.vpd} · comfort ${CFG.comfort.vpdKpa[0]}–${CFG.comfort.vpdKpa[1]} ${CFG.units.vpd})`;
+    const tempSubParts = [tempUnitLabel()];
+    if (state.showDew) tempSubParts.push("dashed = Dew Point");
+    if (state.showTemp && state.showComfort) {
+      tempSubParts.push(`comfort ${tempComfort[0].toFixed(0)}–${tempComfort[1].toFixed(0)}${tempUnitLabel()}`);
+    }
+    if (showDewBand) {
+      tempSubParts.push(`dew comfort ${dewComfort[0].toFixed(0)}–${dewComfort[1].toFixed(0)}${tempUnitLabel()}`);
+    }
+    document.getElementById("subChartTemp").textContent = `(${tempSubParts.join(" · ")})`;
+
+    document.getElementById("subChartRh").textContent = state.showComfort
+      ? `(% · comfort ${CFG.comfort.rh[0]}–${CFG.comfort.rh[1]}%)`
+      : `(%)`;
+
+    document.getElementById("subChartVpd").textContent = showVpdBand
+      ? `(${CFG.units.vpd} · comfort ${CFG.comfort.vpdKpa[0]}–${CFG.comfort.vpdKpa[1]} ${CFG.units.vpd})`
+      : `(${CFG.units.vpd})`;
 
     // 1. Temperature (+ optional Dew Point)
     if (state.showTemp || state.showDew) {
@@ -3625,7 +3874,9 @@ const FALLBACK_SETTINGS = {
         xMax: state.rangeEnd,
         seriesList: series,
         gapBands,
-        comfortRange: tempComfort,
+        comfortRange: state.showTemp ? tempComfort : null,
+        secondaryComfortRange: showDewBand ? dewComfort : null,
+        secondaryComfortStyle: { fill: CFG.colors.dewComfortBand, border: CFG.colors.dewComfortBorder },
         showGapBands: state.showGapBands,
         showComfort: state.showComfort,
         showAvgLine: state.showAvgLine,
@@ -3667,7 +3918,7 @@ const FALLBACK_SETTINGS = {
       });
     }
 
-    // 3. VPD
+    // 3. VPD (comfort band optional — off by default for residential HVAC)
     if (state.showVpd) {
       const series = active.map(s => ({
         label: getSensorDisplayName(s.key),
@@ -3687,9 +3938,9 @@ const FALLBACK_SETTINGS = {
         xMax: state.rangeEnd,
         seriesList: series,
         gapBands,
-        comfortRange: CFG.comfort.vpdKpa,
+        comfortRange: CFG.comfort.showVpdBand ? CFG.comfort.vpdKpa : null,
         showGapBands: state.showGapBands,
-        showComfort: state.showComfort,
+        showComfort: showVpdBand,
         showAvgLine: state.showAvgLine,
         hoverX: state.hoverTs,
         dragRange,
@@ -3731,27 +3982,37 @@ const FALLBACK_SETTINGS = {
     return { label, color, x, y, origTs, breakMs, stepMs, metric, lineWidth: 2, gaps };
   }
 
+  function getCompareAllOrder() {
+    return normalizeChartOrder(
+      CFG.chartOrder && CFG.chartOrder.compare,
+      ["temp", "rh", "dew", "vpd"],
+      ["temp", "rh", "dew", "vpd"]
+    );
+  }
+
   function renderCompareView() {
     const sensor = state.sensors.get(state.cmpSensorKey);
     const stack = document.getElementById("compareChartsStack");
     const tableWrap = document.getElementById("cmpSummaryTable");
     if (!sensor || !Number.isFinite(state.cmpL1Start) || !Number.isFinite(state.cmpL1End) ||
         !Number.isFinite(state.cmpL2Start) || !Number.isFinite(state.cmpL2End)) {
+      stack.dataset.sig = "";
       stack.innerHTML = `<div class="banner-note">Pick valid Line 1 and Line 2 date ranges above.</div>`;
       tableWrap.innerHTML = "";
       return;
     }
 
-    const metrics = state.cmpMetric === "all" ? ["temp", "rh", "vpd"] : [state.cmpMetric];
+    const compareOrder = getCompareAllOrder();
+    const metrics = state.cmpMetric === "all" ? compareOrder : [state.cmpMetric];
 
-    // Build chart containers if metric list changed
+    // Build chart containers if metric list or order changed
     const sig = metrics.join(",");
     if (stack.dataset.sig !== sig) {
       stack.dataset.sig = sig;
       stack.innerHTML = metrics.map(m => `
-        <div class="chart-card">
+        <div class="chart-card" id="cmpCard_${m}">
           <div class="chart-header">
-            <div class="chart-title">${escapeHtml(metricLabel(m))} <span class="chart-subtitle">(${metricUnit(m)})</span></div>
+            <div class="chart-title">${escapeHtml(metricLabel(m))} <span class="chart-subtitle" id="cmpSub_${m}">(${metricUnit(m)})</span></div>
           </div>
           <div class="readout-bar num" id="cmpReadout_${m}"></div>
           <div class="canvas-wrap"><canvas id="cmpCanvas_${m}"></canvas></div>
@@ -3762,7 +4023,7 @@ const FALLBACK_SETTINGS = {
     renderCompareCharts();
 
     // Comparison summary table (strictly real readings)
-    const rowsHtml = ["temp", "rh", "vpd", "dew"].map(m => {
+    const rowsHtml = compareOrder.map(m => {
       const arr = getMetricArray(sensor, m);
       const s1 = computeStatsForSlice(sensor.ts, arr, state.cmpL1Start, state.cmpL1End, sensor.expectedIntervalSec);
       const s2 = computeStatsForSlice(sensor.ts, arr, state.cmpL2Start, state.cmpL2End, sensor.expectedIntervalSec);
@@ -3804,7 +4065,7 @@ const FALLBACK_SETTINGS = {
   function renderCompareCharts() {
     const sensor = state.sensors.get(state.cmpSensorKey);
     if (!sensor) return;
-    const metrics = state.cmpMetric === "all" ? ["temp", "rh", "vpd"] : [state.cmpMetric];
+    const metrics = state.cmpMetric === "all" ? getCompareAllOrder() : [state.cmpMetric];
     const maxElapsed = Math.max(
       60e3,
       state.cmpL1End - state.cmpL1Start,
@@ -3814,12 +4075,51 @@ const FALLBACK_SETTINGS = {
     const tempComfort = state.unitTemp === "C"
       ? [fToC(CFG.comfort.tempF[0]), fToC(CFG.comfort.tempF[1])]
       : CFG.comfort.tempF;
+    const dewF = Array.isArray(CFG.comfort.dewF) && CFG.comfort.dewF.length >= 2
+      ? CFG.comfort.dewF
+      : FALLBACK_SETTINGS.comfort.dewF;
+    const dewComfort = state.unitTemp === "C"
+      ? [fToC(dewF[0]), fToC(dewF[1])]
+      : dewF;
 
     for (const m of metrics) {
       const l1 = sliceElapsedSeries(sensor, m, state.cmpL1Start, state.cmpL1End, CFG.text.line1, CFG.colors.compareLine1);
       const l2 = sliceElapsedSeries(sensor, m, state.cmpL2Start, state.cmpL2End, CFG.text.line2, CFG.colors.compareLine2);
       const seriesList = [l1, l2];
       const gapBands = [...l1.gaps, ...l2.gaps];
+
+      let comfortRange = null;
+      let comfortStyle = null;
+      let subText = `(${metricUnit(m)})`;
+      if (m === "temp") {
+        comfortRange = tempComfort;
+        if (state.showComfort) {
+          subText = `(${tempUnitLabel()} · comfort ${tempComfort[0].toFixed(0)}–${tempComfort[1].toFixed(0)}${tempUnitLabel()})`;
+        }
+      } else if (m === "rh") {
+        comfortRange = CFG.comfort.rh;
+        if (state.showComfort) {
+          subText = `(% · comfort ${CFG.comfort.rh[0]}–${CFG.comfort.rh[1]}%)`;
+        }
+      } else if (m === "dew") {
+        if (CFG.comfort.showDewBand) {
+          comfortRange = dewComfort;
+          comfortStyle = { fill: CFG.colors.dewComfortBand, border: CFG.colors.dewComfortBorder };
+          if (state.showComfort) {
+            subText = `(${tempUnitLabel()} · comfort ${dewComfort[0].toFixed(0)}–${dewComfort[1].toFixed(0)}${tempUnitLabel()})`;
+          }
+        }
+      } else if (m === "vpd") {
+        if (CFG.comfort.showVpdBand) {
+          comfortRange = CFG.comfort.vpdKpa;
+          if (state.showComfort) {
+            subText = `(${CFG.units.vpd} · comfort ${CFG.comfort.vpdKpa[0]}–${CFG.comfort.vpdKpa[1]} ${CFG.units.vpd})`;
+          }
+        }
+      }
+
+      const subEl = document.getElementById(`cmpSub_${m}`);
+      if (subEl) subEl.textContent = subText;
       const readoutEl = document.getElementById(`cmpReadout_${m}`);
       if (readoutEl) readoutEl.innerHTML = buildReadoutHtml(state.cmpHoverElapsed, seriesList, m, true);
       const canvas = document.getElementById(`cmpCanvas_${m}`);
@@ -3830,9 +4130,10 @@ const FALLBACK_SETTINGS = {
           xMax: maxElapsed,
           seriesList,
           gapBands,
-          comfortRange: m === "temp" ? tempComfort : m === "rh" ? CFG.comfort.rh : m === "vpd" ? CFG.comfort.vpdKpa : null,
+          comfortRange,
+          comfortStyle,
           showGapBands: state.showGapBands,
-          showComfort: state.showComfort,
+          showComfort: state.showComfort && Boolean(comfortRange),
           showAvgLine: state.showAvgLine,
           hoverX: state.cmpHoverElapsed,
           dragRange: null,
@@ -4125,14 +4426,21 @@ const FALLBACK_SETTINGS = {
      SETTINGS MODAL
      ========================================================================== */
   function openSettingsModal() {
+    const dewF = Array.isArray(CFG.comfort.dewF) && CFG.comfort.dewF.length >= 2
+      ? CFG.comfort.dewF
+      : FALLBACK_SETTINGS.comfort.dewF;
     document.getElementById("setUnitTemp").value = state.unitTemp;
     document.getElementById("setGapMin").value = CFG.gap.listMinMinutes;
     document.getElementById("setTempLow").value = CFG.comfort.tempF[0];
     document.getElementById("setTempHigh").value = CFG.comfort.tempF[1];
     document.getElementById("setRhLow").value = CFG.comfort.rh[0];
     document.getElementById("setRhHigh").value = CFG.comfort.rh[1];
+    document.getElementById("setDewLow").value = dewF[0];
+    document.getElementById("setDewHigh").value = dewF[1];
     document.getElementById("setVpdLow").value = CFG.comfort.vpdKpa[0];
     document.getElementById("setVpdHigh").value = CFG.comfort.vpdKpa[1];
+    document.getElementById("setShowDewBand").checked = Boolean(CFG.comfort.showDewBand);
+    document.getElementById("setShowVpdBand").checked = Boolean(CFG.comfort.showVpdBand);
     document.getElementById("setShowAvgLine").checked = Boolean(state.showAvgLine);
     document.getElementById("settingsModal").classList.add("open");
   }
@@ -4153,10 +4461,16 @@ const FALLBACK_SETTINGS = {
       Number(document.getElementById("setRhLow").value),
       Number(document.getElementById("setRhHigh").value)
     ];
+    CFG.comfort.dewF = [
+      Number(document.getElementById("setDewLow").value),
+      Number(document.getElementById("setDewHigh").value)
+    ];
     CFG.comfort.vpdKpa = [
       Number(document.getElementById("setVpdLow").value),
       Number(document.getElementById("setVpdHigh").value)
     ];
+    CFG.comfort.showDewBand = document.getElementById("setShowDewBand").checked;
+    CFG.comfort.showVpdBand = document.getElementById("setShowVpdBand").checked;
     state.showAvgLine = document.getElementById("setShowAvgLine").checked;
     CFG.avgLine.enabled = state.showAvgLine;
     closeSettingsModal();
@@ -4456,6 +4770,11 @@ const FALLBACK_SETTINGS = {
       const c = document.getElementById(canvasId);
       const meta = c ? chartInstances.get(c) : null;
       return meta && meta.avgLines ? meta.avgLines.map(x => Object.assign({}, x)) : [];
+    },
+    getSlidingPill: (canvasId) => {
+      const c = document.getElementById(canvasId);
+      const meta = c ? chartInstances.get(c) : null;
+      return meta && meta.slidingPill ? Object.assign({}, meta.slidingPill) : { visible: false };
     },
     configureBackendForTest: (cfg) => {
       CFG.googleBackend = Object.assign({}, CFG.googleBackend, cfg || {});

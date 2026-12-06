@@ -95,7 +95,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
 
     page.goto(INDEX_URL)
     version_text = page.locator("#versionBadge").text_content().strip()
-    assert version_text == "v00.05.00", f"Expected v00.05.00, got {version_text}"
+    assert version_text == "v00.06.00", f"Expected v00.06.00, got {version_text}"
     assert page.locator("#driveSignInBox").is_visible(), "Google Sign-In box should be visible when SETTINGS.googleBackend is wired"
 
     # 1. Load 3 made-up CSVs (2 overlapping for Test Alpha + 1 continuous for Test Beta)
@@ -201,7 +201,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
         const canvas = document.getElementById("canvasTemp");
         const ctx = canvas.getContext("2d");
         const dpr = canvas.width / canvas.getBoundingClientRect().width;
-        const padLeft = 54, padRight = 14, padTop = 10, padBottom = 26;
+        const padLeft = 54, padRight = 14, padTop = 28, padBottom = 26;
         const cssW = canvas.width / dpr, cssH = canvas.height / dpr;
         const plotW = cssW - padLeft - padRight, plotH = cssH - padTop - padBottom;
         const xMin = Date.UTC(2026, 0, 2, 11, 20, 0);
@@ -246,7 +246,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
         const canvas = document.getElementById("canvasTemp");
         const ctx = canvas.getContext("2d");
         const dpr = canvas.width / canvas.getBoundingClientRect().width;
-        const padLeft = 54, padRight = 14, padTop = 10, padBottom = 26;
+        const padLeft = 54, padRight = 14, padTop = 28, padBottom = 26;
         const cssW = canvas.width / dpr, cssH = canvas.height / dpr;
         const plotW = cssW - padLeft - padRight, plotH = cssH - padTop - padBottom;
         const xMin = Date.UTC(2026, 0, 2, 14, 5, 0);
@@ -327,15 +327,67 @@ def run_local_tests(browser, files, expected_alpha_11h):
     page.wait_for_timeout(100)
     assert len(page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')) == 2
 
-    # 6. Honest hover readout at 11:38 (gap for Alpha, real reading for Beta)
+    # 5c. Dew Point comfort band ON & VPD comfort band OFF by default + Settings modal toggles
+    comfort_cfg = page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().comfort")
+    assert comfort_cfg["dewF"] == [50, 55], f"Unexpected default dewF: {comfort_cfg}"
+    assert comfort_cfg["showDewBand"] is True
+    assert comfort_cfg["showVpdBand"] is False
+    assert "dew comfort 50–55°F" in page.locator("#subChartTemp").text_content()
+    assert "comfort" not in page.locator("#subChartVpd").text_content().lower()
+
+    # Toggle VPD band ON and Dew band OFF via Settings modal
+    page.click("#btnSettings")
+    assert page.locator("#setShowDewBand").is_checked()
+    assert not page.locator("#setShowVpdBand").is_checked()
+    page.uncheck("#setShowDewBand")
+    page.check("#setShowVpdBand")
+    page.click("#btnSaveSettings")
+    page.wait_for_timeout(100)
+    assert "dew comfort" not in page.locator("#subChartTemp").text_content().lower()
+    assert "comfort 0.8–1.2 kpa" in page.locator("#subChartVpd").text_content().lower()
+
+    # Restore defaults via Settings modal (Dew ON, VPD OFF)
+    page.click("#btnSettings")
+    page.check("#setShowDewBand")
+    page.uncheck("#setShowVpdBand")
+    page.click("#btnSaveSettings")
+    page.wait_for_timeout(100)
+    assert "dew comfort 50–55°F" in page.locator("#subChartTemp").text_content()
+    assert "comfort" not in page.locator("#subChartVpd").text_content().lower()
+
+    # 6. Honest hover readout & sliding crosshair pill (left edge clamp, 11:38 gap, right edge clamp)
     box = page.locator("#canvasTemp").bounding_box()
-    hover_x = box["x"] + 54 + (18.0 / 35.0) * (box["width"] - 54 - 14)
+    plot_w = box["width"] - 54 - 14
+
+    # Left edge hover -> pill clamps cleanly to leftBound
+    page.mouse.move(box["x"] + 55, box["y"] + box["height"] / 2)
+    page.wait_for_timeout(100)
+    pill_left = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
+    assert pill_left["visible"] is True, f"Sliding pill not visible on left hover: {pill_left}"
+    assert pill_left["y"] < 28 and pill_left["y"] + pill_left["height"] <= 25, f"Pill intruded into plot grid: {pill_left}"
+    assert pill_left["x"] >= pill_left["leftBound"] and pill_left["x"] + pill_left["width"] <= pill_left["rightBound"]
+
+    # Center hover at 11:38 (gap for Alpha, real reading for Beta)
+    hover_x = box["x"] + 54 + (18.0 / 35.0) * plot_w
     page.mouse.move(hover_x, box["y"] + box["height"] / 2)
     page.wait_for_timeout(120)
     readout_text = page.locator("#readoutTemp").text_content()
     assert "2026-01-02 11:38" in readout_text
     assert "No reading (gap)" in readout_text
     assert "Test Beta:" in readout_text and "°F" in readout_text
+
+    pill_mid = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
+    assert pill_mid["visible"] is True
+    assert pill_mid["x"] > pill_left["x"], f"Sliding pill did not move right with pointer: {pill_left} -> {pill_mid}"
+    assert "11:38" in pill_mid["text"] and "No reading (gap)" in pill_mid["text"], f"Gap pill missing honest text: {pill_mid}"
+
+    # Right edge hover -> pill moves further right and clamps cleanly inside rightBound
+    page.mouse.move(box["x"] + 54 + plot_w - 1, box["y"] + box["height"] / 2)
+    page.wait_for_timeout(100)
+    pill_right = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
+    assert pill_right["visible"] is True
+    assert pill_right["x"] > pill_mid["x"], f"Sliding pill did not track to right edge: {pill_mid} -> {pill_right}"
+    assert pill_right["x"] + pill_right["width"] <= pill_right["rightBound"], f"Pill clipped past rightBound: {pill_right}"
 
     # 7. Honest stats (strictly real readings only)
     page.fill("#rangeStart", "2026-01-02T11:00")
@@ -365,15 +417,25 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert "14:11" in page.locator("#gapsTableWrap").text_content()
     page.click('[data-gap-quick="5"]')
 
-    # 9. Compare Dates (elapsed-time alignment + independent gaps + Line 1 & Line 2 Avg lines with anti-overlap)
+    # 9. Compare Dates: All renders 4 charts (Temp, RH, Dew Pt, VPD) + comfort bands + Avg lines + sliding pill
     page.click("#tabCompare")
     page.wait_for_timeout(120)
+    assert "Dew Pt" in page.locator("#optCmpMetricAll").text_content()
     page.select_option("#cmpSensor", "Test Alpha")
     page.fill("#cmpL1Start", "2026-01-02T11:20")
     page.fill("#cmpL1End", "2026-01-02T11:55")
     page.dispatch_event("#cmpL1End", "change")
     page.click("#btnCmpPrevDay")
     page.wait_for_timeout(150)
+
+    cmp_canvas_ids = page.evaluate(
+        '() => Array.from(document.querySelectorAll("#compareChartsStack canvas")).map(c => c.id)'
+    )
+    assert cmp_canvas_ids == ["cmpCanvas_temp", "cmpCanvas_rh", "cmpCanvas_dew", "cmpCanvas_vpd"], (
+        f"Compare Dates All should render 4 charts in default order, got {cmp_canvas_ids}"
+    )
+    assert "comfort 50–55°F" in page.locator("#cmpSub_dew").text_content()
+    assert "comfort" not in page.locator("#cmpSub_vpd").text_content().lower()
 
     # Verify Compare Dates renders BOTH Line 1 & Line 2 Avg lines and prevents overlapping left-axis pills!
     cmp_avgs = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("cmpCanvas_temp")')
@@ -397,13 +459,19 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert "+18m" in cmp_readout and "No reading (gap)" in cmp_readout
     assert "2026-01-01 11:38" in cmp_readout
 
+    cmp_pill = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("cmpCanvas_temp")')
+    assert cmp_pill["visible"] is True and cmp_pill["y"] < 28, f"Compare sliding pill missing or misplaced: {cmp_pill}"
+    assert "+18m" in cmp_pill["text"] and "No reading (gap)" in cmp_pill["text"], f"Compare sliding pill text wrong: {cmp_pill}"
+    assert cmp_pill["x"] >= cmp_pill["leftBound"] and cmp_pill["x"] + cmp_pill["width"] <= cmp_pill["rightBound"]
+
     # 10. Units toggle (°F <-> °C)
     page.click("#btnUnitC")
     page.wait_for_timeout(80)
     assert "°C" in page.locator("#cmpSummaryTable").text_content()
+    assert "°C" in page.locator("#cmpSub_dew").text_content()
     page.click("#btnUnitF")
 
-    # 11. Mobile layout (390x844): sticky bar stays pinned on scroll, 0px horizontal overflow (collapsed & expanded), dark active tab contrast
+    # 11. Mobile layout (390x844): sticky bar stays pinned on scroll, 0px horizontal overflow (collapsed & expanded), sliding pill clamped, dark active tab contrast
     page.set_viewport_size({"width": 390, "height": 844})
     page.click("#tabCharts")
     page.click("#btnToggleFilters")  # collapse Filters back to compact state
@@ -418,6 +486,14 @@ def run_local_tests(browser, files, expected_alpha_11h):
     sticky_top_mobile = page.evaluate("() => document.getElementById('rangeControls').getBoundingClientRect().top")
     assert -1 <= sticky_top_mobile <= 2, f"Sticky bar did not stay pinned on mobile scroll: top={sticky_top_mobile}"
     page.evaluate("() => window.scrollTo(0, 0)")
+
+    # Mobile hover sliding pill stays strictly clamped within plot bounds
+    mbox = page.locator("#canvasTemp").bounding_box()
+    page.mouse.move(mbox["x"] + mbox["width"] - 20, mbox["y"] + mbox["height"] / 2)
+    page.wait_for_timeout(100)
+    mob_pill = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
+    assert mob_pill["visible"] is True and mob_pill["y"] < 28
+    assert mob_pill["x"] >= mob_pill["leftBound"] and mob_pill["x"] + mob_pill["width"] <= mob_pill["rightBound"]
 
     # Expand Filters & Account drawer on mobile and verify still 0px horizontal overflow
     page.click("#btnToggleFilters")
@@ -499,6 +575,10 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
                         "gap.listMinMinutes": 2,
                         "avgLine.enabled": "false",
                         "layout.summaryCollapsed": "true",
+                        "chartOrder.charts": "vpd,rh,temp",
+                        "chartOrder.compare": "dew,vpd,temp,rh",
+                        "comfort.showVpdBand": "true",
+                        "comfort.showDewBand": "false",
                         "sensorNames.Test Alpha": "Hallway Alpha",
                     },
                     "files": [
@@ -570,6 +650,22 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().avgLine.enabled") is False
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")') == []
     assert not page.locator("#chkAvgLine").is_checked()
+
+    # Verify Sheet overrides for chartOrder & Dew/VPD comfort bands
+    main_card_order = page.evaluate('() => Array.from(document.querySelectorAll("#chartsStack .chart-card")).map(el => el.id)')
+    assert main_card_order == ["cardVpd", "cardRh", "cardTemp"], f"Expected Sheet chartOrder.charts override, got {main_card_order}"
+    assert "comfort 0.8–1.2 kpa" in page.locator("#subChartVpd").text_content().lower()
+    assert "dew comfort" not in page.locator("#subChartTemp").text_content().lower()
+
+    page.click("#tabCompare")
+    page.wait_for_timeout(120)
+    cmp_override_order = page.evaluate('() => Array.from(document.querySelectorAll("#compareChartsStack canvas")).map(c => c.id)')
+    assert cmp_override_order == ["cmpCanvas_dew", "cmpCanvas_vpd", "cmpCanvas_temp", "cmpCanvas_rh"], (
+        f"Expected Sheet chartOrder.compare override, got {cmp_override_order}"
+    )
+    assert "comfort" not in page.locator("#cmpSub_dew").text_content().lower()
+    assert "comfort 0.8–1.2 kpa" in page.locator("#cmpSub_vpd").text_content().lower()
+    page.click("#tabCharts")
     assert page.evaluate("() => window.localStorage.length + window.sessionStorage.length") == 0
 
     # Open Account/Files drawer to inspect user info and Sign Out
@@ -584,6 +680,9 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.locator("#txtTitle").text_content() == "Sensor Analyzer"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().avgLine.enabled") is True
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().layout.summaryCollapsed") is False
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().comfort.showDewBand") is True
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().comfort.showVpdBand") is False
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().chartOrder.compare") == ["temp", "rh", "dew", "vpd"]
 
     # Case D: Sensor-restricted viewer -> sees ONLY Test Alpha (renamed Hallway Alpha), never Test Beta
     page.evaluate(
@@ -616,7 +715,7 @@ def run_tests():
             run_mocked_drive_backend_tests(browser, csv_contents)
             browser.close()
 
-    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.05.00)!")
+    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.06.00)!")
 
 
 if __name__ == "__main__":
