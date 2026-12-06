@@ -374,6 +374,16 @@
     font-weight: 700;
     margin: 4px 0 2px;
     letter-spacing: -0.02em;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .kpi-avg-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0;
   }
 
   .kpi-minmax {
@@ -705,7 +715,7 @@
     <div>
       <div class="brand">
         <h1 id="txtTitle">Sensor Analyzer</h1>
-        <span class="version-badge" id="versionBadge">v00.01.00</span>
+        <span class="version-badge" id="versionBadge">v00.02.00</span>
       </div>
       <div class="privacy-pill" id="txtPrivacy">Local only — files stay in your browser and are never uploaded.</div>
     </div>
@@ -1006,7 +1016,7 @@
    Code defaults below act ONLY as fallbacks if a key is omitted.
    ============================================================================ */
 const SETTINGS = {
-  version: "v00.01.00",
+  version: "v00.02.00",
   units: {
     temp: "F",        // "F" or "C"
     vpd: "kPa"
@@ -1073,6 +1083,9 @@ const SETTINGS = {
     optVpd: "VPD",
     optGaps: "Gap markers",
     optComfort: "Comfort bands",
+    labelAvg: "Avg",
+    labelMin: "Min",
+    labelMax: "Max",
     chartTemp: "Temperature",
     chartDew: "Dew Point",
     chartRh: "Relative Humidity",
@@ -1100,7 +1113,7 @@ const SETTINGS = {
    FALLBACK SETTINGS (used only if a key is missing from SETTINGS above)
    ============================================================================ */
 const FALLBACK_SETTINGS = {
-  version: "v00.01.00",
+  version: "v00.02.00",
   units: { temp: "F", vpd: "kPa" },
   gap: { expectedIntervalSec: 60, lineBreakMultiplier: 1.5, listMinMinutes: 5, showGapBandsOnChart: true },
   defaults: { rangePreset: "1W", activeTab: "charts", showTemp: true, showDewPoint: true, showRh: true, showVpd: true, showComfortBands: true, compareDurationHours: 24 },
@@ -1120,6 +1133,7 @@ const FALLBACK_SETTINGS = {
     tabCharts: "Charts", tabCompare: "Compare Dates", tabStats: "Stats", tabGaps: "Gaps",
     rangeFrom: "From", rangeTo: "To", btnApply: "Apply",
     optTemp: "Temp", optDew: "Dew Pt", optRh: "RH", optVpd: "VPD", optGaps: "Gap markers", optComfort: "Comfort bands",
+    labelAvg: "Avg", labelMin: "Min", labelMax: "Max",
     chartTemp: "Temperature", chartDew: "Dew Point", chartRh: "Relative Humidity", chartVpd: "VPD",
     chartHint: "Drag to zoom · Tap/hover to read",
     noReadingGap: "No reading (gap)", noReadingRange: "No reading", hoverPrompt: "Tap or hover chart to inspect",
@@ -2521,10 +2535,10 @@ const FALLBACK_SETTINGS = {
       return `
         <div class="kpi-card">
           <div class="kpi-title"><span>${c.title}</span><span class="num">${st.count.toLocaleString()} pts</span></div>
-          <div class="kpi-avg num">${formatVal(st.avg, c.metric)}</div>
+          <div class="kpi-avg num"><span class="kpi-avg-label">${escapeHtml(CFG.text.labelAvg)}</span><span>${formatVal(st.avg, c.metric)}</span></div>
           <div class="kpi-minmax num">
-            <span>Min: <strong>${formatVal(st.min, c.metric)}</strong></span>
-            <span>Max: <strong>${formatVal(st.max, c.metric)}</strong></span>
+            <span>${escapeHtml(CFG.text.labelMin)}: <strong>${formatVal(st.min, c.metric)}</strong></span>
+            <span>${escapeHtml(CFG.text.labelMax)}: <strong>${formatVal(st.max, c.metric)}</strong></span>
           </div>
         </div>
       `;

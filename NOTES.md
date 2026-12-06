@@ -48,4 +48,10 @@ This file records binding user rules and architectural decisions so any future s
 ## 7. Versioning & Process
 - Version displayed on page in `vXX.YY.ZZ` format (`big redesign . feature . fix`), starting at `v00.01.00`.
 - Update `CHANGELOG.md` after every round with: what changed, what was tested, and what is left.
-- Test with made-up CSV files before every commit and push to `main`.
+- Keep automated tests in `tests/` (`tests/test_sensor_analyzer.py`), generating made-up CSVs on the fly in a system temp folder (never real data, never inside the repo). Run before every commit and push to `main`.
+
+## 8. Multi-User Drive & Sheet Direction (Planned — Awaiting "Proceed")
+- Multiple people (managed by the owner) will sign in and analyze sensors without sharing the `Readings` Drive folder or requesting Drive permissions from users.
+- Chosen pattern: a Google Apps Script web app on the owner's account (`Execute as: Me`, `Who has access: Anyone`) that verifies each caller's Google Sign-In ID token against an `Access` tab in a Google Sheet, reads `.csv` files from the owner's private `Readings` folder, and returns readings + Sheet-based `SETTINGS` (Sheet first, code as fallback).
+- Readings stay in browser RAM only (no device storage for now).
+

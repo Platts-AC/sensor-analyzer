@@ -1,0 +1,320 @@
+"""
+End-to-end Playwright test suite for Sensor Analyzer.
+
+Generates synthetic (made-up) Govee CSV files in a temporary directory outside
+the repository and removes them automatically when the test exits.
+"""
+
+import math
+import os
+import pathlib
+import tempfile
+from datetime import datetime, timedelta
+from playwright.sync_api import sync_playwright
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+INDEX_URL = (REPO_ROOT / "index.html").as_uri()
+
+# Matches real Govee header quirks: UTF-8 BOM, non-breaking spaces (\u00a0), CRLF
+GOVEE_HEADER = (
+    "\ufeffTimestamp\u00a0for\u00a0sample\u00a0frequency\u00a0every\u00a01 min\u00a0min,"
+    "Temperature_Fahrenheit,Relative_Humidity\r\n"
+)
+
+
+def generate_synthetic_csvs(tmpdir: str):
+    """Create 3 made-up Govee CSVs (2 overlapping for Test Alpha + 1 continuous for Test Beta)."""
+    start = datetime(2026, 1, 1, 0, 0, 0)
+    total_mins = 48 * 60
+
+    alpha_p1_lines = [GOVEE_HEADER]
+    alpha_p2_lines = [GOVEE_HEADER]
+    beta_lines = [GOVEE_HEADER]
+    alpha_real_jan2_11h_temps = []
+
+    for m in range(total_mins):
+        dt = start + timedelta(minutes=m)
+        ts_str = dt.strftime("%Y-%m-%d %H:%M:%S")
+        hour_frac = dt.hour + dt.minute / 60.0
+        alpha_t = 75.0 + 2.0 * math.sin(hour_frac / 24.0 * 2 * math.pi)
+        beta_t = 68.5 + 1.5 * math.sin(hour_frac / 24.0 * 2 * math.pi)
+        alpha_rh = 48.0 - 4.0 * math.sin(hour_frac / 24.0 * 2 * math.pi)
+        beta_rh = 54.0 - 3.0 * math.sin(hour_frac / 24.0 * 2 * math.pi)
+
+        # Synchronized spikes on both sensors at Jan 2 11:30 and 11:50 to prove alignment
+        if dt.day == 2 and dt.hour == 11 and dt.minute in (30, 50):
+            alpha_t += 3.0
+            beta_t += 3.0
+
+        # Gaps in Test Alpha only:
+        #   1) 11:36..11:41 (6 missing mins -> listed at 5-min default AND breaks line)
+        #   2) 14:11..14:12 (2 missing mins -> below 5-min list default, STILL breaks line)
+        is_alpha_gap = (
+            (dt.day == 2 and dt.hour == 11 and 36 <= dt.minute <= 41)
+            or (dt.day == 2 and dt.hour == 14 and 11 <= dt.minute <= 12)
+        )
+
+        if not is_alpha_gap:
+            row_a = f"{ts_str},{alpha_t:.2f},{alpha_rh:.1f}\r\n"
+            # Overlap 6 hours (Jan 2 00:00..06:00 = 361 timestamps) between two files
+            if dt <= datetime(2026, 1, 2, 6, 0, 0):
+                alpha_p1_lines.append(row_a)
+            if dt >= datetime(2026, 1, 2, 0, 0, 0):
+                alpha_p2_lines.append(row_a)
+            if dt.day == 2 and dt.hour == 11:
+                alpha_real_jan2_11h_temps.append(alpha_t)
+
+        # Test Beta has zero gaps across the full 48 hours
+        beta_lines.append(f"{ts_str},{beta_t:.2f},{beta_rh:.1f}\r\n")
+
+    f_a1 = os.path.join(tmpdir, "Test Alpha_export_202601020600.csv")
+    f_a2 = os.path.join(tmpdir, "Test Alpha_export_202601022359.csv")
+    f_b = os.path.join(tmpdir, "Test Beta_export_202601022359.csv")
+
+    for path, lines in ((f_a1, alpha_p1_lines), (f_a2, alpha_p2_lines), (f_b, beta_lines)):
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.writelines(lines)
+
+    return [f_a1, f_a2, f_b], alpha_real_jan2_11h_temps
+
+
+def run_tests():
+    console_errors = []
+
+    with tempfile.TemporaryDirectory(prefix="sensor_analyzer_test_") as tmpdir:
+        files, expected_alpha_11h = generate_synthetic_csvs(tmpdir)
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            context = browser.new_context(
+                viewport={"width": 1280, "height": 900},
+                device_scale_factor=2,
+            )
+            page = context.new_page()
+            page.on(
+                "console",
+                lambda msg: console_errors.append(msg.text) if msg.type == "error" else None,
+            )
+            page.on("pageerror", lambda err: console_errors.append(str(err)))
+
+            page.goto(INDEX_URL)
+            version_text = page.locator("#versionBadge").text_content().strip()
+            assert version_text == "v00.02.00", f"Expected v00.02.00, got {version_text}"
+
+            # 1. Load 3 made-up CSVs (2 overlapping for Test Alpha + 1 continuous for Test Beta)
+            page.set_input_files("#inputFiles", files)
+            page.wait_for_selector("#workspace:not(.hidden)")
+
+            # 2. Verify KPI cards clearly label Avg alongside Min and Max
+            kpi_cards = page.locator("#kpiGrid .kpi-card")
+            assert kpi_cards.count() == 4
+            for i in range(4):
+                card_text = kpi_cards.nth(i).text_content()
+                assert "Avg" in card_text, f"Card {i} missing 'Avg' label: {card_text}"
+                assert "Min:" in card_text and "Max:" in card_text, f"Card {i} missing Min/Max: {card_text}"
+
+            # 3. Verify overlap merge, deduplication, gap counts, VPD/Dew Point, and zero device storage
+            info = page.evaluate(
+                """() => {
+                const api = window.__SENSOR_ANALYZER_TEST__;
+                const st = api.getState();
+                const alpha = st.sensors.get("Test Alpha");
+                const beta = st.sensors.get("Test Beta");
+                return {
+                    sensorCount: st.sensors.size,
+                    dups: st.duplicatesDropped,
+                    alphaLen: alpha.ts.length,
+                    betaLen: beta.ts.length,
+                    alphaAllGaps: alpha.allGaps.length,
+                    alphaListed5: api.getListedGaps(alpha, 5).length,
+                    alphaListed1: api.getListedGaps(alpha, 1).length,
+                    betaAllGaps: beta.allGaps.length,
+                    vpdSample: api.calcVpdKpa(20, 50),
+                    dewSample: api.calcDewPointC(20, 50),
+                    localStorageLen: window.localStorage.length,
+                    sessionStorageLen: window.sessionStorage.length
+                };
+            }"""
+            )
+            assert info["sensorCount"] == 2
+            assert info["dups"] == 361
+            assert info["betaLen"] == 2880
+            assert info["alphaLen"] == 2872
+            assert info["betaAllGaps"] == 0
+            assert info["alphaAllGaps"] == 2
+            assert info["alphaListed5"] == 1
+            assert info["alphaListed1"] == 2
+            assert abs(info["vpdSample"] - 1.169) < 0.01
+            assert abs(info["dewSample"] - 9.26) < 0.15
+            assert info["localStorageLen"] == 0 and info["sessionStorageLen"] == 0
+
+            # 4. Pixel-level proof: GAPS STAY GAPS + two-sensor clock alignment (6-min gap 11:36..11:41)
+            page.fill("#rangeStart", "2026-01-02T11:20")
+            page.fill("#rangeEnd", "2026-01-02T11:55")
+            page.click("#btnApplyRange")
+            page.uncheck("#chkDew")
+            page.uncheck("#chkGaps")
+            page.uncheck("#chkComfort")
+            page.wait_for_timeout(150)
+
+            pixel_proof = page.evaluate(
+                """() => {
+                const canvas = document.getElementById("canvasTemp");
+                const ctx = canvas.getContext("2d");
+                const dpr = canvas.width / canvas.getBoundingClientRect().width;
+                const padLeft = 48, padRight = 14, padTop = 10, padBottom = 26;
+                const cssW = canvas.width / dpr, cssH = canvas.height / dpr;
+                const plotW = cssW - padLeft - padRight, plotH = cssH - padTop - padBottom;
+                const xMin = Date.UTC(2026, 0, 2, 11, 20, 0);
+                const xMax = Date.UTC(2026, 0, 2, 11, 55, 0);
+                const toPxX = ts => Math.round((padLeft + ((ts - xMin) / (xMax - xMin)) * plotW) * dpr);
+
+                function countColor(ts1, ts2, rgb) {
+                    const x1 = toPxX(ts1), x2 = toPxX(ts2);
+                    const y1 = Math.round(padTop * dpr), y2 = Math.round((padTop + plotH) * dpr);
+                    const img = ctx.getImageData(x1, y1, Math.max(1, x2 - x1), y2 - y1).data;
+                    let hits = 0;
+                    for (let i = 0; i < img.length; i += 4) {
+                        if (Math.abs(img[i]-rgb[0])<35 && Math.abs(img[i+1]-rgb[1])<35 && Math.abs(img[i+2]-rgb[2])<35 && img[i+3]>180) hits++;
+                    }
+                    return hits;
+                }
+                const BLUE = [37, 99, 235];
+                const ORANGE = [234, 88, 12];
+                return {
+                    gapAlphaBlue: countColor(Date.UTC(2026,0,2,11,37,0), Date.UTC(2026,0,2,11,40,30), BLUE),
+                    gapBetaOrange: countColor(Date.UTC(2026,0,2,11,37,0), Date.UTC(2026,0,2,11,40,30), ORANGE),
+                    at1130Blue: countColor(Date.UTC(2026,0,2,11,29,30), Date.UTC(2026,0,2,11,30,30), BLUE),
+                    at1130Orange: countColor(Date.UTC(2026,0,2,11,29,30), Date.UTC(2026,0,2,11,30,30), ORANGE),
+                    at1150Blue: countColor(Date.UTC(2026,0,2,11,49,30), Date.UTC(2026,0,2,11,50,30), BLUE),
+                    at1150Orange: countColor(Date.UTC(2026,0,2,11,49,30), Date.UTC(2026,0,2,11,50,30), ORANGE)
+                };
+            }"""
+            )
+            assert pixel_proof["gapAlphaBlue"] == 0, f"Alpha bridged 6-min gap: {pixel_proof}"
+            assert pixel_proof["gapBetaOrange"] > 20
+            assert pixel_proof["at1130Blue"] > 10 and pixel_proof["at1130Orange"] > 10
+            assert pixel_proof["at1150Blue"] > 10 and pixel_proof["at1150Orange"] > 10
+
+            # 5. Pixel-level proof: 2-min gap (below 5-min list threshold) STILL breaks Alpha's line
+            page.fill("#rangeStart", "2026-01-02T14:05")
+            page.fill("#rangeEnd", "2026-01-02T14:18")
+            page.click("#btnApplyRange")
+            page.wait_for_timeout(150)
+
+            pixel_proof_2m = page.evaluate(
+                """() => {
+                const canvas = document.getElementById("canvasTemp");
+                const ctx = canvas.getContext("2d");
+                const dpr = canvas.width / canvas.getBoundingClientRect().width;
+                const padLeft = 48, padRight = 14, padTop = 10, padBottom = 26;
+                const cssW = canvas.width / dpr, cssH = canvas.height / dpr;
+                const plotW = cssW - padLeft - padRight, plotH = cssH - padTop - padBottom;
+                const xMin = Date.UTC(2026, 0, 2, 14, 5, 0);
+                const xMax = Date.UTC(2026, 0, 2, 14, 18, 0);
+                const toPxX = ts => Math.round((padLeft + ((ts - xMin) / (xMax - xMin)) * plotW) * dpr);
+                const x1 = toPxX(Date.UTC(2026, 0, 2, 14, 11, 0));
+                const x2 = toPxX(Date.UTC(2026, 0, 2, 14, 12, 0));
+                const y1 = Math.round(padTop * dpr), y2 = Math.round((padTop + plotH) * dpr);
+                const img = ctx.getImageData(x1, y1, Math.max(1, x2 - x1), y2 - y1).data;
+                let blue = 0, orange = 0;
+                for (let i = 0; i < img.length; i += 4) {
+                    if (Math.abs(img[i]-37)<35 && Math.abs(img[i+1]-99)<35 && Math.abs(img[i+2]-235)<35 && img[i+3]>180) blue++;
+                    if (Math.abs(img[i]-234)<35 && Math.abs(img[i+1]-88)<35 && Math.abs(img[i+2]-12)<35 && img[i+3]>180) orange++;
+                }
+                return { blue, orange };
+            }"""
+            )
+            assert pixel_proof_2m["blue"] == 0, f"Alpha bridged 2-min gap: {pixel_proof_2m}"
+            assert pixel_proof_2m["orange"] > 10
+
+            # 6. Honest hover readout at 11:38 (gap for Alpha, real reading for Beta)
+            page.check("#chkDew")
+            page.check("#chkGaps")
+            page.check("#chkComfort")
+            page.fill("#rangeStart", "2026-01-02T11:20")
+            page.fill("#rangeEnd", "2026-01-02T11:55")
+            page.click("#btnApplyRange")
+            page.wait_for_timeout(120)
+
+            box = page.locator("#canvasTemp").bounding_box()
+            hover_x = box["x"] + 48 + (18.0 / 35.0) * (box["width"] - 48 - 14)
+            page.mouse.move(hover_x, box["y"] + box["height"] / 2)
+            page.wait_for_timeout(120)
+            readout_text = page.locator("#readoutTemp").text_content()
+            assert "2026-01-02 11:38" in readout_text, readout_text
+            assert "No reading (gap)" in readout_text, readout_text
+            assert "Test Beta:" in readout_text and "°F" in readout_text
+
+            # 7. Honest stats (strictly real readings only)
+            page.fill("#rangeStart", "2026-01-02T11:00")
+            page.fill("#rangeEnd", "2026-01-02T11:59")
+            page.click("#btnApplyRange")
+            page.click("#tabStats")
+            page.wait_for_timeout(120)
+            stats_check = page.evaluate(
+                """() => {
+                const api = window.__SENSOR_ANALYZER_TEST__;
+                const alpha = api.getState().sensors.get("Test Alpha");
+                const valsF = Array.from(alpha.tempC, c => c * 9/5 + 32);
+                return api.computeStatsForSlice(alpha.ts, valsF, Date.UTC(2026,0,2,11,0,0), Date.UTC(2026,0,2,11,59,0), 60);
+            }"""
+            )
+            expected_avg = sum(expected_alpha_11h) / len(expected_alpha_11h)
+            assert stats_check["count"] == 54
+            assert abs(stats_check["avg"] - expected_avg) < 0.01
+
+            # 8. Gaps tab list & threshold filter
+            page.click("#tabGaps")
+            page.wait_for_timeout(120)
+            gaps_text = page.locator("#gapsTableWrap").text_content()
+            assert "2026-01-02 11:36" in gaps_text and "2026-01-02 11:41" in gaps_text and "6 min" in gaps_text
+            assert "14:11" not in gaps_text
+            page.click('[data-gap-quick="1"]')
+            page.wait_for_timeout(80)
+            assert "14:11" in page.locator("#gapsTableWrap").text_content()
+            page.click('[data-gap-quick="5"]')
+
+            # 9. Compare Dates (elapsed-time alignment + independent gaps)
+            page.click("#tabCompare")
+            page.wait_for_timeout(120)
+            page.select_option("#cmpSensor", "Test Alpha")
+            page.fill("#cmpL1Start", "2026-01-02T11:20")
+            page.fill("#cmpL1End", "2026-01-02T11:55")
+            page.dispatch_event("#cmpL1End", "change")
+            page.click("#btnCmpPrevDay")
+            page.wait_for_timeout(120)
+
+            cbox = page.locator("#cmpCanvas_temp").bounding_box()
+            chover_x = cbox["x"] + 48 + (18.0 / 35.0) * (cbox["width"] - 48 - 14)
+            page.mouse.move(chover_x, cbox["y"] + cbox["height"] / 2)
+            page.wait_for_timeout(120)
+            cmp_readout = page.locator("#cmpReadout_temp").text_content()
+            assert "+18m" in cmp_readout and "No reading (gap)" in cmp_readout
+            assert "2026-01-01 11:38" in cmp_readout
+
+            # 10. Units toggle (°F <-> °C)
+            page.click("#btnUnitC")
+            page.wait_for_timeout(80)
+            assert "°C" in page.locator("#cmpSummaryTable").text_content()
+            page.click("#btnUnitF")
+
+            # 11. Mobile layout (390x844): zero horizontal overflow + dark active tab contrast
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.click("#tabCharts")
+            page.wait_for_timeout(150)
+            overflow = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
+            assert overflow <= 1, f"Mobile horizontal overflow: {overflow}px"
+            tab_bg = page.eval_on_selector(
+                "#tabCharts", "el => getComputedStyle(el).backgroundColor"
+            )
+            assert tab_bg == "rgb(15, 23, 42)", f"Active tab background broken on hover: {tab_bg}"
+
+            assert not console_errors, f"Console/JS errors: {console_errors}"
+            browser.close()
+
+    print("ALL SENSOR ANALYZER TESTS PASSED (v00.02.00)!")
+
+
+if __name__ == "__main__":
+    run_tests()

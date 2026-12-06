@@ -5,6 +5,25 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.02.00 — 2026-12-06
+
+### What Changed
+- Added clear **`Avg`** label next to the big average value on all 4 top KPI cards (alongside `Min` and `Max`), driven from `SETTINGS.text` (`labelAvg`, `labelMin`, `labelMax`).
+- Added automated Playwright test suite directly in the repository under `tests/test_sensor_analyzer.py` + `tests/README.md`, generating made-up Govee CSVs on the fly in a temporary folder outside the repo and cleaning them up after each run.
+- Bumped displayed version to `v00.02.00`.
+
+### What Was Tested
+Ran `python3 tests/test_sensor_analyzer.py` in headless Chromium (all passed, 0 console/JS errors):
+- Verified `v00.02.00` badge and `Avg` / `Min:` / `Max:` labels on all 4 top KPI cards.
+- Verified overlap merge & deduplication (361 overlapping duplicate timestamps dropped), VPD/Dew Point formulas, and zero device storage (`localStorage` and `sessionStorage` length 0).
+- Verified pixel-level **GAPS STAY GAPS** (0 Alpha pixels inside both the 6-min `11:36–11:41` and 2-min `14:11–14:12` gaps while continuous `Test Beta` runs right through) and vertical clock-time alignment at `11:30` and `11:50`.
+- Verified hover readout (`No reading (gap)` vs real reading), real-readings-only Stats (`54` real readings in `11:00–11:59`), Gaps threshold filter (`5 min` vs `1 min`), Compare Dates elapsed alignment, `°F`/`°C` toggle, and `390×844` mobile layout (0 px overflow, crisp active tab contrast).
+
+### What Is Left
+- Multi-user Google Drive (`Readings` folder) + Google Sheet (`Access` + `Settings`) integration via Google Apps Script (`Code.gs` + Google Sign-In ID token verification) — planned and awaiting user "proceed".
+
+---
+
 ## v00.01.00 — 2026-12-06
 
 ### What Changed
