@@ -706,6 +706,112 @@
     color: var(--muted);
     margin-top: 6px;
   }
+
+  .auth-bar {
+    margin-top: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .user-pill {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .role-badge {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid #bfdbfe;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+
+  .error-banner {
+    margin-top: 10px;
+    background: var(--danger-soft);
+    color: #991b1b;
+    border: 1px solid #fecaca;
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .progress-card {
+    margin-top: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 999px;
+    transition: width 0.18s ease-out;
+  }
+
+  .drive-signin-box {
+    margin: 0 auto 18px;
+    max-width: 440px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .divider-text {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin: 4px 0 12px;
+  }
 </style>
 </head>
 <body>
@@ -715,11 +821,12 @@
     <div>
       <div class="brand">
         <h1 id="txtTitle">Sensor Analyzer</h1>
-        <span class="version-badge" id="versionBadge">v00.02.00</span>
+        <span class="version-badge" id="versionBadge">v00.03.00</span>
       </div>
-      <div class="privacy-pill" id="txtPrivacy">Local only — files stay in your browser and are never uploaded.</div>
+      <div class="privacy-pill" id="txtPrivacy">Readings stay in browser memory only — nothing is stored on your device.</div>
     </div>
     <div class="header-actions">
+      <button type="button" class="btn-primary hidden" id="btnHeaderSignIn">Sign in with Google</button>
       <button type="button" class="btn-primary" id="btnChooseFolder">Choose Folder</button>
       <button type="button" id="btnAddFiles">Add Files</button>
       <div class="segmented" role="group" aria-label="Temperature Unit">
@@ -733,6 +840,32 @@
     <input type="file" id="inputFiles" multiple accept=".csv,text/csv" class="hidden">
   </header>
 
+  <!-- Signed-in user bar -->
+  <div class="auth-bar hidden" id="authBar">
+    <div class="user-pill" id="authUserInfo"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="btn-sm btn-primary" id="btnDriveRefresh">Refresh from Drive</button>
+      <button type="button" class="btn-sm" id="btnSignOut">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- Error banner -->
+  <div class="error-banner hidden" id="authErrorBanner" role="alert">
+    <span id="authErrorText"></span>
+    <button type="button" class="btn-sm" id="btnDismissError">Dismiss</button>
+  </div>
+
+  <!-- Drive loading progress bar -->
+  <div class="progress-card hidden" id="driveProgressCard">
+    <div class="progress-header">
+      <span id="driveProgressText">Loading from Google Drive…</span>
+      <span class="num" id="driveProgressPct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="driveProgressFill"></div>
+    </div>
+  </div>
+
   <div class="status-line hidden" id="loadStatus"></div>
 
   <!-- Sensor chips -->
@@ -740,8 +873,18 @@
 
   <!-- Empty state -->
   <section class="empty-state" id="emptyState">
-    <h2 id="txtEmptyHeading">Load Govee CSV Exports</h2>
-    <p id="txtEmptyBody">Pick your Readings folder or select one or more Govee export CSV files. Overlapping exports for the same sensor merge automatically with duplicate timestamps removed. Gaps stay empty and are never filled in.</p>
+    <h2 id="txtEmptyHeading">Load Govee Sensor Readings</h2>
+    <p id="txtEmptyBody">Sign in with Google to load the Readings folder automatically, or load local Govee CSV files as a fallback. Overlapping exports merge cleanly and gaps stay empty.</p>
+
+    <div class="drive-signin-box hidden" id="driveSignInBox">
+      <div id="txtDrivePrompt" style="font-size:13px;font-weight:600;color:var(--text);">Sign in with Google to load sensors from Drive</div>
+      <div id="gsiButtonSlot"></div>
+      <button type="button" class="btn-primary hidden" id="btnFallbackSignIn">Sign in with Google</button>
+      <div id="txtDriveNote" style="font-size:11px;color:var(--muted);">Identity-only sign-in (name &amp; email). Never asks for access to your Google Drive.</div>
+    </div>
+
+    <div class="divider-text hidden" id="driveOrDivider">or load local CSV files</div>
+
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
       <button type="button" class="btn-primary" id="btnEmptyFolder">Choose Folder</button>
       <button type="button" id="btnEmptyFiles">Add Files</button>
@@ -1016,7 +1159,14 @@
    Code defaults below act ONLY as fallbacks if a key is omitted.
    ============================================================================ */
 const SETTINGS = {
-  version: "v00.02.00",
+  version: "v00.03.00",
+  googleBackend: {
+    clientId: "",            // Google Cloud Web OAuth Client ID (identity-only)
+    webAppUrl: "",           // Deployed Apps Script Web App URL (https://script.google.com/macros/s/.../exec)
+    batchMaxBytes: 4194304,  // ~4 MB per batch request from Apps Script
+    batchMaxFiles: 10,       // Max CSV files per batch request
+    maxConcurrentBatches: 2  // Parallel batch calls
+  },
   units: {
     temp: "F",        // "F" or "C"
     vpd: "kPa"
@@ -1063,13 +1213,19 @@ const SETTINGS = {
   },
   text: {
     title: "Sensor Analyzer",
-    privacy: "Local only — files stay in your browser and are never uploaded.",
+    privacy: "Readings stay in browser memory only — nothing is stored on your device.",
+    btnSignIn: "Sign in with Google",
+    btnRefreshDrive: "Refresh from Drive",
+    btnSignOut: "Sign Out",
+    drivePrompt: "Sign in with Google to load sensors from Drive",
+    driveNote: "Identity-only sign-in (name & email). Never asks for access to your Google Drive.",
+    driveOrLocal: "or load local CSV files",
     btnChooseFolder: "Choose Folder",
     btnAddFiles: "Add Files",
     btnSettings: "Settings",
     btnClear: "Clear",
-    emptyHeading: "Load Govee CSV Exports",
-    emptyBody: "Choose your Readings folder or pick one or more Govee CSV files. Overlapping files for the same sensor merge cleanly with duplicates removed. Gaps stay empty and are never filled in.",
+    emptyHeading: "Load Govee Sensor Readings",
+    emptyBody: "Sign in with Google to load the Readings folder automatically, or load local Govee CSV files as a fallback. Overlapping exports merge cleanly and gaps stay empty.",
     tabCharts: "Charts",
     tabCompare: "Compare Dates",
     tabStats: "Stats",
@@ -1110,10 +1266,11 @@ const SETTINGS = {
 };
 
 /* ============================================================================
-   FALLBACK SETTINGS (used only if a key is missing from SETTINGS above)
+   FALLBACK SETTINGS (used only if a key is missing from SETTINGS / Sheet)
    ============================================================================ */
 const FALLBACK_SETTINGS = {
-  version: "v00.02.00",
+  version: "v00.03.00",
+  googleBackend: { clientId: "", webAppUrl: "", batchMaxBytes: 4194304, batchMaxFiles: 10, maxConcurrentBatches: 2 },
   units: { temp: "F", vpd: "kPa" },
   gap: { expectedIntervalSec: 60, lineBreakMultiplier: 1.5, listMinMinutes: 5, showGapBandsOnChart: true },
   defaults: { rangePreset: "1W", activeTab: "charts", showTemp: true, showDewPoint: true, showRh: true, showVpd: true, showComfortBands: true, compareDurationHours: 24 },
@@ -1127,9 +1284,13 @@ const FALLBACK_SETTINGS = {
   },
   sensorNames: {},
   text: {
-    title: "Sensor Analyzer", privacy: "Local only — files stay in your browser.",
+    title: "Sensor Analyzer", privacy: "Readings stay in browser memory only.",
+    btnSignIn: "Sign in with Google", btnRefreshDrive: "Refresh from Drive", btnSignOut: "Sign Out",
+    drivePrompt: "Sign in with Google to load sensors from Drive",
+    driveNote: "Identity-only sign-in (name & email). Never asks for access to your Google Drive.",
+    driveOrLocal: "or load local CSV files",
     btnChooseFolder: "Choose Folder", btnAddFiles: "Add Files", btnSettings: "Settings", btnClear: "Clear",
-    emptyHeading: "Load Govee CSV Exports", emptyBody: "Select Govee CSV files to analyze.",
+    emptyHeading: "Load Govee Sensor Readings", emptyBody: "Select Govee CSV files to analyze.",
     tabCharts: "Charts", tabCompare: "Compare Dates", tabStats: "Stats", tabGaps: "Gaps",
     rangeFrom: "From", rangeTo: "To", btnApply: "Apply",
     optTemp: "Temp", optDew: "Dew Pt", optRh: "RH", optVpd: "VPD", optGaps: "Gap markers", optComfort: "Comfort bands",
@@ -1165,10 +1326,69 @@ const FALLBACK_SETTINGS = {
     return out;
   }
 
+  // Sheet-first, code-as-fallback: applies flat `key -> value` pairs from the Control Sheet's Settings tab
+  function applyFlatSheetSettings(baseCfg, flatSheet) {
+    const out = deepClone(baseCfg);
+    if (!flatSheet || typeof flatSheet !== "object") return out;
+
+    for (const rawKey of Object.keys(flatSheet)) {
+      const key = String(rawKey || "").trim();
+      const rawVal = flatSheet[rawKey];
+      if (!key || rawVal === "" || rawVal === null || rawVal === undefined) continue;
+      if (key === "readings_folder_id" || key === "google_client_id" || key === "version") continue;
+
+      // Special map prefix: sensorNames.<rawSensorName>
+      if (key.startsWith("sensorNames.")) {
+        const sensorRaw = key.slice("sensorNames.".length).trim();
+        if (sensorRaw) out.sensorNames[sensorRaw] = String(rawVal).trim();
+        continue;
+      }
+
+      const parts = key.split(".");
+      let cursor = out;
+      let valid = true;
+      for (let i = 0; i < parts.length - 1; i++) {
+        const seg = parts[i];
+        if (!cursor[seg] || typeof cursor[seg] !== "object" || Array.isArray(cursor[seg])) {
+          valid = false;
+          break;
+        }
+        cursor = cursor[seg];
+      }
+      if (!valid) continue;
+
+      const leaf = parts[parts.length - 1];
+      const existing = cursor[leaf];
+      if (typeof existing === "boolean") {
+        const low = String(rawVal).trim().toLowerCase();
+        if (low === "true" || low === "yes" || low === "1") cursor[leaf] = true;
+        else if (low === "false" || low === "no" || low === "0") cursor[leaf] = false;
+      } else if (typeof existing === "number") {
+        const num = Number(rawVal);
+        if (Number.isFinite(num)) cursor[leaf] = num;
+      } else if (Array.isArray(existing)) {
+        const items = Array.isArray(rawVal)
+          ? rawVal
+          : String(rawVal).split(",").map(s => s.trim()).filter(Boolean);
+        if (!items.length) continue;
+        if (existing.length && typeof existing[0] === "number") {
+          const nums = items.map(Number).filter(Number.isFinite);
+          if (nums.length === existing.length) cursor[leaf] = nums;
+        } else {
+          cursor[leaf] = items.map(String);
+        }
+      } else {
+        cursor[leaf] = String(rawVal).trim();
+      }
+    }
+    return out;
+  }
+
   let CFG = deepMerge(FALLBACK_SETTINGS, typeof SETTINGS !== "undefined" ? SETTINGS : {});
+  let lastSheetSettings = null;
 
   /* ==========================================================================
-     STATE
+     STATE (All readings and auth token live in RAM only — never stored on device)
      ========================================================================== */
   const state = {
     sensors: new Map(), // key: rawSensorName -> sensor object
@@ -1201,7 +1421,15 @@ const FALLBACK_SETTINGS = {
     gapsRangeOnly: false,
     // Load counters
     filesLoaded: 0,
-    duplicatesDropped: 0
+    duplicatesDropped: 0,
+    // Google Sign-In / Drive Backend state (RAM only)
+    auth: {
+      idToken: null,
+      user: null,        // { email, name, role, restrictedSensors }
+      loading: false,
+      error: null,
+      source: null       // "drive" | "local" | null
+    }
   };
 
   /* ==========================================================================
@@ -1479,11 +1707,25 @@ const FALLBACK_SETTINGS = {
     return sensor.allGaps.filter(g => g.missingMin >= threshold - 1e-6);
   }
 
-  async function ingestFiles(fileList) {
-    const csvFiles = Array.from(fileList).filter(f => /\.csv$/i.test(f.name) || f.type === "text/csv");
-    if (!csvFiles.length) {
-      showToast("No .csv files found in selection.");
-      return;
+  function clearSensorData() {
+    state.sensors.clear();
+    state.sensorOrder = [];
+    state.filesLoaded = 0;
+    state.duplicatesDropped = 0;
+    state.rangeStart = null;
+    state.rangeEnd = null;
+    state.cmpL1Start = null;
+    state.cmpL1End = null;
+    state.cmpL2Start = null;
+    state.cmpL2End = null;
+    state.hoverTs = null;
+    state.cmpHoverElapsed = null;
+  }
+
+  function ingestTextEntries(entries, options) {
+    const opts = options || {};
+    if (opts.replaceExisting) {
+      clearSensorData();
     }
 
     let addedFiles = 0;
@@ -1491,10 +1733,9 @@ const FALLBACK_SETTINGS = {
     let dups = 0;
     const errors = [];
 
-    for (const file of csvFiles) {
+    for (const entry of entries) {
       try {
-        const text = await file.text();
-        const parsed = parseGoveeCsv(text, file.name);
+        const parsed = parseGoveeCsv(entry.content, entry.name);
         if (!parsed.rows.length) continue;
 
         const key = parsed.sensorRawName;
@@ -1521,7 +1762,7 @@ const FALLBACK_SETTINGS = {
           state.sensorOrder.push(key);
         }
 
-        sensor.fileNames.add(file.name);
+        sensor.fileNames.add(entry.name);
         for (const row of parsed.rows) {
           if (sensor.pointMap.has(row.ts)) {
             dups++;
@@ -1532,13 +1773,15 @@ const FALLBACK_SETTINGS = {
         }
         addedFiles++;
       } catch (err) {
-        errors.push(`${file.name}: ${err.message}`);
+        errors.push(`${entry.name}: ${err.message}`);
       }
     }
 
     if (addedFiles === 0) {
-      showToast(errors.length ? errors[0] : "No valid Govee rows found.");
-      return;
+      if (!opts.silentEmpty) {
+        showToast(errors.length ? errors[0] : "No valid Govee rows found.");
+      }
+      return { addedFiles: 0, addedRows: 0, dups: 0, errors };
     }
 
     for (const sensor of state.sensors.values()) {
@@ -1547,6 +1790,7 @@ const FALLBACK_SETTINGS = {
 
     state.filesLoaded += addedFiles;
     state.duplicatesDropped += dups;
+    if (opts.source) state.auth.source = opts.source;
 
     // Initialize range & selections if needed
     applyPresetRange(state.activePreset || CFG.defaults.rangePreset, true);
@@ -1555,14 +1799,331 @@ const FALLBACK_SETTINGS = {
 
     const statusEl = document.getElementById("loadStatus");
     const totalReadings = Array.from(state.sensors.values()).reduce((acc, s) => acc + s.ts.length, 0);
-    statusEl.textContent = `Loaded ${state.filesLoaded} file(s) · ${state.sensors.size} sensor(s) · ${totalReadings.toLocaleString()} unique readings` +
+    const sourceTag = opts.source === "drive" ? "Google Drive" : "Local";
+    const skippedTotal = errors.length + (opts.extraSkipped || 0);
+    statusEl.textContent = `${sourceTag}: loaded ${state.filesLoaded} file(s) · ${state.sensors.size} sensor(s) · ${totalReadings.toLocaleString()} unique readings` +
       (state.duplicatesDropped ? ` · ${state.duplicatesDropped.toLocaleString()} duplicate timestamps merged` : "") +
-      (errors.length ? ` · ${errors.length} skipped` : "");
+      (skippedTotal ? ` · ${skippedTotal} skipped` : "");
     statusEl.classList.remove("hidden");
 
     renderAll();
     showToast(`Loaded ${addedFiles} file(s) (${addedRows.toLocaleString()} readings${dups ? `, ${dups.toLocaleString()} dupes dropped` : ""})`);
+    return { addedFiles, addedRows, dups, errors };
   }
+
+  async function ingestFiles(fileList) {
+    const csvFiles = Array.from(fileList).filter(f => /\.csv$/i.test(f.name) || f.type === "text/csv");
+    if (!csvFiles.length) {
+      showToast("No .csv files found in selection.");
+      return;
+    }
+
+    const entries = [];
+    for (const file of csvFiles) {
+      try {
+        entries.push({ name: file.name, content: await file.text() });
+      } catch (err) {
+        showToast(`Could not read ${file.name}`);
+      }
+    }
+    ingestTextEntries(entries, { source: "local", replaceExisting: false });
+  }
+
+  /* ==========================================================================
+     GOOGLE SIGN-IN (IDENTITY-ONLY) & BATCHED APPS SCRIPT DRIVE LOADER
+     - Token and readings live strictly in RAM (never localStorage/IndexedDB)
+     - Access + sensors allow-list are enforced server-side in Code.gs
+     ========================================================================== */
+  function isGoogleBackendConfigured() {
+    const gb = CFG.googleBackend || {};
+    return Boolean(String(gb.clientId || "").trim() && String(gb.webAppUrl || "").trim());
+  }
+
+  function showAuthError(msg) {
+    state.auth.error = msg || null;
+    const banner = document.getElementById("authErrorBanner");
+    const txt = document.getElementById("authErrorText");
+    if (!msg) {
+      banner.classList.add("hidden");
+      txt.textContent = "";
+    } else {
+      txt.textContent = msg;
+      banner.classList.remove("hidden");
+    }
+  }
+
+  function setDriveProgress(visible, text, pct) {
+    const card = document.getElementById("driveProgressCard");
+    if (!visible) {
+      card.classList.add("hidden");
+      return;
+    }
+    card.classList.remove("hidden");
+    document.getElementById("driveProgressText").textContent = text || "Loading from Google Drive…";
+    const clamped = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    document.getElementById("driveProgressPct").textContent = `${clamped}%`;
+    document.getElementById("driveProgressFill").style.width = `${clamped}%`;
+  }
+
+  function renderAuthUi() {
+    const configured = isGoogleBackendConfigured();
+    const signedIn = Boolean(state.auth.user && state.auth.idToken);
+
+    document.getElementById("driveSignInBox").classList.toggle("hidden", !configured || signedIn);
+    document.getElementById("driveOrDivider").classList.toggle("hidden", !configured || signedIn);
+    document.getElementById("btnHeaderSignIn").classList.toggle("hidden", !configured || signedIn || state.sensors.size === 0);
+
+    const authBar = document.getElementById("authBar");
+    if (signedIn) {
+      authBar.classList.remove("hidden");
+      const u = state.auth.user;
+      const sensorScope = u.restrictedSensors && u.restrictedSensors.length
+        ? ` · Sensors: ${escapeHtml(u.restrictedSensors.join(", "))}`
+        : "";
+      document.getElementById("authUserInfo").innerHTML =
+        `<strong>${escapeHtml(u.name || u.email)}</strong>` +
+        `<span style="color:var(--muted);">(${escapeHtml(u.email)})</span>` +
+        `<span class="role-badge">${escapeHtml(u.role || "viewer")}</span>` +
+        `<span style="color:var(--muted);">${sensorScope}</span>`;
+      document.getElementById("btnDriveRefresh").disabled = state.auth.loading;
+      document.getElementById("btnDriveRefresh").textContent = CFG.text.btnRefreshDrive;
+      document.getElementById("btnSignOut").textContent = CFG.text.btnSignOut;
+    } else {
+      authBar.classList.add("hidden");
+    }
+  }
+
+  function applySettingsFromSheet(sheetFlat) {
+    lastSheetSettings = sheetFlat || null;
+    const prevBackend = deepClone(CFG.googleBackend);
+    const base = deepMerge(FALLBACK_SETTINGS, typeof SETTINGS !== "undefined" ? SETTINGS : {});
+    CFG = applyFlatSheetSettings(base, lastSheetSettings);
+    CFG.googleBackend = deepMerge(CFG.googleBackend, prevBackend);
+    state.unitTemp = CFG.units.temp === "C" ? "C" : "F";
+    state.showTemp = CFG.defaults.showTemp;
+    state.showDew = CFG.defaults.showDewPoint;
+    state.showRh = CFG.defaults.showRh;
+    state.showVpd = CFG.defaults.showVpd;
+    state.showGapBands = CFG.gap.showGapBandsOnChart;
+    state.showComfort = CFG.defaults.showComfortBands;
+    state.activePreset = CFG.defaults.rangePreset;
+    applyStaticText();
+  }
+
+  async function callAppsScript(payload) {
+    const url = String((CFG.googleBackend && CFG.googleBackend.webAppUrl) || "").trim();
+    if (!url) throw new Error("Apps Script Web App URL is not configured in SETTINGS.");
+    const resp = await fetch(url, {
+      method: "POST",
+      // text/plain avoids CORS preflight OPTIONS which Apps Script does not serve
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    if (!resp.ok) {
+      throw new Error(`Drive backend returned HTTP ${resp.status}`);
+    }
+    return await resp.json();
+  }
+
+  function buildFileBatches(files) {
+    const maxBytes = (CFG.googleBackend && CFG.googleBackend.batchMaxBytes) || 4194304;
+    const maxFiles = (CFG.googleBackend && CFG.googleBackend.batchMaxFiles) || 10;
+    const batches = [];
+    let current = [];
+    let currentBytes = 0;
+
+    for (const f of files) {
+      const sz = Number(f.size) || 512 * 1024;
+      if (current.length > 0 && (current.length >= maxFiles || currentBytes + sz > maxBytes)) {
+        batches.push(current);
+        current = [];
+        currentBytes = 0;
+      }
+      current.push(f);
+      currentBytes += sz;
+    }
+    if (current.length) batches.push(current);
+    return batches;
+  }
+
+  async function loadFromGoogleBackend(idToken) {
+    if (!idToken) return;
+    state.auth.idToken = idToken;
+    state.auth.loading = true;
+    showAuthError(null);
+    setDriveProgress(true, "Verifying access and listing Readings folder…", 8);
+    renderAuthUi();
+
+    try {
+      const initRes = await callAppsScript({ action: "init", idToken });
+      if (!initRes || !initRes.ok) {
+        const code = (initRes && initRes.code) || "ERROR";
+        const msg = (initRes && initRes.error) || "Unable to load from Google Drive.";
+        if (code === "ACCESS_DENIED" || code === "UNAUTHORIZED" || code === "TOKEN_EXPIRED") {
+          state.auth.idToken = null;
+          state.auth.user = null;
+        }
+        setDriveProgress(false);
+        state.auth.loading = false;
+        showAuthError(msg);
+        renderAll();
+        return;
+      }
+
+      state.auth.user = initRes.user || { email: "", name: "", role: "viewer" };
+      if (initRes.settings) {
+        applySettingsFromSheet(initRes.settings);
+      }
+      renderAuthUi();
+
+      const fileList = Array.isArray(initRes.files) ? initRes.files : [];
+      if (!fileList.length) {
+        clearSensorData();
+        setDriveProgress(false);
+        state.auth.loading = false;
+        showToast("No permitted CSV files found in the Readings folder.");
+        renderAll();
+        return;
+      }
+
+      const batches = buildFileBatches(fileList);
+      const maxConc = Math.max(1, (CFG.googleBackend && CFG.googleBackend.maxConcurrentBatches) || 2);
+      const downloaded = [];
+      let completedFiles = 0;
+      let skippedCount = 0;
+      let nextIdx = 0;
+
+      setDriveProgress(true, `Loading 0 / ${fileList.length} files from Google Drive…`, 15);
+
+      async function runWorker() {
+        while (nextIdx < batches.length) {
+          const batchIdx = nextIdx++;
+          const batchFiles = batches[batchIdx];
+          const ids = batchFiles.map(f => f.id);
+          let batchRes = null;
+          let lastErr = null;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              batchRes = await callAppsScript({ action: "batch", idToken, fileIds: ids });
+              if (batchRes && batchRes.ok) break;
+              lastErr = new Error((batchRes && batchRes.error) || "Batch failed");
+              if (batchRes && (batchRes.code === "ACCESS_DENIED" || batchRes.code === "TOKEN_EXPIRED" || batchRes.code === "UNAUTHORIZED")) {
+                throw lastErr;
+              }
+            } catch (err) {
+              lastErr = err;
+            }
+          }
+
+          if (!batchRes || !batchRes.ok) {
+            skippedCount += batchFiles.length;
+            if (batchRes && (batchRes.code === "ACCESS_DENIED" || batchRes.code === "TOKEN_EXPIRED")) {
+              throw lastErr;
+            }
+          } else {
+            if (Array.isArray(batchRes.files)) {
+              for (const f of batchRes.files) downloaded.push(f);
+            }
+            if (Array.isArray(batchRes.skipped)) {
+              skippedCount += batchRes.skipped.length;
+            }
+          }
+
+          completedFiles += batchFiles.length;
+          const pct = 15 + (completedFiles / fileList.length) * 80;
+          setDriveProgress(true, `Loading ${Math.min(completedFiles, fileList.length)} / ${fileList.length} files from Google Drive…`, pct);
+        }
+      }
+
+      const workers = [];
+      for (let w = 0; w < Math.min(maxConc, batches.length); w++) {
+        workers.push(runWorker());
+      }
+      await Promise.all(workers);
+
+      setDriveProgress(true, "Merging readings and finding gaps…", 98);
+      ingestTextEntries(downloaded, { source: "drive", replaceExisting: true, extraSkipped: skippedCount });
+      setDriveProgress(false);
+    } catch (err) {
+      setDriveProgress(false);
+      showAuthError(err && err.message ? err.message : "Failed to load from Google Drive.");
+    } finally {
+      state.auth.loading = false;
+      renderAuthUi();
+    }
+  }
+
+  function handleGoogleCredentialResponse(response) {
+    if (!response || !response.credential) {
+      showAuthError("Google Sign-In did not return a token.");
+      return;
+    }
+    loadFromGoogleBackend(response.credential);
+  }
+
+  function signOutGoogle() {
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      try { window.google.accounts.id.disableAutoSelect(); } catch (_) {}
+    }
+    state.auth.idToken = null;
+    state.auth.user = null;
+    state.auth.source = null;
+    showAuthError(null);
+    clearSensorData();
+    // Reset to local code SETTINGS (Sheet overrides cleared on sign-out)
+    lastSheetSettings = null;
+    CFG = deepMerge(FALLBACK_SETTINGS, typeof SETTINGS !== "undefined" ? SETTINGS : {});
+    state.unitTemp = CFG.units.temp;
+    renderAll();
+    showToast("Signed out and cleared readings from browser memory.");
+  }
+
+  let gsiInitialized = false;
+  let gsiScriptRequested = false;
+  function loadGsiScriptIfNeeded() {
+    if (gsiScriptRequested || (window.google && window.google.accounts && window.google.accounts.id)) return;
+    gsiScriptRequested = true;
+    const s = document.createElement("script");
+    s.src = "https://accounts.google.com/gsi/client";
+    s.async = true;
+    s.defer = true;
+    s.onload = () => initGoogleSignIn();
+    document.head.appendChild(s);
+  }
+
+  function initGoogleSignIn() {
+    if (!isGoogleBackendConfigured()) {
+      renderAuthUi();
+      return;
+    }
+    const clientId = String(CFG.googleBackend.clientId).trim();
+    const slot = document.getElementById("gsiButtonSlot");
+    const fallbackBtn = document.getElementById("btnFallbackSignIn");
+
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      if (!gsiInitialized) {
+        window.google.accounts.id.initialize({
+          client_id: clientId,
+          callback: handleGoogleCredentialResponse,
+          auto_select: false
+        });
+        gsiInitialized = true;
+      }
+      slot.innerHTML = "";
+      window.google.accounts.id.renderButton(slot, {
+        theme: "filled_blue",
+        size: "large",
+        text: "signin_with",
+        shape: "pill"
+      });
+      fallbackBtn.classList.add("hidden");
+    } else {
+      fallbackBtn.classList.remove("hidden");
+      loadGsiScriptIfNeeded();
+    }
+    renderAuthUi();
+  }
+
 
   /* ==========================================================================
      ARRAY BINARY SEARCH & SERIES VALUE EXTRACTION
@@ -2406,6 +2967,13 @@ const FALLBACK_SETTINGS = {
     document.getElementById("txtTitle").textContent = T.title;
     document.getElementById("versionBadge").textContent = CFG.version;
     document.getElementById("txtPrivacy").textContent = T.privacy;
+    document.getElementById("btnHeaderSignIn").textContent = T.btnSignIn;
+    document.getElementById("btnFallbackSignIn").textContent = T.btnSignIn;
+    document.getElementById("btnDriveRefresh").textContent = T.btnRefreshDrive;
+    document.getElementById("btnSignOut").textContent = T.btnSignOut;
+    document.getElementById("txtDrivePrompt").textContent = T.drivePrompt;
+    document.getElementById("txtDriveNote").textContent = T.driveNote;
+    document.getElementById("driveOrDivider").textContent = T.driveOrLocal;
     document.getElementById("btnChooseFolder").textContent = T.btnChooseFolder;
     document.getElementById("btnAddFiles").textContent = T.btnAddFiles;
     document.getElementById("btnEmptyFolder").textContent = T.btnChooseFolder;
@@ -3110,6 +3678,7 @@ const FALLBACK_SETTINGS = {
     document.getElementById("workspace").classList.toggle("hidden", !hasData);
     document.getElementById("btnClear").classList.toggle("hidden", !hasData);
     applyStaticText();
+    renderAuthUi();
     if (!hasData) {
       document.getElementById("sensorStrip").classList.add("hidden");
       document.getElementById("loadStatus").classList.add("hidden");
@@ -3183,9 +3752,34 @@ const FALLBACK_SETTINGS = {
     toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
+  function promptGoogleSignIn() {
+    if (!isGoogleBackendConfigured()) {
+      showToast("Google Drive backend is not configured in SETTINGS.");
+      return;
+    }
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      initGoogleSignIn();
+      window.google.accounts.id.prompt();
+    } else {
+      showAuthError("Google Sign-In library could not load (check internet connection). You can still use Choose Folder or Add Files.");
+    }
+  }
+
   function bindEvents() {
     const inputFolder = document.getElementById("inputFolder");
     const inputFiles = document.getElementById("inputFiles");
+
+    document.getElementById("btnHeaderSignIn").addEventListener("click", promptGoogleSignIn);
+    document.getElementById("btnFallbackSignIn").addEventListener("click", promptGoogleSignIn);
+    document.getElementById("btnDriveRefresh").addEventListener("click", () => {
+      if (state.auth.idToken) {
+        loadFromGoogleBackend(state.auth.idToken);
+      } else {
+        promptGoogleSignIn();
+      }
+    });
+    document.getElementById("btnSignOut").addEventListener("click", signOutGoogle);
+    document.getElementById("btnDismissError").addEventListener("click", () => showAuthError(null));
 
     document.getElementById("btnChooseFolder").addEventListener("click", () => inputFolder.click());
     document.getElementById("btnEmptyFolder").addEventListener("click", () => inputFolder.click());
@@ -3218,18 +3812,7 @@ const FALLBACK_SETTINGS = {
     });
 
     document.getElementById("btnClear").addEventListener("click", () => {
-      state.sensors.clear();
-      state.sensorOrder = [];
-      state.filesLoaded = 0;
-      state.duplicatesDropped = 0;
-      state.rangeStart = null;
-      state.rangeEnd = null;
-      state.cmpL1Start = null;
-      state.cmpL1End = null;
-      state.cmpL2Start = null;
-      state.cmpL2End = null;
-      state.hoverTs = null;
-      state.cmpHoverElapsed = null;
+      clearSensorData();
       renderAll();
       showToast("Cleared loaded files.");
     });
@@ -3368,7 +3951,8 @@ const FALLBACK_SETTINGS = {
       }
     });
     document.getElementById("btnResetSettings").addEventListener("click", () => {
-      CFG = deepMerge(FALLBACK_SETTINGS, typeof SETTINGS !== "undefined" ? SETTINGS : {});
+      const base = deepMerge(FALLBACK_SETTINGS, typeof SETTINGS !== "undefined" ? SETTINGS : {});
+      CFG = applyFlatSheetSettings(base, lastSheetSettings);
       state.unitTemp = CFG.units.temp;
       closeSettingsModal();
       renderAll();
@@ -3386,7 +3970,7 @@ const FALLBACK_SETTINGS = {
     });
   }
 
-  // Expose read-only diagnostics hook for automated browser testing
+  // Expose diagnostics hook for automated browser testing
   window.__SENSOR_ANALYZER_TEST__ = {
     getState: () => state,
     getConfig: () => CFG,
@@ -3394,12 +3978,22 @@ const FALLBACK_SETTINGS = {
     calcVpdKpa,
     calcDewPointC,
     computeStatsForSlice,
-    getListedGaps
+    getListedGaps,
+    applyFlatSheetSettings,
+    handleGoogleCredentialResponse,
+    signOutGoogle,
+    configureBackendForTest: (cfg) => {
+      CFG.googleBackend = Object.assign({}, CFG.googleBackend, cfg || {});
+      initGoogleSignIn();
+      renderAll();
+    }
   };
 
   applyStaticText();
   bindEvents();
   renderAll();
+  initGoogleSignIn();
+  window.addEventListener("load", () => initGoogleSignIn());
 })();
 </script>
 </body>

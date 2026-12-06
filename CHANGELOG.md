@@ -5,6 +5,37 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.03.00 — 2026-12-06
+
+### What Changed
+- **Apps Script (`apps-script/Code.gs`) — NEW (`SENSOR SCRIPT 1`):**
+  - Added `apps-script/Code.gs` with line-1 version header `// SENSOR SCRIPT 1 - 2026-12-06 - Initial multi-user Drive loader, Access + sensors enforcement, Settings tab`.
+  - Zero IDs hardcoded in `Code.gs`: reads `readings_folder_id` and `google_client_id` from the bound Control Sheet's `Settings` tab (never sends `readings_folder_id` to clients).
+  - Verifies Google Sign-In ID tokens (`aud === google_client_id`, verified email, unexpired) and checks the `Access` tab (`email | name | role | active | sensors`) live on every request.
+  - Enforces the `sensors` column (blank = all sensors; comma list = only those sensors) AND `readings_folder_id` folder containment on both `init` and `batch`.
+- **Web App (`index.html` — `v00.03.00`):**
+  - Added identity-only Google Sign-In UI, signed-in user bar (`Refresh from Drive`, `Sign Out`, role & sensor-scope display), access-denied error banner, and batched Drive loader (~4 MB / up to 10 files per batch) with live progress bar.
+  - Added Sheet-first `Settings` merger (`applyFlatSheetSettings`) applying Control Sheet `Settings` overrides on top of code `SETTINGS` (Sheet first, code as fallback).
+  - Lazy-loads Google Identity Services script only when `SETTINGS.googleBackend` is configured so offline/local use makes zero external network requests.
+  - Kept **Choose Folder** and **Add Files** as fallback; readings and auth tokens stay in RAM only (zero device storage).
+- **Docs & Tests:**
+  - Added `apps-script/SETUP.md` (explicitly using the Google account that owns `Readings`).
+  - Added `tests/test_apps_script.js` (Node unit tests executing `Code.gs` directly) and expanded `tests/test_sensor_analyzer.py` with mocked multi-user Google Sign-In, batched loading, Sheet `Settings` overrides, sensor restriction, access denial, and Sign Out RAM clearing.
+
+### What Was Tested
+1. `node tests/test_apps_script.js` — **PASSED**:
+   - Line-1 `SENSOR SCRIPT` header format, reading IDs from `Settings` tab, never leaking `readings_folder_id`.
+   - Rejects wrong Client ID audience, unknown email, disabled user, file IDs outside `Readings`, and unauthorized sensor IDs requested directly via `batch`.
+   - Verifies immediate revocation when a user's `active` status changes to `no` even with a cached token signature.
+2. `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 console/JS errors):
+   - All local CSV tests (KPI `Avg`/`Min`/`Max`, GAPS STAY GAPS pixel proof on 6-min & 2-min gaps, 2-sensor clock alignment, overlap dedup, Compare Dates, Stats, Gaps, mobile layout).
+   - Mocked Drive backend tests: unauthorized user error banner, full-access batched load (2 batches for 3 files), Sheet `Settings` override (`text.title`, `gap.listMinMinutes`, `sensorNames`), Sign Out RAM clear + settings reset, sensor-restricted viewer seeing only allowed sensor, and 0 bytes stored in `localStorage`/`sessionStorage`.
+
+### What Is Left
+- User completes the one-time setup in `apps-script/SETUP.md` (Control Sheet, identity-only Client ID, Deploy `Code.gs`) and adds `clientId` and `webAppUrl` to `SETTINGS.googleBackend` in `index.html`.
+
+---
+
 ## v00.02.00 — 2026-12-06
 
 ### What Changed

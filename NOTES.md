@@ -50,8 +50,11 @@ This file records binding user rules and architectural decisions so any future s
 - Update `CHANGELOG.md` after every round with: what changed, what was tested, and what is left.
 - Keep automated tests in `tests/` (`tests/test_sensor_analyzer.py`), generating made-up CSVs on the fly in a system temp folder (never real data, never inside the repo). Run before every commit and push to `main`.
 
-## 8. Multi-User Drive & Sheet Direction (Planned — Awaiting "Proceed")
-- Multiple people (managed by the owner) will sign in and analyze sensors without sharing the `Readings` Drive folder or requesting Drive permissions from users.
-- Chosen pattern: a Google Apps Script web app on the owner's account (`Execute as: Me`, `Who has access: Anyone`) that verifies each caller's Google Sign-In ID token against an `Access` tab in a Google Sheet, reads `.csv` files from the owner's private `Readings` folder, and returns readings + Sheet-based `SETTINGS` (Sheet first, code as fallback).
-- Readings stay in browser RAM only (no device storage for now).
+## 8. Multi-User Google Drive & Control Sheet Rules (`v00.03.00+`)
+- **Account to use:** Create the Control Sheet, identity-only Google Cloud Client ID, and Apps Script Web App under **the Google account that owns the `Readings` folder**.
+- **Zero IDs in `apps-script/Code.gs`:** `Code.gs` reads `readings_folder_id` and `google_client_id` directly from the `Settings` tab of the bound Control Sheet (`readings_folder_id` is kept server-side and never returned to browser clients). Updating `Code.gs` is always a plain copy-paste with nothing to edit.
+- **Script version line:** Line 1 of `apps-script/Code.gs` MUST follow `// SENSOR SCRIPT <n> - <YYYY-MM-DD> - <what changed>`. Whenever `Code.gs` changes, every report MUST state that plainly, give the update steps (**Deploy > Manage deployments > edit > New version > Deploy**), and include the raw GitHub URL.
+- **Access & `sensors` enforcement:** The `Access` tab columns are `email | name | role | active | sensors`. Blank `sensors` = user sees every sensor; comma-separated sensor names = user sees ONLY those sensors. `Code.gs` enforces `Access` live on every call and enforces `sensors` + `readings_folder_id` folder membership on both `init` and `batch`.
+- **Browser config & RAM-only:** `index.html` holds `SETTINGS.googleBackend.clientId` and `SETTINGS.googleBackend.webAppUrl` (neither grants access without a verified Google ID token on `Access`). Sheet `Settings` overrides code `SETTINGS` (Sheet first, code as fallback). Readings and tokens stay in browser RAM only — nothing is stored on the device. Local **Choose Folder / Add Files** stay as a fallback.
+
 
