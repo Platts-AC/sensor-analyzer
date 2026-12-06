@@ -90,12 +90,13 @@ def run_local_tests(browser, files, expected_alpha_11h):
     page = context.new_page()
     page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
     page.on("pageerror", lambda err: console_errors.append(str(err)))
-    # Block external Google GSI script so tests run 100% offline/hermetically
-    page.route("https://accounts.google.com/**", lambda route: route.abort())
+    # Stub external Google GSI script so tests run 100% offline/hermetically
+    page.route("https://accounts.google.com/**", lambda route: route.fulfill(status=200, content_type="application/javascript", body=""))
 
     page.goto(INDEX_URL)
     version_text = page.locator("#versionBadge").text_content().strip()
-    assert version_text == "v00.03.00", f"Expected v00.03.00, got {version_text}"
+    assert version_text == "v00.03.01", f"Expected v00.03.01, got {version_text}"
+    assert page.locator("#driveSignInBox").is_visible(), "Google Sign-In box should be visible when SETTINGS.googleBackend is wired"
 
     # 1. Load 3 made-up CSVs (2 overlapping for Test Alpha + 1 continuous for Test Beta)
     page.set_input_files("#inputFiles", files)
@@ -473,7 +474,7 @@ def run_tests():
             run_mocked_drive_backend_tests(browser, csv_contents)
             browser.close()
 
-    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.03.00)!")
+    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.03.01)!")
 
 
 if __name__ == "__main__":

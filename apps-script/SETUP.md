@@ -27,14 +27,21 @@
    - App name: `Sensor Analyzer`, Support email: your Gmail → **Next**
    - Audience: **External** → **Next**
    - Contact email: your Gmail → **Next** → check box → **Create**
-4. Left menu → **Audience** → click **Publish App** → **Confirm**.
+4. Left menu → **Branding** (required to enable *Publish App*):
+   - **App name:** `Sensor Analyzer`
+   - **User support email:** your Gmail
+   - **App domain → Application home page:** `https://platts-ac.github.io/sensor-analyzer/`
+   - **Authorized domains → + Add domain:** `github.io` *(top-level domain only, not `platts-ac.github.io`)*
+   - **Developer contact information:** your Gmail
+   - Click **Save**.
+5. Left menu → **Audience** → click **Publish App** → **Confirm**.
    *(Instant — no Google security review needed because we request only basic sign-in identity, never Drive access.)*
-5. Left menu → **Clients → + Create Client**:
+6. Left menu → **Clients → + Create Client**:
    - Application type: **Web application**
    - Name: `Sensor Analyzer Web`
    - Under **Authorized JavaScript origins**, click **+ Add URI** → enter `https://platts-ac.github.io`
    - Click **Create** → copy the **Client ID** (ends in `.apps.googleusercontent.com`).
-6. Back in your **`Sensor Analyzer Control`** Sheet → **`Settings`** tab, add Row 3:
+7. Back in your **`Sensor Analyzer Control`** Sheet → **`Settings`** tab, add Row 3:
    - `google_client_id` | *(paste your Client ID)*
 
 ---

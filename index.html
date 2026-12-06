@@ -821,7 +821,7 @@
     <div>
       <div class="brand">
         <h1 id="txtTitle">Sensor Analyzer</h1>
-        <span class="version-badge" id="versionBadge">v00.03.00</span>
+        <span class="version-badge" id="versionBadge">v00.03.01</span>
       </div>
       <div class="privacy-pill" id="txtPrivacy">Readings stay in browser memory only — nothing is stored on your device.</div>
     </div>
@@ -1159,10 +1159,10 @@
    Code defaults below act ONLY as fallbacks if a key is omitted.
    ============================================================================ */
 const SETTINGS = {
-  version: "v00.03.00",
+  version: "v00.03.01",
   googleBackend: {
-    clientId: "",            // Google Cloud Web OAuth Client ID (identity-only)
-    webAppUrl: "",           // Deployed Apps Script Web App URL (https://script.google.com/macros/s/.../exec)
+    clientId: "518028041919-d6dir799lk0ml484ni3l6fuapj404dij.apps.googleusercontent.com",
+    webAppUrl: "https://script.google.com/macros/s/AKfycbxBUOYLecKap83XcAKbXeqMWZQqurBCjRaD6AEVUOzmLBcSzzrgOXM02KMxYsgMX-ts/exec",
     batchMaxBytes: 4194304,  // ~4 MB per batch request from Apps Script
     batchMaxFiles: 10,       // Max CSV files per batch request
     maxConcurrentBatches: 2  // Parallel batch calls
@@ -1269,7 +1269,7 @@ const SETTINGS = {
    FALLBACK SETTINGS (used only if a key is missing from SETTINGS / Sheet)
    ============================================================================ */
 const FALLBACK_SETTINGS = {
-  version: "v00.03.00",
+  version: "v00.03.01",
   googleBackend: { clientId: "", webAppUrl: "", batchMaxBytes: 4194304, batchMaxFiles: 10, maxConcurrentBatches: 2 },
   units: { temp: "F", vpd: "kPa" },
   gap: { expectedIntervalSec: 60, lineBreakMultiplier: 1.5, listMinMinutes: 5, showGapBandsOnChart: true },

@@ -5,6 +5,23 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.03.01 — 2026-12-06
+
+### What Changed
+- Wired the owner's Google Cloud Web Client ID and deployed Apps Script Web App URL into `SETTINGS.googleBackend` in `index.html` and bumped displayed version to `v00.03.01`.
+- `apps-script/Code.gs` did **not** change (still `SENSOR SCRIPT 1`).
+- Updated `apps-script/SETUP.md` with the Google Auth Platform **Branding** fields required to unlock **Publish App**.
+
+### What Was Tested
+- `node tests/test_apps_script.js` — **PASSED** (`Code.gs` unchanged and verified).
+- `python3 tests/test_sensor_analyzer.py` — **PASSED** (verified `v00.03.01` badge, `#driveSignInBox` visible on load with wired `SETTINGS.googleBackend`, all GAPS STAY GAPS & mocked multi-user Drive tests passing, 0 console/JS errors).
+
+### What Is Left
+- Owner tests live sign-in on https://platts-ac.github.io/sensor-analyzer/ (in Testing mode first).
+- Owner completes the **Branding** page in Google Cloud and clicks **Publish App** so other users added to the `Access` sheet can sign in without being added as Google Cloud test users.
+
+---
+
 ## v00.03.00 — 2026-12-06
 
 ### What Changed
