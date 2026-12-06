@@ -42,40 +42,43 @@
   }
 
   /* Header */
+  /* Header (slim 1-line bar) */
   .header {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 12px 14px;
+    padding: 7px 10px;
     box-shadow: var(--shadow);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 6px;
   }
 
   .brand {
     display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 8px;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
   }
 
   .brand h1 {
     margin: 0;
-    font-size: 18px;
+    font-size: 15px;
     font-weight: 700;
     letter-spacing: -0.02em;
+    white-space: nowrap;
   }
 
   .version-badge {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
     color: var(--accent);
     background: var(--accent-soft);
     border: 1px solid #bfdbfe;
-    padding: 2px 7px;
+    padding: 1px 6px;
     border-radius: 999px;
     font-variant-numeric: tabular-nums;
   }
@@ -92,7 +95,35 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+  }
+
+  .auth-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+    display: inline-block;
+  }
+
+  .account-drawer {
+    margin-top: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .drawer-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
   }
 
   button, .btn {
@@ -101,7 +132,7 @@
     background: var(--card);
     color: var(--text);
     border-radius: 8px;
-    padding: 8px 12px;
+    padding: 7px 11px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -109,7 +140,7 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    min-height: 36px;
+    min-height: 34px;
     transition: background 0.12s, border-color 0.12s, color 0.12s;
     font-family: inherit;
     white-space: nowrap;
@@ -137,9 +168,15 @@
   }
 
   .btn-sm {
-    padding: 5px 9px;
-    min-height: 30px;
+    padding: 4px 8px;
+    min-height: 28px;
     font-size: 12px;
+  }
+
+  .btn-toggle-active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: #93c5fd;
   }
 
   .btn-danger {
@@ -164,8 +201,9 @@
     border: none;
     border-radius: 0;
     background: transparent;
-    min-height: 34px;
-    padding: 6px 10px;
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: 12px;
     color: var(--muted);
   }
 
@@ -174,55 +212,63 @@
     color: #fff;
   }
 
-  /* Sensor strip */
+  /* Compact sensor strip */
   .sensor-strip {
-    margin-top: 10px;
+    margin-top: 6px;
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
     align-items: center;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  @media (min-width: 720px) {
+    .sensor-strip { flex-wrap: wrap; overflow-x: visible; }
   }
 
   .sensor-chip {
     background: var(--card);
     border: 1.5px solid var(--border);
-    border-radius: 10px;
-    padding: 6px 10px;
+    border-radius: 999px;
+    padding: 4px 9px;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     cursor: pointer;
     box-shadow: var(--shadow);
     user-select: none;
+    flex-shrink: 0;
     transition: opacity 0.15s, border-color 0.15s;
   }
 
   .sensor-chip.inactive {
-    opacity: 0.48;
+    opacity: 0.45;
     background: #f8fafc;
   }
 
   .sensor-dot {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     flex-shrink: 0;
   }
 
-  .sensor-chip-info {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.25;
-  }
-
   .sensor-chip-name {
     font-weight: 700;
-    font-size: 13px;
+    font-size: 12px;
+    white-space: nowrap;
   }
 
   .sensor-chip-meta {
     font-size: 11px;
     color: var(--muted);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 600px) {
+    .sensor-chip-meta { display: none; }
   }
 
   .gap-pill {
@@ -235,11 +281,11 @@
     border: 1px solid #fecaca;
   }
 
-  /* Tabs */
+  /* Compact mode tabs */
   .tabs-bar {
-    margin-top: 10px;
+    margin-top: 6px;
     display: flex;
-    gap: 6px;
+    gap: 5px;
     overflow-x: auto;
     padding-bottom: 2px;
     -webkit-overflow-scrolling: touch;
@@ -248,11 +294,12 @@
   .tab-btn {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 8px 14px;
+    border-radius: 8px;
+    padding: 5px 11px;
+    font-size: 12.5px;
     font-weight: 600;
     color: var(--muted);
-    min-height: 38px;
+    min-height: 32px;
   }
 
   .tab-btn.active {
@@ -261,37 +308,95 @@
     border-color: var(--text);
   }
 
-  /* Controls Panel */
+  /* Controls Panel & Frozen Sticky Range Bar */
   .controls-card {
-    margin-top: 10px;
+    margin-top: 6px;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 10px 12px;
+    padding: 8px 10px;
     box-shadow: var(--shadow);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
+  }
+
+  .sticky-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    margin-top: 6px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 10px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sticky-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+  }
+
+  @media (max-width: 760px) {
+    .sticky-top-row .preset-group {
+      order: 3;
+      flex-basis: 100%;
+      justify-content: space-between;
+    }
+    .sticky-top-row .preset-group .preset-btn {
+      flex: 1 1 0;
+    }
+  }
+
+  .active-range-badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    background: #f1f5f9;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 3px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .filters-panel {
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .controls-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
 
   .preset-group {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 3px;
   }
 
   .preset-btn {
-    padding: 5px 10px;
-    min-height: 32px;
-    font-size: 12px;
-    border-radius: 7px;
+    padding: 3px 8px;
+    min-height: 26px;
+    font-size: 11.5px;
+    border-radius: 6px;
   }
 
   .preset-btn.active {
@@ -304,7 +409,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
 
   input[type="datetime-local"],
@@ -312,38 +417,72 @@
   input[type="text"],
   select {
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 6px 9px;
-    font-size: 13px;
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 12.5px;
     font-family: inherit;
     color: var(--text);
     background: #fff;
-    min-height: 34px;
+    min-height: 30px;
+    max-width: 100%;
   }
 
   .toggle-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    font-size: 12px;
+    gap: 4px;
+    font-size: 11.5px;
     font-weight: 600;
     color: var(--text);
     background: #f8fafc;
     border: 1px solid var(--border);
     border-radius: 999px;
-    padding: 4px 10px;
+    padding: 3px 9px;
     cursor: pointer;
     user-select: none;
   }
 
   .toggle-pill input { margin: 0; accent-color: var(--accent); }
 
-  /* KPI Grid */
+  /* Compact Collapsible Summary Strip & KPI Grid */
+  .summary-section {
+    margin-top: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 10px;
+    box-shadow: var(--shadow);
+  }
+
+  .summary-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .summary-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   .kpi-grid {
-    margin-top: 10px;
+    margin-top: 8px;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
+  }
+
+  .summary-section .kpi-grid {
+    margin-top: 6px;
   }
 
   @media (max-width: 820px) {
@@ -351,15 +490,21 @@
   }
 
   .kpi-card {
-    background: var(--card);
+    background: #f8fafc;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 10px 12px;
+    border-radius: 9px;
+    padding: 7px 9px;
+  }
+
+  .section-card .kpi-card,
+  #gapsSummaryGrid .kpi-card {
+    background: var(--card);
     box-shadow: var(--shadow);
+    padding: 9px 11px;
   }
 
   .kpi-title {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -367,31 +512,32 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 4px;
   }
 
   .kpi-avg {
-    font-size: 22px;
+    font-size: 17px;
     font-weight: 700;
-    margin: 4px 0 2px;
+    margin: 2px 0 1px;
     letter-spacing: -0.02em;
     display: flex;
     align-items: baseline;
-    gap: 6px;
+    gap: 5px;
   }
 
   .kpi-avg-label {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--muted);
     letter-spacing: 0;
   }
 
   .kpi-minmax {
-    font-size: 12px;
+    font-size: 11px;
     color: var(--muted);
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
   }
 
   /* Chart cards */
@@ -816,38 +962,49 @@
 </head>
 <body>
 <div class="app" id="appRoot">
-  <!-- Header -->
+  <!-- Slim 1-Line Header -->
   <header class="header">
-    <div>
-      <div class="brand">
-        <h1 id="txtTitle">Sensor Analyzer</h1>
-        <span class="version-badge" id="versionBadge">v00.04.00</span>
-      </div>
-      <div class="privacy-pill" id="txtPrivacy">Readings stay in browser memory only — nothing is stored on your device.</div>
+    <div class="brand">
+      <h1 id="txtTitle">Sensor Analyzer</h1>
+      <span class="version-badge" id="versionBadge">v00.05.00</span>
     </div>
     <div class="header-actions">
-      <button type="button" class="btn-primary hidden" id="btnHeaderSignIn">Sign in with Google</button>
-      <button type="button" class="btn-primary" id="btnChooseFolder">Choose Folder</button>
-      <button type="button" id="btnAddFiles">Add Files</button>
       <div class="segmented" role="group" aria-label="Temperature Unit">
         <button type="button" id="btnUnitF" class="active">°F</button>
         <button type="button" id="btnUnitC">°C</button>
       </div>
-      <button type="button" id="btnSettings">Settings</button>
-      <button type="button" class="btn-danger hidden" id="btnClear">Clear</button>
+      <button type="button" class="btn-sm btn-primary hidden" id="btnQuickRefresh" title="Refresh from Drive">↻</button>
+      <button type="button" class="btn-sm" id="btnSettings">Settings</button>
+      <button type="button" class="btn-sm" id="btnAccountDrawer" aria-expanded="false">
+        <span class="auth-dot hidden" id="drawerAuthDot"></span>
+        <span id="txtBtnDrawer">Account / Files</span>
+        <span id="icoDrawerCaret">▾</span>
+      </button>
     </div>
     <input type="file" id="inputFolder" webkitdirectory directory multiple accept=".csv,text/csv" class="hidden">
     <input type="file" id="inputFiles" multiple accept=".csv,text/csv" class="hidden">
   </header>
 
-  <!-- Signed-in user bar -->
-  <div class="auth-bar hidden" id="authBar">
-    <div class="user-pill" id="authUserInfo"></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-      <button type="button" class="btn-sm btn-primary" id="btnDriveRefresh">Refresh from Drive</button>
-      <button type="button" class="btn-sm" id="btnSignOut">Sign Out</button>
+  <!-- Collapsible Account & Files Drawer (tucked away once loaded) -->
+  <section class="account-drawer hidden" id="accountDrawer">
+    <div class="drawer-row hidden" id="authBar">
+      <div class="user-pill" id="authUserInfo"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn-sm btn-primary" id="btnDriveRefresh">Refresh from Drive</button>
+        <button type="button" class="btn-sm" id="btnSignOut">Sign Out</button>
+      </div>
     </div>
-  </div>
+    <div class="drawer-row">
+      <div class="controls-row">
+        <button type="button" class="btn-sm btn-primary hidden" id="btnHeaderSignIn">Sign in with Google</button>
+        <button type="button" class="btn-sm" id="btnChooseFolder">Choose Folder</button>
+        <button type="button" class="btn-sm" id="btnAddFiles">Add Files</button>
+        <button type="button" class="btn-sm btn-danger hidden" id="btnClear">Clear</button>
+      </div>
+      <div class="privacy-pill" id="txtPrivacy">Readings stay in browser memory only — nothing is stored on your device.</div>
+    </div>
+    <div class="status-line hidden" id="loadStatus" style="margin-top:0;"></div>
+  </section>
 
   <!-- Error banner -->
   <div class="error-banner hidden" id="authErrorBanner" role="alert">
@@ -866,12 +1023,10 @@
     </div>
   </div>
 
-  <div class="status-line hidden" id="loadStatus"></div>
-
-  <!-- Sensor chips -->
+  <!-- Compact Sensor pills -->
   <div class="sensor-strip hidden" id="sensorStrip"></div>
 
-  <!-- Empty state -->
+  <!-- Empty state (visible before data loads so first load is 1 tap) -->
   <section class="empty-state" id="emptyState">
     <h2 id="txtEmptyHeading">Load Govee Sensor Readings</h2>
     <p id="txtEmptyBody">Sign in with Google to load the Readings folder automatically, or load local Govee CSV files as a fallback. Overlapping exports merge cleanly and gaps stay empty.</p>
@@ -901,9 +1056,10 @@
       <button type="button" class="tab-btn" data-tab="gaps" id="tabGaps">Gaps</button>
     </nav>
 
-    <!-- Shared Range Bar (Charts, Stats, Gaps) -->
-    <section class="controls-card" id="rangeControls">
-      <div class="controls-row" style="justify-content:space-between;">
+    <!-- Frozen Sticky Range Bar (Charts, Stats, Gaps) -->
+    <section class="sticky-bar" id="rangeControls">
+      <div class="sticky-top-row">
+        <span class="active-range-badge num" id="activeRangeLabel">—</span>
         <div class="preset-group" id="presetGroup">
           <button type="button" class="preset-btn" data-preset="1H">1H</button>
           <button type="button" class="preset-btn" data-preset="1D">1D</button>
@@ -914,19 +1070,28 @@
         </div>
         <div class="controls-row">
           <button type="button" class="btn-sm" id="btnPanLeft" title="Previous range">◀</button>
-          <button type="button" class="btn-sm" id="btnZoomIn" title="Zoom in">＋</button>
-          <button type="button" class="btn-sm" id="btnZoomOut" title="Zoom out">－</button>
           <button type="button" class="btn-sm" id="btnPanRight" title="Next range">▶</button>
+          <button type="button" class="btn-sm" id="btnToggleFilters" aria-expanded="false">
+            <span id="txtBtnFilters">Filters</span>
+            <span id="icoFiltersCaret">▾</span>
+          </button>
         </div>
       </div>
 
-      <div class="controls-row" style="justify-content:space-between;">
-        <div class="date-inputs">
-          <label style="font-size:12px;color:var(--muted);font-weight:600;" id="lblRangeFrom">From</label>
-          <input type="datetime-local" id="rangeStart">
-          <label style="font-size:12px;color:var(--muted);font-weight:600;" id="lblRangeTo">To</label>
-          <input type="datetime-local" id="rangeEnd">
-          <button type="button" class="btn-sm" id="btnApplyRange">Apply</button>
+      <!-- Collapsible Filters Panel -->
+      <div class="filters-panel hidden" id="filtersPanel">
+        <div class="controls-row" style="justify-content:space-between;">
+          <div class="date-inputs">
+            <label style="font-size:11.5px;color:var(--muted);font-weight:600;" id="lblRangeFrom">From</label>
+            <input type="datetime-local" id="rangeStart">
+            <label style="font-size:11.5px;color:var(--muted);font-weight:600;" id="lblRangeTo">To</label>
+            <input type="datetime-local" id="rangeEnd">
+            <button type="button" class="btn-sm btn-primary" id="btnApplyRange">Apply</button>
+          </div>
+          <div class="controls-row">
+            <button type="button" class="btn-sm" id="btnZoomIn" title="Zoom in">＋</button>
+            <button type="button" class="btn-sm" id="btnZoomOut" title="Zoom out">－</button>
+          </div>
         </div>
 
         <div class="controls-row" id="chartOptionsRow">
@@ -943,7 +1108,16 @@
 
     <!-- VIEW: CHARTS -->
     <section id="viewCharts">
-      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="summary-section" id="summarySection">
+        <div class="summary-header" id="btnToggleSummary" role="button" tabindex="0" aria-expanded="true">
+          <div class="summary-title">
+            <span id="txtSummaryTitle">Summary</span>
+            <span class="num" id="summaryMeta" style="font-weight:500;text-transform:none;"></span>
+          </div>
+          <span style="font-size:11.5px;font-weight:600;color:var(--accent);" id="txtSummaryToggle">Hide ▴</span>
+        </div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+      </div>
       <div class="charts-stack" id="chartsStack">
         <div class="chart-card" id="cardTemp">
           <div class="chart-header">
@@ -1167,7 +1341,7 @@
    Code defaults below act ONLY as fallbacks if a key is omitted.
    ============================================================================ */
 const SETTINGS = {
-  version: "v00.04.00",
+  version: "v00.05.00",
   googleBackend: {
     clientId: "518028041919-d6dir799lk0ml484ni3l6fuapj404dij.apps.googleusercontent.com",
     webAppUrl: "https://script.google.com/macros/s/AKfycbxBUOYLecKap83XcAKbXeqMWZQqurBCjRaD6AEVUOzmLBcSzzrgOXM02KMxYsgMX-ts/exec",
@@ -1191,6 +1365,11 @@ const SETTINGS = {
     lineWidth: 1.5,
     alpha: 0.85,
     showLineTag: true            // Small "Avg" tag near the left edge of each dashed line
+  },
+  layout: {
+    accountDrawerCollapsed: true,  // Tuck Account/Files drawer behind header button
+    filtersCollapsed: true,        // Tuck custom date pickers & chart checkboxes behind Filters
+    summaryCollapsed: false        // Compact KPI Summary strip starts expanded (1-tap collapse)
   },
   defaults: {
     rangePreset: "1W",           // "1H", "1D", "1W", "1M", "1Y", "ALL"
@@ -1229,6 +1408,11 @@ const SETTINGS = {
   text: {
     title: "Sensor Analyzer",
     privacy: "Readings stay in browser memory only — nothing is stored on your device.",
+    btnDrawer: "Account / Files",
+    btnFilters: "Filters",
+    lblSummary: "Summary",
+    btnHide: "Hide",
+    btnShow: "Show",
     btnSignIn: "Sign in with Google",
     btnRefreshDrive: "Refresh from Drive",
     btnSignOut: "Sign Out",
@@ -1286,11 +1470,12 @@ const SETTINGS = {
    FALLBACK SETTINGS (used only if a key is missing from SETTINGS / Sheet)
    ============================================================================ */
 const FALLBACK_SETTINGS = {
-  version: "v00.04.00",
+  version: "v00.05.00",
   googleBackend: { clientId: "", webAppUrl: "", batchMaxBytes: 4194304, batchMaxFiles: 10, maxConcurrentBatches: 2 },
   units: { temp: "F", vpd: "kPa" },
   gap: { expectedIntervalSec: 60, lineBreakMultiplier: 1.5, listMinMinutes: 5, showGapBandsOnChart: true },
   avgLine: { enabled: true, dash: [6, 4], lineWidth: 1.5, alpha: 0.85, showLineTag: true },
+  layout: { accountDrawerCollapsed: true, filtersCollapsed: true, summaryCollapsed: false },
   defaults: { rangePreset: "1W", activeTab: "charts", showTemp: true, showDewPoint: true, showRh: true, showVpd: true, showComfortBands: true, compareDurationHours: 24 },
   comfort: { tempF: [68, 76], rh: [40, 60], vpdKpa: [0.8, 1.2] },
   colors: {
@@ -1303,6 +1488,7 @@ const FALLBACK_SETTINGS = {
   sensorNames: {},
   text: {
     title: "Sensor Analyzer", privacy: "Readings stay in browser memory only.",
+    btnDrawer: "Account / Files", btnFilters: "Filters", lblSummary: "Summary", btnHide: "Hide", btnShow: "Show",
     btnSignIn: "Sign in with Google", btnRefreshDrive: "Refresh from Drive", btnSignOut: "Sign Out",
     drivePrompt: "Sign in with Google to load sensors from Drive",
     driveNote: "Identity-only sign-in (name & email). Never asks for access to your Google Drive.",
@@ -1424,6 +1610,9 @@ const FALLBACK_SETTINGS = {
     showGapBands: CFG.gap.showGapBandsOnChart,
     showComfort: CFG.defaults.showComfortBands,
     showAvgLine: CFG.avgLine.enabled,
+    accountDrawerCollapsed: CFG.layout.accountDrawerCollapsed,
+    filtersCollapsed: CFG.layout.filtersCollapsed,
+    summaryCollapsed: CFG.layout.summaryCollapsed,
     hoverTs: null,
     // Compare Dates state
     cmpSensorKey: null,
@@ -1892,6 +2081,9 @@ const FALLBACK_SETTINGS = {
     document.getElementById("driveSignInBox").classList.toggle("hidden", !configured || signedIn);
     document.getElementById("driveOrDivider").classList.toggle("hidden", !configured || signedIn);
     document.getElementById("btnHeaderSignIn").classList.toggle("hidden", !configured || signedIn || state.sensors.size === 0);
+    document.getElementById("btnQuickRefresh").classList.toggle("hidden", !signedIn);
+    document.getElementById("btnQuickRefresh").disabled = state.auth.loading;
+    document.getElementById("drawerAuthDot").classList.toggle("hidden", !signedIn);
 
     const authBar = document.getElementById("authBar");
     if (signedIn) {
@@ -1927,6 +2119,9 @@ const FALLBACK_SETTINGS = {
     state.showGapBands = CFG.gap.showGapBandsOnChart;
     state.showComfort = CFG.defaults.showComfortBands;
     state.showAvgLine = CFG.avgLine.enabled;
+    state.accountDrawerCollapsed = CFG.layout.accountDrawerCollapsed;
+    state.filtersCollapsed = CFG.layout.filtersCollapsed;
+    state.summaryCollapsed = CFG.layout.summaryCollapsed;
     state.activePreset = CFG.defaults.rangePreset;
     applyStaticText();
   }
@@ -2096,6 +2291,9 @@ const FALLBACK_SETTINGS = {
     CFG = deepMerge(FALLBACK_SETTINGS, typeof SETTINGS !== "undefined" ? SETTINGS : {});
     state.unitTemp = CFG.units.temp;
     state.showAvgLine = CFG.avgLine.enabled;
+    state.accountDrawerCollapsed = CFG.layout.accountDrawerCollapsed;
+    state.filtersCollapsed = CFG.layout.filtersCollapsed;
+    state.summaryCollapsed = CFG.layout.summaryCollapsed;
     renderAll();
     showToast("Signed out and cleared readings from browser memory.");
   }
@@ -3068,9 +3266,25 @@ const FALLBACK_SETTINGS = {
     syncRangeInputs();
   }
 
+  function formatActiveRangeLabel(startMs, endMs) {
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return "—";
+    const s = new Date(startMs);
+    const e = new Date(endMs);
+    const sameYear = s.getUTCFullYear() === e.getUTCFullYear();
+    const sameDay = sameYear && s.getUTCMonth() === e.getUTCMonth() && s.getUTCDate() === e.getUTCDate();
+    if (sameDay) {
+      return `${fmtShortDate(startMs)}, ${fmtTimeHm(startMs)} – ${fmtTimeHm(endMs)}`;
+    }
+    if (sameYear) {
+      return `${fmtShortDate(startMs)} ${fmtTimeHm(startMs)} – ${fmtShortDate(endMs)} ${fmtTimeHm(endMs)}`;
+    }
+    return `${fmtDateYmd(startMs)} – ${fmtDateYmd(endMs)}`;
+  }
+
   function syncRangeInputs() {
     document.getElementById("rangeStart").value = toDatetimeLocalValue(state.rangeStart);
     document.getElementById("rangeEnd").value = toDatetimeLocalValue(state.rangeEnd);
+    document.getElementById("activeRangeLabel").textContent = formatActiveRangeLabel(state.rangeStart, state.rangeEnd);
     document.querySelectorAll("#presetGroup .preset-btn").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.preset === state.activePreset);
     });
@@ -3136,15 +3350,43 @@ const FALLBACK_SETTINGS = {
   /* ==========================================================================
      RENDERING — UI CHROME, SENSORS, CHARTS, COMPARE, STATS, GAPS
      ========================================================================== */
+  function renderCollapsibleState() {
+    const T = CFG.text;
+
+    const drawerOpen = !state.accountDrawerCollapsed;
+    document.getElementById("accountDrawer").classList.toggle("hidden", !drawerOpen);
+    const btnDrawer = document.getElementById("btnAccountDrawer");
+    btnDrawer.setAttribute("aria-expanded", String(drawerOpen));
+    btnDrawer.classList.toggle("btn-toggle-active", drawerOpen);
+    document.getElementById("icoDrawerCaret").textContent = drawerOpen ? "▴" : "▾";
+
+    const filtersOpen = !state.filtersCollapsed;
+    document.getElementById("filtersPanel").classList.toggle("hidden", !filtersOpen);
+    const btnFilters = document.getElementById("btnToggleFilters");
+    btnFilters.setAttribute("aria-expanded", String(filtersOpen));
+    btnFilters.classList.toggle("btn-toggle-active", filtersOpen);
+    document.getElementById("icoFiltersCaret").textContent = filtersOpen ? "▴" : "▾";
+
+    const summaryOpen = !state.summaryCollapsed;
+    document.getElementById("kpiGrid").classList.toggle("hidden", !summaryOpen);
+    const btnSummary = document.getElementById("btnToggleSummary");
+    btnSummary.setAttribute("aria-expanded", String(summaryOpen));
+    document.getElementById("txtSummaryToggle").textContent = summaryOpen ? `${T.btnHide} ▴` : `${T.btnShow} ▾`;
+  }
+
   function applyStaticText() {
     const T = CFG.text;
     document.title = T.title;
     document.getElementById("txtTitle").textContent = T.title;
     document.getElementById("versionBadge").textContent = CFG.version;
     document.getElementById("txtPrivacy").textContent = T.privacy;
+    document.getElementById("txtBtnDrawer").textContent = T.btnDrawer;
+    document.getElementById("txtBtnFilters").textContent = T.btnFilters;
+    document.getElementById("txtSummaryTitle").textContent = T.lblSummary;
     document.getElementById("btnHeaderSignIn").textContent = T.btnSignIn;
     document.getElementById("btnFallbackSignIn").textContent = T.btnSignIn;
     document.getElementById("btnDriveRefresh").textContent = T.btnRefreshDrive;
+    document.getElementById("btnQuickRefresh").title = T.btnRefreshDrive;
     document.getElementById("btnSignOut").textContent = T.btnSignOut;
     document.getElementById("txtDrivePrompt").textContent = T.drivePrompt;
     document.getElementById("txtDriveNote").textContent = T.driveNote;
@@ -3200,6 +3442,7 @@ const FALLBACK_SETTINGS = {
     document.getElementById("chkComfort").checked = state.showComfort;
     document.getElementById("chkAvgLine").checked = state.showAvgLine;
     document.getElementById("chkCmpAvgLine").checked = state.showAvgLine;
+    renderCollapsibleState();
   }
 
   function renderSensorStrip() {
@@ -3217,13 +3460,11 @@ const FALLBACK_SETTINGS = {
       const chip = document.createElement("div");
       chip.className = "sensor-chip" + (sensor.active ? "" : " inactive");
       chip.style.borderColor = sensor.active ? sensor.color : "";
-      chip.title = "Tap to show/hide this sensor";
+      chip.title = `${getSensorDisplayName(sensor.key)} · ${fmtShortDate(sensor.minTs)} – ${fmtShortDate(sensor.maxTs)} · ${sensor.ts.length.toLocaleString()} pts (tap to show/hide)`;
       chip.innerHTML = `
         <span class="sensor-dot" style="background:${sensor.color}"></span>
-        <div class="sensor-chip-info">
-          <span class="sensor-chip-name">${escapeHtml(getSensorDisplayName(sensor.key))}</span>
-          <span class="sensor-chip-meta num">${fmtShortDate(sensor.minTs)} – ${fmtShortDate(sensor.maxTs)} · ${sensor.ts.length.toLocaleString()} pts</span>
-        </div>
+        <span class="sensor-chip-name">${escapeHtml(getSensorDisplayName(sensor.key))}</span>
+        <span class="sensor-chip-meta num">${fmtShortDate(sensor.minTs)}–${fmtShortDate(sensor.maxTs)} · ${sensor.ts.length.toLocaleString()} pts</span>
         ${listedGaps.length ? `<span class="gap-pill num">${listedGaps.length} gap${listedGaps.length > 1 ? "s" : ""}</span>` : ""}
       `;
       chip.addEventListener("click", () => {
@@ -3261,20 +3502,24 @@ const FALLBACK_SETTINGS = {
 
   function renderKpis() {
     const grid = document.getElementById("kpiGrid");
+    const metaEl = document.getElementById("summaryMeta");
     const active = getActiveSensors();
     if (!active.length) {
+      metaEl.textContent = "";
       grid.innerHTML = `<div class="banner-note" style="grid-column:1/-1;">Enable at least one sensor above to view charts and stats.</div>`;
       return;
     }
 
-    // Show KPI summary for primary active sensor (or note multi-sensor)
+    // Show compact KPI summary for primary active sensor
     const primary = active[0];
-    const labelSuffix = active.length > 1 ? ` · ${escapeHtml(getSensorDisplayName(primary.key))}` : "";
+    const primaryStats = computeStatsForSlice(primary.ts, getMetricArray(primary, "temp"), state.rangeStart, state.rangeEnd, primary.expectedIntervalSec);
+    metaEl.textContent = `· ${getSensorDisplayName(primary.key)} · ${primaryStats.count.toLocaleString()} pts`;
+
     const cards = [
-      { metric: "temp", title: `${CFG.text.chartTemp}${labelSuffix}` },
-      { metric: "rh", title: `${CFG.text.chartRh}${labelSuffix}` },
-      { metric: "vpd", title: `VPD${labelSuffix}` },
-      { metric: "dew", title: `${CFG.text.chartDew}${labelSuffix}` }
+      { metric: "temp", title: CFG.text.chartTemp },
+      { metric: "rh", title: CFG.text.chartRh },
+      { metric: "vpd", title: "VPD" },
+      { metric: "dew", title: CFG.text.chartDew }
     ];
 
     grid.innerHTML = cards.map(c => {
@@ -3282,7 +3527,7 @@ const FALLBACK_SETTINGS = {
       const st = computeStatsForSlice(primary.ts, arr, state.rangeStart, state.rangeEnd, primary.expectedIntervalSec);
       return `
         <div class="kpi-card">
-          <div class="kpi-title"><span>${c.title}</span><span class="num">${st.count.toLocaleString()} pts</span></div>
+          <div class="kpi-title"><span>${escapeHtml(c.title)}</span></div>
           <div class="kpi-avg num"><span class="kpi-avg-label">${escapeHtml(CFG.text.labelAvg)}</span><span>${formatVal(st.avg, c.metric)}</span></div>
           <div class="kpi-minmax num">
             <span>${escapeHtml(CFG.text.labelMin)}: <strong>${formatVal(st.min, c.metric)}</strong></span>
@@ -3956,17 +4201,41 @@ const FALLBACK_SETTINGS = {
     const inputFolder = document.getElementById("inputFolder");
     const inputFiles = document.getElementById("inputFiles");
 
-    document.getElementById("btnHeaderSignIn").addEventListener("click", promptGoogleSignIn);
-    document.getElementById("btnFallbackSignIn").addEventListener("click", promptGoogleSignIn);
-    document.getElementById("btnDriveRefresh").addEventListener("click", () => {
+    const doDriveRefresh = () => {
       if (state.auth.idToken) {
         loadFromGoogleBackend(state.auth.idToken);
       } else {
         promptGoogleSignIn();
       }
-    });
+    };
+    document.getElementById("btnHeaderSignIn").addEventListener("click", promptGoogleSignIn);
+    document.getElementById("btnFallbackSignIn").addEventListener("click", promptGoogleSignIn);
+    document.getElementById("btnDriveRefresh").addEventListener("click", doDriveRefresh);
+    document.getElementById("btnQuickRefresh").addEventListener("click", doDriveRefresh);
     document.getElementById("btnSignOut").addEventListener("click", signOutGoogle);
     document.getElementById("btnDismissError").addEventListener("click", () => showAuthError(null));
+
+    // Collapsible sections (Account/Files drawer, Filters panel, Summary strip)
+    document.getElementById("btnAccountDrawer").addEventListener("click", () => {
+      state.accountDrawerCollapsed = !state.accountDrawerCollapsed;
+      renderCollapsibleState();
+    });
+    document.getElementById("btnToggleFilters").addEventListener("click", () => {
+      state.filtersCollapsed = !state.filtersCollapsed;
+      renderCollapsibleState();
+    });
+    const toggleSummary = () => {
+      state.summaryCollapsed = !state.summaryCollapsed;
+      renderCollapsibleState();
+    };
+    const btnSummary = document.getElementById("btnToggleSummary");
+    btnSummary.addEventListener("click", toggleSummary);
+    btnSummary.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleSummary();
+      }
+    });
 
     document.getElementById("btnChooseFolder").addEventListener("click", () => inputFolder.click());
     document.getElementById("btnEmptyFolder").addEventListener("click", () => inputFolder.click());
@@ -4152,6 +4421,9 @@ const FALLBACK_SETTINGS = {
       CFG = applyFlatSheetSettings(base, lastSheetSettings);
       state.unitTemp = CFG.units.temp;
       state.showAvgLine = CFG.avgLine.enabled;
+      state.accountDrawerCollapsed = CFG.layout.accountDrawerCollapsed;
+      state.filtersCollapsed = CFG.layout.filtersCollapsed;
+      state.summaryCollapsed = CFG.layout.summaryCollapsed;
       closeSettingsModal();
       renderAll();
       showToast("Settings reset to defaults.");

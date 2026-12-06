@@ -95,12 +95,48 @@ def run_local_tests(browser, files, expected_alpha_11h):
 
     page.goto(INDEX_URL)
     version_text = page.locator("#versionBadge").text_content().strip()
-    assert version_text == "v00.04.00", f"Expected v00.04.00, got {version_text}"
+    assert version_text == "v00.05.00", f"Expected v00.05.00, got {version_text}"
     assert page.locator("#driveSignInBox").is_visible(), "Google Sign-In box should be visible when SETTINGS.googleBackend is wired"
 
     # 1. Load 3 made-up CSVs (2 overlapping for Test Alpha + 1 continuous for Test Beta)
     page.set_input_files("#inputFiles", files)
     page.wait_for_selector("#workspace:not(.hidden)")
+
+    # 1b. Verify compact defaults: Account/Files drawer & Filters collapsed, Summary expanded, sticky bar pinned on scroll
+    assert page.locator("#accountDrawer").is_hidden(), "Account/Files drawer should start collapsed"
+    assert page.locator("#filtersPanel").is_hidden(), "Filters panel should start collapsed"
+    assert page.locator("#kpiGrid").is_visible(), "Summary KPI strip should start expanded"
+
+    # Toggle Account/Files drawer open & closed
+    page.click("#btnAccountDrawer")
+    assert page.locator("#accountDrawer").is_visible()
+    assert page.locator("#btnChooseFolder").is_visible()
+    page.click("#btnAccountDrawer")
+    assert page.locator("#accountDrawer").is_hidden()
+
+    # Toggle Summary collapse & expand
+    page.click("#btnToggleSummary")
+    assert page.locator("#kpiGrid").is_hidden()
+    page.click("#btnToggleSummary")
+    assert page.locator("#kpiGrid").is_visible()
+
+    # Verify sticky bar stays pinned at top when scrolling down on desktop
+    page.evaluate("() => window.scrollTo(0, 500)")
+    page.wait_for_timeout(80)
+    sticky_top_desktop = page.evaluate("() => document.getElementById('rangeControls').getBoundingClientRect().top")
+    assert -1 <= sticky_top_desktop <= 2, f"Sticky bar did not stay pinned on desktop scroll: top={sticky_top_desktop}"
+    page.evaluate("() => window.scrollTo(0, 0)")
+
+    # Verify active date range badge updates live on preset click & pan
+    range_before = page.locator("#activeRangeLabel").text_content().strip()
+    page.click('#presetGroup [data-preset="1H"]')
+    page.wait_for_timeout(60)
+    range_1h = page.locator("#activeRangeLabel").text_content().strip()
+    assert range_1h != range_before and "–" in range_1h, f"Active range label did not update on 1H preset: {range_before} -> {range_1h}"
+    page.click("#btnPanLeft")
+    page.wait_for_timeout(60)
+    range_panned = page.locator("#activeRangeLabel").text_content().strip()
+    assert range_panned != range_1h, f"Active range label did not update on pan left: {range_1h} -> {range_panned}"
 
     # 2. Verify KPI cards clearly label Avg alongside Min and Max
     kpi_cards = page.locator("#kpiGrid .kpi-card")
@@ -145,10 +181,15 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert abs(info["dewSample"] - 9.26) < 0.15
     assert info["localStorageLen"] == 0 and info["sessionStorageLen"] == 0
 
+    # Expand Filters panel to use custom From/To pickers and chart checkboxes
+    page.click("#btnToggleFilters")
+    assert page.locator("#filtersPanel").is_visible()
+
     # 4. Pixel-level proof: GAPS STAY GAPS + two-sensor clock alignment (6-min gap 11:36..11:41)
     page.fill("#rangeStart", "2026-01-02T11:20")
     page.fill("#rangeEnd", "2026-01-02T11:55")
     page.click("#btnApplyRange")
+    assert "11:20" in page.locator("#activeRangeLabel").text_content() and "11:55" in page.locator("#activeRangeLabel").text_content()
     page.uncheck("#chkDew")
     page.uncheck("#chkGaps")
     page.uncheck("#chkComfort")
@@ -362,12 +403,31 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert "°C" in page.locator("#cmpSummaryTable").text_content()
     page.click("#btnUnitF")
 
-    # 11. Mobile layout (390x844): zero horizontal overflow + dark active tab contrast + Avg pills stay within plot bounds
+    # 11. Mobile layout (390x844): sticky bar stays pinned on scroll, 0px horizontal overflow (collapsed & expanded), dark active tab contrast
     page.set_viewport_size({"width": 390, "height": 844})
     page.click("#tabCharts")
+    page.click("#btnToggleFilters")  # collapse Filters back to compact state
     page.wait_for_timeout(150)
-    overflow = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
-    assert overflow <= 1, f"Mobile horizontal overflow: {overflow}px"
+    assert page.locator("#filtersPanel").is_hidden()
+    overflow_collapsed = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
+    assert overflow_collapsed <= 1, f"Mobile horizontal overflow (collapsed): {overflow_collapsed}px"
+
+    # Scroll down on mobile and assert sticky bar stays pinned at top
+    page.evaluate("() => window.scrollTo(0, 450)")
+    page.wait_for_timeout(80)
+    sticky_top_mobile = page.evaluate("() => document.getElementById('rangeControls').getBoundingClientRect().top")
+    assert -1 <= sticky_top_mobile <= 2, f"Sticky bar did not stay pinned on mobile scroll: top={sticky_top_mobile}"
+    page.evaluate("() => window.scrollTo(0, 0)")
+
+    # Expand Filters & Account drawer on mobile and verify still 0px horizontal overflow
+    page.click("#btnToggleFilters")
+    page.click("#btnAccountDrawer")
+    page.wait_for_timeout(100)
+    overflow_expanded = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
+    assert overflow_expanded <= 1, f"Mobile horizontal overflow (expanded): {overflow_expanded}px"
+    page.click("#btnToggleFilters")
+    page.click("#btnAccountDrawer")
+
     tab_bg = page.eval_on_selector("#tabCharts", "el => getComputedStyle(el).backgroundColor")
     assert tab_bg == "rgb(15, 23, 42)", f"Active tab background broken on hover: {tab_bg}"
     mob_avgs = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')
@@ -438,6 +498,7 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
                         "text.title": "Platts Sensor Dashboard",
                         "gap.listMinMinutes": 2,
                         "avgLine.enabled": "false",
+                        "layout.summaryCollapsed": "true",
                         "sensorNames.Test Alpha": "Hallway Alpha",
                     },
                     "files": [
@@ -503,12 +564,18 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert len(batch_calls) == 2, f"Expected 2 batched requests for 3 files (batchMaxFiles=2), got {batch_calls}"
     assert page.locator("#txtTitle").text_content() == "Platts Sensor Dashboard"
     assert "Hallway Alpha" in page.locator("#sensorStrip").text_content()
-    assert "Owner" in page.locator("#authUserInfo").text_content()
+    assert page.locator("#btnQuickRefresh").is_visible(), "Quick refresh icon should appear in slim header when signed in"
+    assert page.locator("#kpiGrid").is_hidden(), "Sheet override layout.summaryCollapsed=true should collapse Summary"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().gap.listMinMinutes") == 2
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().avgLine.enabled") is False
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")') == []
     assert not page.locator("#chkAvgLine").is_checked()
     assert page.evaluate("() => window.localStorage.length + window.sessionStorage.length") == 0
+
+    # Open Account/Files drawer to inspect user info and Sign Out
+    page.click("#btnAccountDrawer")
+    assert page.locator("#accountDrawer").is_visible()
+    assert "Owner" in page.locator("#authUserInfo").text_content()
 
     # Case C: Sign Out clears readings from RAM and resets Sheet overrides back to code defaults
     page.click("#btnSignOut")
@@ -516,6 +583,7 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getState().sensors.size") == 0
     assert page.locator("#txtTitle").text_content() == "Sensor Analyzer"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().avgLine.enabled") is True
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().layout.summaryCollapsed") is False
 
     # Case D: Sensor-restricted viewer -> sees ONLY Test Alpha (renamed Hallway Alpha), never Test Beta
     page.evaluate(
@@ -548,7 +616,7 @@ def run_tests():
             run_mocked_drive_backend_tests(browser, csv_contents)
             browser.close()
 
-    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.04.00)!")
+    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.05.00)!")
 
 
 if __name__ == "__main__":

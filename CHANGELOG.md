@@ -5,6 +5,30 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.05.00 (Prompt no. 4) — 2026-12-06
+
+### What Changed
+- **Slim 1-line header + collapsible `Account / Files` drawer:** Keeps title, `v00.05.00`, `°F`/`°C`, quick `↻` Drive Refresh (when signed in), `Settings`, and `Account / Files ▾` (with green signed-in indicator dot) on one compact bar. Once data is loaded, `Choose Folder`, `Add Files`, `Clear`, privacy note, user/role/sensor scope, `Sign Out`, and load status tuck inside `#accountDrawer` (collapsed by default). First-load Sign-In and local file buttons remain immediately visible before data loads.
+- **Frozen sticky top bar (`position: sticky; top: 0`):** Stays pinned while scrolling through Temp, RH, and VPD charts (1 slim row on desktop, 2 tight rows on mobile), showing the live active date/time span (`#activeRangeLabel`), quick presets (`1H/1D/1W/1M/1Y/All`), `◀`/`▶` pan buttons, and a **`Filters ▾`** toggle.
+- **Collapsible `Filters` panel:** Collapsed by default; 1 tap expands custom `From`/`To` datetime pickers + `Apply`, `＋`/`－` zoom buttons, and chart visibility checkboxes (`Temp`, `Dew Pt`, `RH`, `VPD`, `Gap markers`, `Comfort bands`, `Avg line`).
+- **Compact sensor pills & compact collapsible `Summary` strip:** Single-line scrollable sensor pills and tightened 4-tile KPI strip (keeping `Avg`, `Min:`, `Max:` clearly labeled) with 1-tap `Hide ▴` / `Show ▾` toggle so the full Temperature chart fits above the fold on a phone.
+- **Sheet-first settings:** Added `SETTINGS.layout` (`accountDrawerCollapsed`, `filtersCollapsed`, `summaryCollapsed`) and new `SETTINGS.text` labels (`btnDrawer`, `btnFilters`, `lblSummary`, `btnHide`, `btnShow`), with Control Sheet `Settings` override support.
+- Bumped displayed page version to `v00.05.00`. `apps-script/Code.gs` did **not** change (still `SENSOR SCRIPT 1`).
+
+### What Was Tested
+- `node tests/test_apps_script.js` — **PASSED** (`Code.gs` unchanged and verified).
+- `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 console/JS errors):
+  - Verified sticky bar stays pinned at `top <= 2px` on scroll at both desktop (`1280×900`) and mobile (`390×844`).
+  - Verified `#activeRangeLabel` updates live on presets (`1H`), pan (`◀`), and custom `Apply`.
+  - Verified `Account / Files` drawer, `Filters` panel, and `Summary` strip expand/collapse cleanly and respect Control Sheet `layout.summaryCollapsed = true` override (resetting cleanly on Sign Out).
+  - Verified `0px` horizontal overflow on `390×844` mobile both collapsed and expanded, plus visual screenshot inspection of desktop, mobile top, and mobile mid-scroll.
+  - All existing GAPS STAY GAPS, Avg line, Compare Dates, Stats, Gaps, and mocked Drive tests remain passing.
+
+### What Is Left
+- Ready for Prompt no. 5 on `Sensor Analyzer Brain > Prompts`.
+
+---
+
 ## v00.04.00 (Prompt no. 3) — 2026-12-06
 
 ### What Changed
