@@ -60,17 +60,20 @@ This file records binding user rules and architectural decisions so any future s
 ## 9. How this project is run
 - **Shared notebook:** Google Sheet **`Sensor Analyzer Brain`** (`Start here`, `Prompts`, `Ideas`, `Done`). Always read `Start here` first when picking up a prompt.
 - **Owner & communication:** Danny decides everything. Keep replies to Danny short — he reads on a phone.
+- **Times (US Eastern only):** Every time written in prompts, reports, and the Brain sheet MUST be **US Eastern (`America/New_York`)**, formatted like `13:37 ET`. The builder's environment clock is Pacific and must convert to ET.
 - **Roles:**
-  - **Brainstorm (Gemini):** talks with Danny, writes ideas on `Ideas` and numbered prompts on `Prompts`. Reads the repo and Brain sheet; never changes code and never edits the control sheet.
-  - **Builder (Antigravity, repo `Platts-AC/sensor-analyzer`):** the **ONLY** one that changes code. Works one builder at a time.
-  - **Reviewer (Claude):** checks prompts, plans, and reports when Danny asks; may write `Notes` cells.
+  - **OVERSEER & BRAINSTORM (Gemini):** talks with Danny, writes ideas on `Ideas` and numbered prompts on `Prompts`, checks the builder's plans and reports, and keeps the Brain sheet current. Reads the repository and Brain sheet; never changes code and never edits the control sheet.
+  - **BUILDER (Antigravity, repo `Platts-AC/sensor-analyzer`):** the **ONLY** one that changes code. Reads its prompt on `Prompts`, plans first, builds after Danny says `proceed`, and writes its report. Works one builder at a time.
+  - **REVIEWER (Claude):** reviewer only when Danny asks; may write a `Notes` cell.
 - **The build loop:**
-  1. Danny points the builder to a numbered row on `Sensor Analyzer Brain > Prompts` (each prompt starts with `PLANNING` or `EXECUTE`; always plan first and wait for `proceed`).
-  2. Builder writes its plan into the row's **`Report back`** cell and sets **`Status`** to **`Plan - waiting for proceed`**.
-  3. Wait for Danny's **`proceed`** before changing any code.
-  4. Builder implements, runs all tests in `tests/`, commits and pushes to `main`, appends the final report **below** the plan in `Report back` (**never delete the plan**), sets **`Status`** to **`Done`**, sets **`Version`**, and appends a summary row to the **`Done`** tab.
+  1. Danny talks to the overseer / brainstorm chat.
+  2. Overseer adds a numbered row on `Prompts` (`Status` = `Written`, not sent) and hands Danny the one-line prompt message to paste into Antigravity.
+  3. Danny pastes that line into the builder: `Check the Sensor Analyzer Brain sheet, Prompts tab, no. N` (each prompt starts with `PLANNING` or `EXECUTE`; always plan first and wait for `proceed`).
+  4. Builder writes its plan into the row's **`Report back`** cell (using ET times) and sets **`Status`** to **`Plan - waiting for proceed`**.
+  5. Wait for Danny's **`proceed`** before changing any code.
+  6. Builder implements, runs all tests in `tests/`, commits and pushes to `main`, appends the final report **below** the plan in `Report back` (**never delete the plan**), sets **`Status`** to **`Done`**, sets **`Version`**, and appends a summary row to the **`Done`** tab.
 - **What every report MUST say:**
-  - `START` and `DONE` time
+  - `START` and `DONE` time (in **ET**, e.g. `13:53 ET`)
   - Version (`vXX.YY.ZZ`, where first = big redesign, middle = feature/visible change, last = fix)
   - What changed
   - What was tested (naming the tests run from `tests/`)
