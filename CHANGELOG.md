@@ -5,6 +5,22 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.03.01 (docs — Prompt no. 1) — 2026-12-06
+
+### What Changed
+- Added Section 9 (`How this project is run`) to `NOTES.md` capturing the `Sensor Analyzer Brain` workflow, roles, loop, report checklist, live-config boundary, and core rules.
+- No changes to `index.html` (page stays `v00.03.01`) or `apps-script/Code.gs` (still `SENSOR SCRIPT 1`).
+- Added an `Open` row on the Brain sheet's `Ideas` tab for moving the remaining hardcoded UI strings and page CSS theme colors into `SETTINGS` / Control Sheet `Settings`.
+
+### What Was Tested
+- Ran `node tests/test_apps_script.js` — **PASSED**.
+- Ran `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 JS errors).
+
+### What Is Left
+- Ready for Prompt no. 2 on `Sensor Analyzer Brain > Prompts`.
+
+---
+
 ## v00.03.01 — 2026-12-06
 
 ### What Changed
