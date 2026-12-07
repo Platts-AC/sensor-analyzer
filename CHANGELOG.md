@@ -5,6 +5,36 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.10.00 (Prompt no. 10) — 2026-12-07
+
+### What Changed
+- **Frozen Cycle KPI strip inside sticky `#rangeControls` on the `Cycles` tab:**
+  - Moved `#cyclesKpiGrid` into `#cyclesSummarySection` directly inside the sticky `#rangeControls` bar (removing the scrolling duplicate in `#viewCycles`) using ultra-compact inline `.kpi-inline-top` chips (4-col desktop × 2 rows, 2-col mobile) so all 8 Cycle KPIs stay pinned at the top while scrolling down the Detected AC Cycles table.
+  - Enabled the existing **`Summary ▴/▾`** button (`#btnToggleSummary`) on both `Charts` and `Cycles` tabs, honoring Sheet-first `SETTINGS.layout.summaryCollapsed`.
+- **Unified sliding crosshair pill (Temp / Dew Pt / RH / VPD — selectable & orderable):**
+  - Added Sheet-first `SETTINGS.crosshairPill` (`mode: "all"`, `metrics: ["temp", "dew", "rh", "vpd"]`) to `SETTINGS` and `FALLBACK_SETTINGS` with Control Sheet `Settings` override support (`crosshairPill.mode`, `crosshairPill.metrics`).
+  - In default **`Unified ("all")`** mode, hovering any chart displays the timestamp + all selected metrics in your chosen order on the hovered chart's sliding pill (honoring real readings & red `"No reading (gap)"` per sensor), while non-hovered charts display a slim synced value-only pill without repeating the timestamp.
+  - In **`Per-chart`** mode, each chart shows timestamp + its own metric(s), always including **Dew Point** right alongside **Temp** on the Temperature chart whenever Dew Point is enabled.
+  - Progressive compact fallback on narrow `390×844` phones keeps the pill cleanly clamped inside plot bounds and strictly above the plot grid (`y + height <= 25`).
+  - Added **`Sliding Crosshair Pill Mode (Charts)`** dropdown (`#setPillMode`) and **`Unified Crosshair Pill Metrics & Order`** checklist with **`↑`/`↓`** reorder buttons (`#setPillMetricsList`) inside the **Settings** modal.
+- **Tightened vertical spacing between charts:**
+  - Reduced `.charts-stack` gap (`10px -> 6px`), `.chart-card` padding (`7px 10px 5px`), `.chart-header` margin (`3px`), `.readout-bar` padding/height (`min-height: 22px`), and `.canvas-wrap` height (`248px -> 228px` desktop, `218px -> 200px` mobile) so more charts fit on screen at once on both `Charts` and `Compare Dates`.
+- Bumped displayed page version to `v00.10.00`. `apps-script/Code.gs` did **not** change (still `SENSOR SCRIPT 1`).
+
+### What Was Tested
+- `node tests/test_apps_script.js` — **PASSED** (`Code.gs` unchanged and verified).
+- `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 console/JS errors):
+  - Verified unified sliding crosshair pill shows `Temp`, `Dew`, `RH`, and `VPD` in configured order + honest `"No reading (gap)"` on hovered chart while non-hovered charts render slim `"value-only"` synced pills without repeating timestamps.
+  - Verified Settings modal pill metric reordering (`↑`/`↓`), unchecking `VPD`, switching to `"per-chart"` mode (Temp chart still showing Dew Point alongside Temp, RH chart showing timestamp + RH), and restoring defaults.
+  - Verified mocked Control Sheet overrides `crosshairPill.mode = "per-chart"` and `crosshairPill.metrics = "dew,temp,rh"` apply on sign-in and reset cleanly to defaults on Sign Out.
+  - Verified frozen Cycles KPI strip lives inside sticky `#rangeControls`, toggles via **`Summary`**, stays strictly pinned on scroll on both desktop (`1280×900`) and mobile (`390×844`) with `0px` horizontal overflow, plus visual desktop & mobile screenshot inspection.
+  - All existing GAPS STAY GAPS, stay-signed-in `sessionStorage` auth, clamped zoom/pan + `↩ Back` + timeline slider, Compare Dates, Avg lines, Dew Point comfort band, Stats, Gaps, Vent Cycles v2, and mocked Drive tests remain passing.
+
+### What Is Left
+- Ready for the next prompt on `Sensor Analyzer Brain > Prompts`.
+
+---
+
 ## v00.09.00 (Prompt no. 9) — 2026-12-06
 
 ### What Changed

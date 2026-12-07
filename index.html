@@ -655,19 +655,19 @@
     }
   }
 
-  /* Chart cards */
+  /* Chart cards (tight vertical spacing so more charts fit on screen together) */
   .charts-stack {
-    margin-top: 10px;
+    margin-top: 6px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 6px;
   }
 
   .chart-card {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 10px 12px 8px;
+    padding: 7px 10px 5px;
     box-shadow: var(--shadow);
   }
 
@@ -676,12 +676,12 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    margin-bottom: 6px;
+    gap: 4px 6px;
+    margin-bottom: 3px;
   }
 
   .chart-title {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
     display: flex;
     align-items: center;
@@ -697,15 +697,16 @@
   .readout-bar {
     background: #f8fafc;
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 6px 10px;
-    margin-bottom: 6px;
-    font-size: 12px;
+    border-radius: 6px;
+    padding: 2px 8px;
+    margin-bottom: 3px;
+    font-size: 11px;
+    line-height: 1.3;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    min-height: 30px;
+    gap: 6px 8px;
+    min-height: 22px;
   }
 
   .readout-time {
@@ -716,28 +717,28 @@
   .readout-item {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
   }
 
   .readout-gap {
     color: #b91c1c;
     font-weight: 700;
     background: #fef2f2;
-    padding: 1px 6px;
-    border-radius: 5px;
+    padding: 0 5px;
+    border-radius: 4px;
     border: 1px solid #fecaca;
   }
 
   .canvas-wrap {
     position: relative;
     width: 100%;
-    height: 248px;
+    height: 228px;
     touch-action: pan-y;
     user-select: none;
   }
 
   @media (max-width: 640px) {
-    .canvas-wrap { height: 218px; }
+    .canvas-wrap { height: 200px; }
   }
 
   .canvas-wrap canvas {
@@ -891,28 +892,94 @@
   }
 
   .cycles-kpi-grid {
-    margin-top: 8px;
+    margin-top: 0;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    gap: 4px;
   }
 
   .cycles-kpi-grid .kpi-card {
-    background: var(--card);
-    box-shadow: var(--shadow);
-    padding: 8px 10px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    box-shadow: none;
+    padding: 4px 7px;
     min-width: 0;
   }
 
-  .cycles-kpi-grid .kpi-title,
+  .cycles-kpi-grid .kpi-inline-top {
+    gap: 5px;
+  }
+
+  .cycles-kpi-grid .kpi-title {
+    font-size: 9.5px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .cycles-kpi-grid .kpi-avg {
+    font-size: 13px;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
   .cycles-kpi-grid .kpi-minmax {
+    font-size: 10px;
+    line-height: 1.2;
+    margin-top: 1px;
     white-space: normal;
     flex-wrap: wrap;
-    row-gap: 2px;
+    row-gap: 1px;
   }
 
   @media (max-width: 900px) {
-    .cycles-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cycles-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3px;
+    }
+    .cycles-kpi-grid .kpi-card { padding: 3px 6px; }
+    .cycles-kpi-grid .kpi-title { font-size: 9px; }
+    .cycles-kpi-grid .kpi-avg { font-size: 11.5px; }
+    .cycles-kpi-grid .kpi-minmax { font-size: 9.5px; }
+  }
+
+  .pill-metrics-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 4px;
+  }
+
+  .pill-metric-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 12px;
+  }
+
+  .pill-metric-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .pill-metric-order-btns {
+    display: inline-flex;
+    gap: 3px;
+  }
+
+  .pill-metric-order-btns button {
+    min-height: 22px;
+    padding: 1px 6px;
+    font-size: 11px;
   }
 
   .off-gap-note {
@@ -1331,7 +1398,7 @@
   <header class="header">
     <div class="brand">
       <h1 id="txtTitle">Sensor Analyzer</h1>
-      <span class="version-badge" id="versionBadge">v00.09.00</span>
+      <span class="version-badge" id="versionBadge">v00.10.00</span>
     </div>
     <div class="header-actions">
       <div class="segmented" role="group" aria-label="Temperature Unit">
@@ -1422,7 +1489,7 @@
       <button type="button" class="tab-btn" data-tab="cycles" id="tabCycles">Cycles</button>
     </nav>
 
-    <!-- Frozen Sticky Range Bar (Charts, Stats, Gaps) -->
+    <!-- Frozen Sticky Range Bar (Charts, Stats, Gaps, Cycles) -->
     <section class="sticky-bar" id="rangeControls">
       <div class="sticky-top-row">
         <span class="active-range-badge num" id="activeRangeLabel">—</span>
@@ -1449,7 +1516,7 @@
         </div>
       </div>
 
-      <!-- Horizontal Timeline Pan Slider (shown in Charts when zoomed narrower than full data span) -->
+      <!-- Horizontal Timeline Pan Slider (shown in Charts & Cycles when zoomed narrower than full data span) -->
       <div class="timeline-scrubber-row hidden" id="timelineScrubberRow">
         <span class="scrubber-bound num" id="scrubberMinLabel"></span>
         <input type="range" id="timelineSlider" class="timeline-slider" min="0" max="1000" step="1" value="1000" aria-label="Slide zoomed time window">
@@ -1459,6 +1526,11 @@
       <!-- Ultra-Compact Frozen Inline Summary Strip (Charts tab) -->
       <div class="frozen-summary-bar" id="summarySection">
         <div class="kpi-grid" id="kpiGrid"></div>
+      </div>
+
+      <!-- Ultra-Compact Frozen Inline Cycle KPI Strip (Cycles tab) -->
+      <div class="frozen-summary-bar hidden" id="cyclesSummarySection">
+        <div class="cycles-kpi-grid" id="cyclesKpiGrid"></div>
       </div>
 
       <!-- Collapsible Filters Panel -->
@@ -1675,9 +1747,7 @@
         <div class="banner-note" id="txtCyclesExplain">Sharp temperature drops mark AC Start; rebound above trough pins exact Stop right before warming. Missing minutes flag cycles as Gap-interrupted.</div>
       </div>
 
-      <div class="cycles-kpi-grid" id="cyclesKpiGrid"></div>
-
-      <div class="chart-card" style="margin-top:8px;">
+      <div class="chart-card" style="margin-top:6px;">
         <div class="chart-header">
           <div class="chart-title"><span id="txtCyclesChartTitle">Vent Temperature &amp; Detected AC Cycles</span> <span class="chart-subtitle" id="subChartCycles"></span></div>
           <div class="chart-subtitle">Shaded = AC ON · Green = Start · Red = Stop · Amber = Gap-interrupted</div>
@@ -1767,6 +1837,17 @@
         </label>
       </div>
       <div class="field" style="grid-column:1/-1;border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
+        <label>Sliding Crosshair Pill Mode (Charts)</label>
+        <select id="setPillMode">
+          <option value="all">Unified (show all selected metrics on hovered chart)</option>
+          <option value="per-chart">Per-chart (Temp + Dew Pt on Temp chart, metric per chart)</option>
+        </select>
+      </div>
+      <div class="field" style="grid-column:1/-1;">
+        <label>Unified Crosshair Pill Metrics &amp; Order</label>
+        <div class="pill-metrics-list" id="setPillMetricsList"></div>
+      </div>
+      <div class="field" style="grid-column:1/-1;border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
         <label>Vent / Runtime Sensors (excluded from room Summary averages)</label>
         <div class="vent-sensors-checklist" id="setVentSensorsList"></div>
       </div>
@@ -1843,7 +1924,7 @@
    Code defaults below act ONLY as fallbacks if a key is omitted.
    ============================================================================ */
 const SETTINGS = {
-  version: "v00.09.00",
+  version: "v00.10.00",
   googleBackend: {
     clientId: "518028041919-d6dir799lk0ml484ni3l6fuapj404dij.apps.googleusercontent.com",
     webAppUrl: "https://script.google.com/macros/s/AKfycbxBUOYLecKap83XcAKbXeqMWZQqurBCjRaD6AEVUOzmLBcSzzrgOXM02KMxYsgMX-ts/exec",
@@ -1867,6 +1948,10 @@ const SETTINGS = {
     lineWidth: 1.5,
     alpha: 0.85,
     showLineTag: true            // Small "Avg" tag near the left edge of each dashed line
+  },
+  crosshairPill: {
+    mode: "all",                 // "all" (unified pill on hovered chart) or "per-chart"
+    metrics: ["temp", "dew", "rh", "vpd"] // selectable & orderable metrics shown in unified pill
   },
   layout: {
     accountDrawerCollapsed: true,  // Tuck Account/Files drawer behind header button
@@ -2005,11 +2090,12 @@ const SETTINGS = {
    FALLBACK SETTINGS (used only if a key is missing from SETTINGS / Sheet)
    ============================================================================ */
 const FALLBACK_SETTINGS = {
-  version: "v00.09.00",
+  version: "v00.10.00",
   googleBackend: { clientId: "", webAppUrl: "", batchMaxBytes: 4194304, batchMaxFiles: 10, maxConcurrentBatches: 2 },
   units: { temp: "F", vpd: "kPa" },
   gap: { expectedIntervalSec: 60, lineBreakMultiplier: 1.5, listMinMinutes: 5, showGapBandsOnChart: true },
   avgLine: { enabled: true, dash: [6, 4], lineWidth: 1.5, alpha: 0.85, showLineTag: true },
+  crosshairPill: { mode: "all", metrics: ["temp", "dew", "rh", "vpd"] },
   layout: { accountDrawerCollapsed: true, filtersCollapsed: true, compareFiltersCollapsed: true, summaryCollapsed: false },
   chartOrder: { charts: ["temp", "rh", "vpd"], compare: ["temp", "rh", "dew", "vpd"] },
   defaults: { rangePreset: "1W", activeTab: "charts", showTemp: true, showDewPoint: true, showRh: true, showVpd: true, showComfortBands: true, compareDurationHours: 24 },
@@ -2163,6 +2249,7 @@ const FALLBACK_SETTINGS = {
     compareFiltersCollapsed: CFG.layout.compareFiltersCollapsed,
     summaryCollapsed: CFG.layout.summaryCollapsed,
     hoverTs: null,
+    hoverCanvasId: null,
     // Compare Dates state
     cmpSensorKey: null,
     cmpMetric: "all",
@@ -2485,6 +2572,7 @@ const FALLBACK_SETTINGS = {
     state.cmpL2Start = null;
     state.cmpL2End = null;
     state.hoverTs = null;
+    state.hoverCanvasId = null;
     state.cmpHoverElapsed = null;
     state.cyclesHoverTs = null;
     state.cyclesSensorKey = null;
@@ -4180,24 +4268,30 @@ const FALLBACK_SETTINGS = {
       const hx = toX(hoverX);
       const displayX = Math.round(hoverX / 60000) * 60000;
       const fullTimeStr = isElapsed ? fmtElapsed(displayX) : fmtDateTime(displayX, false);
-      const timeStr = (!isElapsed && plotW < 420 && fullTimeStr.length >= 16)
-        ? fullTimeStr.slice(5) // Compact "MM-DD HH:MM" on narrow screens so value fits cleanly
-        : fullTimeStr;
+      const compactTimeStr = (!isElapsed && fullTimeStr.length >= 16) ? fullTimeStr.slice(5) : fullTimeStr;
+      const hideTime = Boolean(spec.pillHideTime);
 
-      const nonDashed = seriesList.filter(s => !s.dashed);
-      const primarySeries = nonDashed.length ? nonDashed : seriesList;
-      const segments = [];
-      if (primarySeries.length >= 1 && primarySeries.length <= 2) {
-        for (const ser of primarySeries) {
-          const hit = lookupReadingAtX(ser.x, ser.y, hoverX, ser.breakMs, ser.stepMs, ser.origTs);
-          if (hit.status === "gap") {
-            segments.push({ color: ser.color, text: CFG.text.noReadingGap, isGap: true, isMuted: false });
-          } else if (hit.status === "none") {
-            segments.push({ color: ser.color, text: CFG.text.noReadingRange, isGap: false, isMuted: true });
-          } else {
-            segments.push({ color: ser.color, text: formatVal(hit.val, ser.metric || metric), isGap: false, isMuted: false });
+      // Build candidate segment lists (richest -> compact -> fallback)
+      let candidates;
+      if (Array.isArray(spec.pillCandidates)) {
+        candidates = spec.pillCandidates;
+      } else {
+        const nonDashed = seriesList.filter(s => !s.dashed);
+        const primarySeries = nonDashed.length ? nonDashed : seriesList;
+        const defaultSegs = [];
+        if (primarySeries.length >= 1 && primarySeries.length <= 2) {
+          for (const ser of primarySeries) {
+            const hit = lookupReadingAtX(ser.x, ser.y, hoverX, ser.breakMs, ser.stepMs, ser.origTs);
+            if (hit.status === "gap") {
+              defaultSegs.push({ color: ser.color, text: CFG.text.noReadingGap, isGap: true, isMuted: false });
+            } else if (hit.status === "none") {
+              defaultSegs.push({ color: ser.color, text: CFG.text.noReadingRange, isGap: false, isMuted: true });
+            } else {
+              defaultSegs.push({ color: ser.color, text: formatVal(hit.val, ser.metric || metric), isGap: false, isMuted: false });
+            }
           }
         }
+        candidates = defaultSegs.length ? [defaultSegs] : [];
       }
 
       ctx.save();
@@ -4206,100 +4300,143 @@ const FALLBACK_SETTINGS = {
       const padX = 8;
       const dotR = 3;
       const dotGap = 4;
-      const itemGap = 8;
+      const itemGap = 7;
       const fontBold = "700 10.5px system-ui, sans-serif";
       const fontSemi = "600 10.5px system-ui, sans-serif";
 
-      ctx.font = fontBold;
-      const timeW = ctx.measureText(timeStr).width;
-      let fullW = padX * 2 + timeW;
-      const segWidths = [];
-      for (const seg of segments) {
-        ctx.font = seg.isMuted ? fontSemi : fontBold;
-        const sw = ctx.measureText(seg.text).width;
-        segWidths.push(sw);
-        fullW += itemGap + dotR * 2 + dotGap + sw;
-      }
-
-      const useFull = segments.length > 0 && fullW <= plotW - 4;
-      const pillW = Math.min(plotW, Math.ceil(useFull ? fullW : (padX * 2 + timeW)));
-      const leftBound = pad.left;
-      const rightBound = pad.left + plotW;
-      const pillX = Math.max(leftBound, Math.min(rightBound - pillW, Math.round(hx - pillW / 2)));
-
-      // Vertical connector stem from pill bottom to top plot gridline
-      const stemX = Math.round(Math.max(leftBound, Math.min(rightBound, hx))) + 0.5;
-      ctx.strokeStyle = CFG.colors.crosshair;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(stemX, pillY + pillH);
-      ctx.lineTo(stemX, pad.top);
-      ctx.stroke();
-
-      // Rounded pill background & crisp border
-      const r = 6;
-      ctx.fillStyle = "#f8fafc";
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(pillX + r, pillY);
-      ctx.lineTo(pillX + pillW - r, pillY);
-      ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + r);
-      ctx.lineTo(pillX + pillW, pillY + pillH - r);
-      ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - r, pillY + pillH);
-      ctx.lineTo(pillX + r, pillY + pillH);
-      ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - r);
-      ctx.lineTo(pillX, pillY + r);
-      ctx.quadraticCurveTo(pillX, pillY, pillX + r, pillY);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.save();
-      ctx.clip();
-      const midY = pillY + pillH / 2 + 0.5;
-      let cx = pillX + padX;
-
-      ctx.font = fontBold;
-      ctx.fillStyle = "#0f172a";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(timeStr, cx, midY);
-      cx += timeW;
-
-      const textParts = [timeStr];
-      if (useFull) {
-        for (let i = 0; i < segments.length; i++) {
-          const seg = segments[i];
-          cx += itemGap;
-          ctx.beginPath();
-          ctx.arc(cx + dotR, pillY + pillH / 2, dotR, 0, Math.PI * 2);
-          ctx.fillStyle = seg.color;
-          ctx.fill();
-          cx += dotR * 2 + dotGap;
-
+      const measureCandidate = (tStr, segs) => {
+        ctx.font = fontBold;
+        const tW = tStr ? ctx.measureText(tStr).width : 0;
+        let w = padX * 2 + tW;
+        const widths = [];
+        for (let i = 0; i < segs.length; i++) {
+          const seg = segs[i];
           ctx.font = seg.isMuted ? fontSemi : fontBold;
-          ctx.fillStyle = seg.isGap ? "#b91c1c" : (seg.isMuted ? "#64748b" : "#0f172a");
-          ctx.fillText(seg.text, cx, midY);
-          cx += segWidths[i];
-          textParts.push(seg.text);
+          const sw = ctx.measureText(seg.text).width;
+          widths.push(sw);
+          const needGap = (tStr || i > 0) ? itemGap : 0;
+          const dotW = seg.noDot ? 0 : (dotR * 2 + dotGap);
+          w += needGap + dotW + sw;
+        }
+        return { w, tW, widths };
+      };
+
+      const maxPillW = plotW - 4;
+      const preferredTime = hideTime ? "" : ((plotW < 420 && !isElapsed) ? compactTimeStr : fullTimeStr);
+      const timeVariants = hideTime
+        ? [""]
+        : (preferredTime === compactTimeStr ? [compactTimeStr] : [fullTimeStr, compactTimeStr]);
+
+      let chosenTime = preferredTime;
+      let chosenSegs = [];
+      let chosenMeasure = measureCandidate(chosenTime, []);
+      let pillModeOut = hideTime ? "value-only" : "time-only";
+
+      // Try richest candidate with full time, then compact time, then narrower candidates
+      outerPick:
+      for (let cIdx = 0; cIdx < candidates.length; cIdx++) {
+        const cand = candidates[cIdx];
+        if (!cand || !cand.length) continue;
+        for (const tv of timeVariants) {
+          const m = measureCandidate(tv, cand);
+          if (m.w <= maxPillW) {
+            chosenTime = tv;
+            chosenSegs = cand;
+            chosenMeasure = m;
+            pillModeOut = hideTime ? "value-only" : (cIdx === 0 ? "full" : "compact");
+            break outerPick;
+          }
         }
       }
-      ctx.restore();
-      ctx.restore();
 
-      instanceMeta.slidingPill = {
-        visible: true,
-        x: pillX,
-        y: pillY,
-        width: pillW,
-        height: pillH,
-        leftBound,
-        rightBound,
-        crosshairX: hx,
-        text: textParts.join(" · "),
-        mode: useFull ? "full" : "time-only"
-      };
+      if (hideTime && !chosenSegs.length) {
+        // Non-hovered slim pill had nothing that fit -> stay clean with no pill
+        ctx.restore();
+        instanceMeta.slidingPill = { visible: false };
+      } else {
+        const pillW = Math.min(plotW, Math.ceil(chosenMeasure.w));
+        const leftBound = pad.left;
+        const rightBound = pad.left + plotW;
+        const pillX = Math.max(leftBound, Math.min(rightBound - pillW, Math.round(hx - pillW / 2)));
+
+        // Vertical connector stem from pill bottom to top plot gridline
+        const stemX = Math.round(Math.max(leftBound, Math.min(rightBound, hx))) + 0.5;
+        ctx.strokeStyle = CFG.colors.crosshair;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(stemX, pillY + pillH);
+        ctx.lineTo(stemX, pad.top);
+        ctx.stroke();
+
+        // Rounded pill background & crisp border
+        const r = 6;
+        ctx.fillStyle = "#f8fafc";
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pillX + r, pillY);
+        ctx.lineTo(pillX + pillW - r, pillY);
+        ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + r);
+        ctx.lineTo(pillX + pillW, pillY + pillH - r);
+        ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - r, pillY + pillH);
+        ctx.lineTo(pillX + r, pillY + pillH);
+        ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - r);
+        ctx.lineTo(pillX, pillY + r);
+        ctx.quadraticCurveTo(pillX, pillY, pillX + r, pillY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.save();
+        ctx.clip();
+        const midY = pillY + pillH / 2 + 0.5;
+        let cx = pillX + padX;
+        const textParts = [];
+
+        if (chosenTime) {
+          ctx.font = fontBold;
+          ctx.fillStyle = "#0f172a";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(chosenTime, cx, midY);
+          cx += chosenMeasure.tW;
+          textParts.push(chosenTime);
+        }
+
+        for (let i = 0; i < chosenSegs.length; i++) {
+          const seg = chosenSegs[i];
+          if (chosenTime || i > 0) cx += itemGap;
+          if (!seg.noDot) {
+            ctx.beginPath();
+            ctx.arc(cx + dotR, pillY + pillH / 2, dotR, 0, Math.PI * 2);
+            ctx.fillStyle = seg.color;
+            ctx.fill();
+            cx += dotR * 2 + dotGap;
+          }
+          ctx.font = seg.isMuted ? fontSemi : fontBold;
+          ctx.fillStyle = seg.isGap ? "#b91c1c" : (seg.isMuted ? "#64748b" : "#0f172a");
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(seg.text, cx, midY);
+          cx += chosenMeasure.widths[i];
+          textParts.push(seg.text);
+        }
+        ctx.restore();
+        ctx.restore();
+
+        instanceMeta.slidingPill = {
+          visible: true,
+          x: pillX,
+          y: pillY,
+          width: pillW,
+          height: pillH,
+          leftBound,
+          rightBound,
+          crosshairX: hx,
+          text: textParts.join(" · "),
+          mode: pillModeOut
+        };
+      }
     }
   }
 
@@ -4439,6 +4576,7 @@ const FALLBACK_SETTINGS = {
       if (dx === null) return;
       if (mode === "charts") {
         state.hoverTs = dx;
+        state.hoverCanvasId = canvas.id;
         renderMainCharts(null);
       } else if (mode === "cycles") {
         state.cyclesHoverTs = dx;
@@ -4456,6 +4594,7 @@ const FALLBACK_SETTINGS = {
       if (dragging) return;
       if (mode === "charts") {
         state.hoverTs = null;
+        state.hoverCanvasId = null;
         renderMainCharts(null);
       } else if (mode === "cycles") {
         state.cyclesHoverTs = null;
@@ -4486,6 +4625,7 @@ const FALLBACK_SETTINGS = {
       if (dx !== null) {
         if (mode === "charts") {
           state.hoverTs = dx;
+          state.hoverCanvasId = canvas.id;
           renderMainCharts(null);
         } else if (mode === "cycles") {
           state.cyclesHoverTs = dx;
@@ -4514,6 +4654,7 @@ const FALLBACK_SETTINGS = {
         if (dx !== null) {
           if (mode === "charts") {
             state.hoverTs = dx;
+            state.hoverCanvasId = canvas.id;
             renderMainCharts(null);
           } else if (mode === "cycles") {
             state.cyclesHoverTs = dx;
@@ -4834,10 +4975,15 @@ const FALLBACK_SETTINGS = {
     btnCmpFilters.classList.toggle("btn-toggle-active", cmpFiltersOpen);
     document.getElementById("icoCmpFiltersCaret").textContent = cmpFiltersOpen ? "▴" : "▾";
 
-    const summaryOpen = !state.summaryCollapsed && state.activeTab === "charts";
+    const chartsSummaryOpen = !state.summaryCollapsed && state.activeTab === "charts";
+    const cyclesSummaryOpen = !state.summaryCollapsed && state.activeTab === "cycles";
     const summaryEl = document.getElementById("summarySection");
-    if (summaryEl) summaryEl.classList.toggle("hidden", !summaryOpen);
+    if (summaryEl) summaryEl.classList.toggle("hidden", !chartsSummaryOpen);
+    const cyclesSummaryEl = document.getElementById("cyclesSummarySection");
+    if (cyclesSummaryEl) cyclesSummaryEl.classList.toggle("hidden", !cyclesSummaryOpen);
     document.getElementById("kpiGrid").classList.toggle("hidden", state.summaryCollapsed);
+    const cyclesGridEl = document.getElementById("cyclesKpiGrid");
+    if (cyclesGridEl) cyclesGridEl.classList.toggle("hidden", state.summaryCollapsed);
     const btnSummary = document.getElementById("btnToggleSummary");
     btnSummary.setAttribute("aria-expanded", String(!state.summaryCollapsed));
     btnSummary.classList.toggle("btn-toggle-active", !state.summaryCollapsed);
@@ -5084,6 +5230,202 @@ const FALLBACK_SETTINGS = {
     return out;
   }
 
+  const PILL_METRIC_DEFS = [
+    { key: "temp", label: "Temperature" },
+    { key: "dew", label: "Dew Point" },
+    { key: "rh", label: "Relative Humidity" },
+    { key: "vpd", label: "VPD" }
+  ];
+
+  function getCrosshairPillConfig() {
+    const raw = (CFG.crosshairPill && typeof CFG.crosshairPill === "object")
+      ? CFG.crosshairPill
+      : FALLBACK_SETTINGS.crosshairPill;
+    const mode = String(raw.mode || "all").trim().toLowerCase() === "per-chart" ? "per-chart" : "all";
+    const allowed = ["temp", "dew", "rh", "vpd"];
+    const srcList = Array.isArray(raw.metrics)
+      ? raw.metrics
+      : (typeof raw.metrics === "string" ? raw.metrics.split(",") : FALLBACK_SETTINGS.crosshairPill.metrics);
+    const metrics = [];
+    const seen = new Set();
+    for (const item of srcList) {
+      const k = String(item || "").trim().toLowerCase();
+      if (allowed.includes(k) && !seen.has(k)) {
+        seen.add(k);
+        metrics.push(k);
+      }
+    }
+    if (!metrics.length) {
+      metrics.push(...FALLBACK_SETTINGS.crosshairPill.metrics);
+    }
+    return { mode, metrics };
+  }
+
+  function formatPillMetricValue(val, metric, compact) {
+    if (compact) {
+      if (metric === "temp") return `${val.toFixed(1)}°`;
+      if (metric === "dew") return `D ${val.toFixed(1)}°`;
+      if (metric === "rh") return `${val.toFixed(0)}%`;
+      if (metric === "vpd") return `${val.toFixed(2)}`;
+      return formatVal(val, metric);
+    }
+    if (metric === "temp") return `Temp ${formatVal(val, "temp")}`;
+    if (metric === "dew") return `Dew ${formatVal(val, "dew")}`;
+    if (metric === "rh") return `RH ${formatVal(val, "rh")}`;
+    if (metric === "vpd") return `VPD ${formatVal(val, "vpd")}`;
+    return formatVal(val, metric);
+  }
+
+  function buildOwnChartPillCandidates(chartKey, active, hoverTs) {
+    if (!active.length || active.length > 2) return [];
+    const full = [];
+    const compact = [];
+    const minimal = [];
+    const includeTemp = chartKey === "temp" && state.showTemp;
+    const includeDew = chartKey === "temp" && state.showDew;
+
+    for (const s of active) {
+      const stepMs = (s.expectedIntervalSec || 60) * 1000;
+      const breakMs = getLineBreakMs(s);
+      if (chartKey === "temp") {
+        const hitT = includeTemp ? lookupReadingAtX(s.ts, getMetricArray(s, "temp"), hoverTs, breakMs, stepMs) : null;
+        const hitD = includeDew ? lookupReadingAtX(s.ts, getMetricArray(s, "dew"), hoverTs, breakMs, stepMs) : null;
+        const primaryHit = hitT || hitD;
+        if (!primaryHit || primaryHit.status === "gap") {
+          const seg = { color: s.color, text: CFG.text.noReadingGap, isGap: true, isMuted: false };
+          full.push(seg); compact.push(seg); minimal.push(seg);
+        } else if (primaryHit.status === "none") {
+          const seg = { color: s.color, text: CFG.text.noReadingRange, isGap: false, isMuted: true };
+          full.push(seg); compact.push(seg); minimal.push(seg);
+        } else if (includeTemp && includeDew && hitT.status === "ok" && hitD.status === "ok") {
+          full.push({ color: s.color, text: `${formatVal(hitT.val, "temp")} · Dew ${formatVal(hitD.val, "dew")}`, isGap: false, isMuted: false });
+          compact.push({ color: s.color, text: `${hitT.val.toFixed(1)}° · D ${hitD.val.toFixed(1)}°`, isGap: false, isMuted: false });
+          minimal.push({ color: s.color, text: formatVal(hitT.val, "temp"), isGap: false, isMuted: false });
+        } else {
+          const mKey = includeTemp ? "temp" : "dew";
+          const valStr = formatVal(primaryHit.val, mKey);
+          const lbl = mKey === "dew" ? `Dew ${valStr}` : valStr;
+          full.push({ color: s.color, text: lbl, isGap: false, isMuted: false });
+          compact.push({ color: s.color, text: mKey === "dew" ? `D ${primaryHit.val.toFixed(1)}°` : `${primaryHit.val.toFixed(1)}°`, isGap: false, isMuted: false });
+          minimal.push({ color: s.color, text: valStr, isGap: false, isMuted: false });
+        }
+      } else {
+        const hit = lookupReadingAtX(s.ts, getMetricArray(s, chartKey), hoverTs, breakMs, stepMs);
+        if (hit.status === "gap") {
+          const seg = { color: s.color, text: CFG.text.noReadingGap, isGap: true, isMuted: false };
+          full.push(seg); compact.push(seg); minimal.push(seg);
+        } else if (hit.status === "none") {
+          const seg = { color: s.color, text: CFG.text.noReadingRange, isGap: false, isMuted: true };
+          full.push(seg); compact.push(seg); minimal.push(seg);
+        } else {
+          const valStr = formatVal(hit.val, chartKey);
+          full.push({ color: s.color, text: valStr, isGap: false, isMuted: false });
+          compact.push({ color: s.color, text: valStr, isGap: false, isMuted: false });
+          minimal.push({ color: s.color, text: valStr, isGap: false, isMuted: false });
+        }
+      }
+    }
+    return [full, compact, minimal];
+  }
+
+  function buildChartsPillSpec(chartKey, canvasId, active, orderedKeys) {
+    const hoverTs = state.hoverTs;
+    if (hoverTs === null || !Number.isFinite(hoverTs)) {
+      return { pillCandidates: [], pillHideTime: false };
+    }
+    const pillCfg = getCrosshairPillConfig();
+    const visibleIds = [];
+    for (const k of orderedKeys) {
+      if (k === "temp" && (state.showTemp || state.showDew)) visibleIds.push("canvasTemp");
+      else if (k === "rh" && state.showRh) visibleIds.push("canvasRh");
+      else if (k === "vpd" && state.showVpd) visibleIds.push("canvasVpd");
+    }
+    const primaryId = (state.hoverCanvasId && visibleIds.includes(state.hoverCanvasId))
+      ? state.hoverCanvasId
+      : (visibleIds[0] || null);
+
+    // Per-chart mode: every chart displays timestamp + its own metric(s) (Temp + Dew Pt on Temp chart)
+    if (pillCfg.mode === "per-chart") {
+      return {
+        pillCandidates: buildOwnChartPillCandidates(chartKey, active, hoverTs),
+        pillHideTime: false
+      };
+    }
+
+    // Unified ("all") mode — non-hovered charts show a slim synced value-only pill (no repeated timestamp)
+    if (canvasId !== primaryId) {
+      return {
+        pillCandidates: buildOwnChartPillCandidates(chartKey, active, hoverTs),
+        pillHideTime: true
+      };
+    }
+
+    // Unified ("all") mode — hovered chart displays timestamp + all selected metrics in configured order
+    if (active.length === 0 || active.length > 2) {
+      return { pillCandidates: [], pillHideTime: false };
+    }
+
+    const metrics = pillCfg.metrics;
+    const candidates = [];
+
+    if (active.length === 1) {
+      const s = active[0];
+      const stepMs = (s.expectedIntervalSec || 60) * 1000;
+      const breakMs = getLineBreakMs(s);
+      const hits = metrics.map(m => ({ m, hit: lookupReadingAtX(s.ts, getMetricArray(s, m), hoverTs, breakMs, stepMs) }));
+      const firstStatus = hits[0] ? hits[0].hit.status : "none";
+      if (firstStatus === "gap") {
+        candidates.push([{ color: s.color, text: CFG.text.noReadingGap, isGap: true, isMuted: false }]);
+      } else if (firstStatus === "none") {
+        candidates.push([{ color: s.color, text: CFG.text.noReadingRange, isGap: false, isMuted: true }]);
+      } else {
+        const fullSegs = hits.map((h, idx) => ({
+          color: s.color,
+          noDot: idx > 0,
+          text: h.hit.status === "ok" ? formatPillMetricValue(h.hit.val, h.m, false) : "—",
+          isGap: false,
+          isMuted: h.hit.status !== "ok"
+        }));
+        const compactSegs = hits.map((h, idx) => ({
+          color: s.color,
+          noDot: idx > 0,
+          text: h.hit.status === "ok" ? formatPillMetricValue(h.hit.val, h.m, true) : "—",
+          isGap: false,
+          isMuted: h.hit.status !== "ok"
+        }));
+        const shortSegs = compactSegs.slice(0, Math.min(2, compactSegs.length));
+        candidates.push(fullSegs, compactSegs, shortSegs);
+      }
+    } else {
+      // 2 active sensors: each sensor gets its colored dot + unified selected metrics (or red gap indicator)
+      const fullSegs = [];
+      const compactSegs = [];
+      for (const s of active) {
+        const stepMs = (s.expectedIntervalSec || 60) * 1000;
+        const breakMs = getLineBreakMs(s);
+        const hits = metrics.map(m => ({ m, hit: lookupReadingAtX(s.ts, getMetricArray(s, m), hoverTs, breakMs, stepMs) }));
+        const firstStatus = hits[0] ? hits[0].hit.status : "none";
+        if (firstStatus === "gap") {
+          const seg = { color: s.color, text: CFG.text.noReadingGap, isGap: true, isMuted: false };
+          fullSegs.push(seg); compactSegs.push(seg);
+        } else if (firstStatus === "none") {
+          const seg = { color: s.color, text: CFG.text.noReadingRange, isGap: false, isMuted: true };
+          fullSegs.push(seg); compactSegs.push(seg);
+        } else {
+          const fullTxt = hits.map(h => h.hit.status === "ok" ? formatPillMetricValue(h.hit.val, h.m, false) : "—").join(" · ");
+          const compactTxt = hits.map(h => h.hit.status === "ok" ? formatPillMetricValue(h.hit.val, h.m, true) : "—").join(" · ");
+          fullSegs.push({ color: s.color, text: fullTxt, isGap: false, isMuted: false });
+          compactSegs.push({ color: s.color, text: compactTxt, isGap: false, isMuted: false });
+        }
+      }
+      candidates.push(fullSegs, compactSegs);
+      // Narrow fallback: chart's own metric(s) so 390px mobile still shows clean values
+      candidates.push(...buildOwnChartPillCandidates(chartKey, active, hoverTs));
+    }
+
+    return { pillCandidates: candidates, pillHideTime: false };
+  }
+
   function renderMainCharts(dragRange) {
     const active = getActiveSensors();
     const chartsStack = document.getElementById("chartsStack");
@@ -5168,6 +5510,7 @@ const FALLBACK_SETTINGS = {
       document.getElementById("readoutTemp").innerHTML = buildReadoutHtml(state.hoverTs, series, "temp", false);
       const canvas = document.getElementById("canvasTemp");
       attachChartInteractions(canvas, "charts");
+      const pillSpec = buildChartsPillSpec("temp", "canvasTemp", active, orderedKeys);
       renderCanvasChart(canvas, {
         xMin: state.rangeStart,
         xMax: state.rangeEnd,
@@ -5183,7 +5526,9 @@ const FALLBACK_SETTINGS = {
         hoverX: state.hoverTs,
         dragRange,
         isElapsed: false,
-        metric: "temp"
+        metric: "temp",
+        pillCandidates: pillSpec.pillCandidates,
+        pillHideTime: pillSpec.pillHideTime
       });
     }
 
@@ -5202,6 +5547,7 @@ const FALLBACK_SETTINGS = {
       document.getElementById("readoutRh").innerHTML = buildReadoutHtml(state.hoverTs, series, "rh", false);
       const canvas = document.getElementById("canvasRh");
       attachChartInteractions(canvas, "charts");
+      const pillSpec = buildChartsPillSpec("rh", "canvasRh", active, orderedKeys);
       renderCanvasChart(canvas, {
         xMin: state.rangeStart,
         xMax: state.rangeEnd,
@@ -5214,7 +5560,9 @@ const FALLBACK_SETTINGS = {
         hoverX: state.hoverTs,
         dragRange,
         isElapsed: false,
-        metric: "rh"
+        metric: "rh",
+        pillCandidates: pillSpec.pillCandidates,
+        pillHideTime: pillSpec.pillHideTime
       });
     }
 
@@ -5233,6 +5581,7 @@ const FALLBACK_SETTINGS = {
       document.getElementById("readoutVpd").innerHTML = buildReadoutHtml(state.hoverTs, series, "vpd", false);
       const canvas = document.getElementById("canvasVpd");
       attachChartInteractions(canvas, "charts");
+      const pillSpec = buildChartsPillSpec("vpd", "canvasVpd", active, orderedKeys);
       renderCanvasChart(canvas, {
         xMin: state.rangeStart,
         xMax: state.rangeEnd,
@@ -5245,7 +5594,9 @@ const FALLBACK_SETTINGS = {
         hoverX: state.hoverTs,
         dragRange,
         isElapsed: false,
-        metric: "vpd"
+        metric: "vpd",
+        pillCandidates: pillSpec.pillCandidates,
+        pillHideTime: pillSpec.pillHideTime
       });
     }
   }
@@ -5876,43 +6227,59 @@ const FALLBACK_SETTINGS = {
 
     kpiGrid.innerHTML = `
       <div class="kpi-card">
-        <div class="kpi-title">Cycles</div>
-        <div class="kpi-avg num" id="kpiCyclesCount">${res.completeCount.toLocaleString()}</div>
+        <div class="kpi-inline-top">
+          <span class="kpi-title">Cycles</span>
+          <span class="kpi-avg num" id="kpiCyclesCount">${res.completeCount.toLocaleString()}</span>
+        </div>
         <div class="kpi-minmax num">${escapeHtml(countSubParts.join(" · "))}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-title">Frequency</div>
-        <div class="kpi-avg num" id="kpiCyclesFreq">${res.cyclesPerHour !== null ? `${res.cyclesPerHour.toFixed(2)}/hr` : "—"}</div>
+        <div class="kpi-inline-top">
+          <span class="kpi-title">Frequency</span>
+          <span class="kpi-avg num" id="kpiCyclesFreq">${res.cyclesPerHour !== null ? `${res.cyclesPerHour.toFixed(2)}/hr` : "—"}</span>
+        </div>
         <div class="kpi-minmax num">${res.cyclesPerDay !== null ? `${res.cyclesPerDay.toFixed(1)}/day` : "—"}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-title">ON Duration</div>
-        <div class="kpi-avg num" id="kpiCyclesOnAvg">${fmtCycleDur(res.onAvgMin)}</div>
+        <div class="kpi-inline-top">
+          <span class="kpi-title">ON Duration</span>
+          <span class="kpi-avg num" id="kpiCyclesOnAvg">${fmtCycleDur(res.onAvgMin)}</span>
+        </div>
         <div class="kpi-minmax num">Min ${fmtCycleDur(res.onMinMin)} · Max ${fmtCycleDur(res.onMaxMin)}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-title">OFF Duration</div>
-        <div class="kpi-avg num" id="kpiCyclesOffAvg">${fmtCycleDur(res.offAvgMin)}</div>
+        <div class="kpi-inline-top">
+          <span class="kpi-title">OFF Duration</span>
+          <span class="kpi-avg num" id="kpiCyclesOffAvg">${fmtCycleDur(res.offAvgMin)}</span>
+        </div>
         <div class="kpi-minmax num" id="kpiCyclesOffMinMax">Min ${fmtCycleDur(res.offMinMin)} · Max ${fmtCycleDur(res.offMaxMin)}${offMaxGapHtml}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-title">Total ON</div>
-        <div class="kpi-avg num" id="kpiCyclesTotalOn">${res.totalOnMin > 0 ? fmtDurationMin(res.totalOnMin) : "0 min"}</div>
+        <div class="kpi-inline-top">
+          <span class="kpi-title">Total ON</span>
+          <span class="kpi-avg num" id="kpiCyclesTotalOn">${res.totalOnMin > 0 ? fmtDurationMin(res.totalOnMin) : "0 min"}</span>
+        </div>
         <div class="kpi-minmax num" id="kpiCyclesDuty">${res.onPct !== null ? `${res.onPct.toFixed(1)}% of observed` : "—"}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-title">Total OFF</div>
-        <div class="kpi-avg num" id="kpiCyclesTotalOff">${res.totalOffMin > 0 ? fmtDurationMin(res.totalOffMin) : "0 min"}</div>
+        <div class="kpi-inline-top">
+          <span class="kpi-title">Total OFF</span>
+          <span class="kpi-avg num" id="kpiCyclesTotalOff">${res.totalOffMin > 0 ? fmtDurationMin(res.totalOffMin) : "0 min"}</span>
+        </div>
         <div class="kpi-minmax num" id="kpiCyclesOffPct">${res.offPct !== null ? `${res.offPct.toFixed(1)}% of observed` : "—"}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-title">Total Observed</div>
-        <div class="kpi-avg num" id="kpiCyclesObserved">${res.realObservedMin > 0 ? fmtDurationMin(res.realObservedMin) : "0 min"}</div>
+        <div class="kpi-inline-top">
+          <span class="kpi-title">Total Observed</span>
+          <span class="kpi-avg num" id="kpiCyclesObserved">${res.realObservedMin > 0 ? fmtDurationMin(res.realObservedMin) : "0 min"}</span>
+        </div>
         <div class="kpi-minmax">Real readings only (excl. gaps)</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-title">Avg Room Impact${roomSensor ? ` (${escapeHtml(getSensorDisplayName(roomSensor.key))})` : ""}</div>
-        <div class="kpi-avg num" id="kpiCyclesRoomImpact">${roomImpactMain}</div>
+        <div class="kpi-inline-top">
+          <span class="kpi-title">Room Impact${roomSensor ? ` (${escapeHtml(getSensorDisplayName(roomSensor.key))})` : ""}</span>
+          <span class="kpi-avg num" id="kpiCyclesRoomImpact">${roomImpactMain}</span>
+        </div>
         <div class="kpi-minmax num" id="kpiCyclesRoomImpactSub">${escapeHtml(roomImpactSub)}</div>
       </div>
     `;
@@ -6238,7 +6605,7 @@ const FALLBACK_SETTINGS = {
     document.getElementById("viewCycles").classList.toggle("hidden", tab !== "cycles");
     document.getElementById("rangeControls").classList.toggle("hidden", tab === "compare");
     document.getElementById("chartOptionsRow").classList.toggle("hidden", tab !== "charts");
-    document.getElementById("btnToggleSummary").classList.toggle("hidden", tab !== "charts");
+    document.getElementById("btnToggleSummary").classList.toggle("hidden", tab !== "charts" && tab !== "cycles");
     document.getElementById("btnZoomBack").classList.toggle("hidden", tab !== "charts" && tab !== "cycles");
     renderCollapsibleState();
     syncRangeInputs();
@@ -6283,11 +6650,49 @@ const FALLBACK_SETTINGS = {
   /* ==========================================================================
      SETTINGS MODAL
      ========================================================================== */
+  function renderSettingsPillMetricsList(orderedKeys, checkedSet) {
+    const listEl = document.getElementById("setPillMetricsList");
+    if (!listEl) return;
+    const labelMap = Object.fromEntries(PILL_METRIC_DEFS.map(d => [d.key, d.label]));
+    listEl.innerHTML = orderedKeys.map((key, idx) => `
+      <div class="pill-metric-row" data-metric="${key}">
+        <label>
+          <input type="checkbox" class="set-pill-metric-chk" value="${key}"${checkedSet.has(key) ? " checked" : ""}>
+          <span>${escapeHtml(labelMap[key] || key)}</span>
+        </label>
+        <div class="pill-metric-order-btns">
+          <button type="button" class="btn-sm" data-move="up" data-metric="${key}" aria-label="Move ${escapeHtml(labelMap[key] || key)} up"${idx === 0 ? " disabled" : ""}>↑</button>
+          <button type="button" class="btn-sm" data-move="down" data-metric="${key}" aria-label="Move ${escapeHtml(labelMap[key] || key)} down"${idx === orderedKeys.length - 1 ? " disabled" : ""}>↓</button>
+        </div>
+      </div>
+    `).join("");
+
+    listEl.querySelectorAll("button[data-move]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const curRows = Array.from(listEl.querySelectorAll(".pill-metric-row"));
+        const curKeys = curRows.map(r => r.dataset.metric);
+        const curChecked = new Set(
+          curRows.filter(r => r.querySelector(".set-pill-metric-chk").checked).map(r => r.dataset.metric)
+        );
+        const mKey = btn.dataset.metric;
+        const i = curKeys.indexOf(mKey);
+        if (i === -1) return;
+        const target = btn.dataset.move === "up" ? i - 1 : i + 1;
+        if (target < 0 || target >= curKeys.length) return;
+        const tmp = curKeys[i];
+        curKeys[i] = curKeys[target];
+        curKeys[target] = tmp;
+        renderSettingsPillMetricsList(curKeys, curChecked);
+      });
+    });
+  }
+
   function openSettingsModal() {
     const dewF = Array.isArray(CFG.comfort.dewF) && CFG.comfort.dewF.length >= 2
       ? CFG.comfort.dewF
       : FALLBACK_SETTINGS.comfort.dewF;
     const vc = getVentConfig();
+    const pillCfg = getCrosshairPillConfig();
     document.getElementById("setUnitTemp").value = state.unitTemp;
     document.getElementById("setGapMin").value = CFG.gap.listMinMinutes;
     document.getElementById("setTempLow").value = CFG.comfort.tempF[0];
@@ -6301,6 +6706,15 @@ const FALLBACK_SETTINGS = {
     document.getElementById("setShowDewBand").checked = Boolean(CFG.comfort.showDewBand);
     document.getElementById("setShowVpdBand").checked = Boolean(CFG.comfort.showVpdBand);
     document.getElementById("setShowAvgLine").checked = Boolean(state.showAvgLine);
+
+    // Sliding crosshair pill mode & selectable/orderable metrics
+    document.getElementById("setPillMode").value = pillCfg.mode;
+    const checkedPillSet = new Set(pillCfg.metrics);
+    const fullPillOrder = [...pillCfg.metrics];
+    for (const def of PILL_METRIC_DEFS) {
+      if (!checkedPillSet.has(def.key)) fullPillOrder.push(def.key);
+    }
+    renderSettingsPillMetricsList(fullPillOrder, checkedPillSet);
 
     // Vent / Runtime sensor checkboxes & thresholds
     const ventListEl = document.getElementById("setVentSensorsList");
@@ -6351,6 +6765,16 @@ const FALLBACK_SETTINGS = {
     CFG.comfort.showVpdBand = document.getElementById("setShowVpdBand").checked;
     state.showAvgLine = document.getElementById("setShowAvgLine").checked;
     CFG.avgLine.enabled = state.showAvgLine;
+
+    const pillMode = document.getElementById("setPillMode").value === "per-chart" ? "per-chart" : "all";
+    const pillRows = Array.from(document.querySelectorAll("#setPillMetricsList .pill-metric-row"));
+    const selectedPillMetrics = pillRows
+      .filter(r => r.querySelector(".set-pill-metric-chk").checked)
+      .map(r => r.dataset.metric);
+    CFG.crosshairPill = {
+      mode: pillMode,
+      metrics: selectedPillMetrics.length ? selectedPillMetrics : deepClone(FALLBACK_SETTINGS.crosshairPill.metrics)
+    };
 
     if (!CFG.ventCycles || typeof CFG.ventCycles !== "object") {
       CFG.ventCycles = deepClone(FALLBACK_SETTINGS.ventCycles);

@@ -219,7 +219,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
 
     page.goto(INDEX_URL)
     version_text = page.locator("#versionBadge").text_content().strip()
-    assert version_text == "v00.09.00", f"Expected v00.09.00, got {version_text}"
+    assert version_text == "v00.10.00", f"Expected v00.10.00, got {version_text}"
     assert page.locator("#driveSignInBox").is_visible(), "Google Sign-In box should be visible when SETTINGS.googleBackend is wired"
 
     # 1. Load 3 made-up CSVs (2 overlapping for Test Alpha + 1 continuous for Test Beta)
@@ -621,6 +621,52 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert pill_mid["visible"] is True
     assert pill_mid["x"] > pill_left["x"], f"Sliding pill did not move right with pointer: {pill_left} -> {pill_mid}"
     assert "11:38" in pill_mid["text"] and "No reading (gap)" in pill_mid["text"], f"Gap pill missing honest text: {pill_mid}"
+    # Default unified ("all") mode shows Temp, Dew, RH, VPD in configured order on the hovered chart
+    t_txt = pill_mid["text"]
+    assert all(k in t_txt for k in ("Temp ", "Dew ", "RH ", "VPD ")), f"Unified pill missing metrics: {pill_mid}"
+    assert t_txt.index("Temp ") < t_txt.index("Dew ") < t_txt.index("RH ") < t_txt.index("VPD "), f"Unified pill order wrong: {pill_mid}"
+    # Non-hovered chart (#canvasRh) shows a slim synced value-only pill without repeating timestamp
+    pill_rh_sync = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasRh")')
+    assert pill_rh_sync["visible"] is True and pill_rh_sync["mode"] == "value-only", f"Non-hovered RH pill should be slim value-only: {pill_rh_sync}"
+    assert "11:38" not in pill_rh_sync["text"] and "No reading (gap)" in pill_rh_sync["text"] and "%" in pill_rh_sync["text"], f"Non-hovered RH pill text unexpected: {pill_rh_sync}"
+
+    # Customize pill order & metrics in Settings modal: move Dew Point above Temp & uncheck VPD
+    page.click("#btnSettings")
+    page.wait_for_selector("#settingsModal.open")
+    page.locator('#setPillMetricsList button[data-move="up"][data-metric="dew"]').click()
+    page.locator('#setPillMetricsList input[value="vpd"]').uncheck()
+    page.click("#btnSaveSettings")
+    page.wait_for_timeout(100)
+    page.mouse.move(hover_x, box["y"] + box["height"] / 2)
+    page.wait_for_timeout(100)
+    pill_reordered = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
+    assert "Dew " in pill_reordered["text"] and "Temp " in pill_reordered["text"] and "RH " in pill_reordered["text"]
+    assert "VPD " not in pill_reordered["text"], f"Unchecked VPD should be omitted from unified pill: {pill_reordered}"
+    assert pill_reordered["text"].index("Dew ") < pill_reordered["text"].index("Temp "), f"Reordered Dew should precede Temp: {pill_reordered}"
+
+    # Switch to per-chart mode -> Temp chart STILL includes Dew Point, RH chart shows timestamp + RH
+    page.click("#btnSettings")
+    page.wait_for_selector("#settingsModal.open")
+    page.select_option("#setPillMode", "per-chart")
+    page.click("#btnSaveSettings")
+    page.wait_for_timeout(100)
+    page.mouse.move(hover_x, box["y"] + box["height"] / 2)
+    page.wait_for_timeout(100)
+    pill_temp_per = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
+    pill_rh_per = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasRh")')
+    assert "11:38" in pill_temp_per["text"] and "Dew " in pill_temp_per["text"] and "RH " not in pill_temp_per["text"], (
+        f"Per-chart Temp pill must include Temp + Dew without RH: {pill_temp_per}"
+    )
+    assert "11:38" in pill_rh_per["text"] and "%" in pill_rh_per["text"], f"Per-chart RH pill must include timestamp + RH: {pill_rh_per}"
+
+    # Restore default unified pill config (all: temp, dew, rh, vpd)
+    page.click("#btnSettings")
+    page.wait_for_selector("#settingsModal.open")
+    page.select_option("#setPillMode", "all")
+    page.locator('#setPillMetricsList button[data-move="up"][data-metric="temp"]').click()
+    page.locator('#setPillMetricsList input[value="vpd"]').check()
+    page.click("#btnSaveSettings")
+    page.wait_for_timeout(100)
 
     # Right edge hover -> pill moves further right and clamps cleanly inside rightBound
     page.mouse.move(box["x"] + 54 + plot_w - 1, box["y"] + box["height"] / 2)
@@ -874,6 +920,8 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
                         "ventCycles.ventSensors": "Test Beta",
                         "ventCycles.compareSensor": "Hallway Alpha",
                         "ventCycles.startDropPerMinF": 2.2,
+                        "crosshairPill.mode": "per-chart",
+                        "crosshairPill.metrics": "dew,temp,rh",
                     },
                     "files": [
                         {"id": fid, "name": file_records[fid][0], "size": len(file_records[fid][1])}
@@ -947,11 +995,13 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")') == []
     assert not page.locator("#chkAvgLine").is_checked()
 
-    # Verify Sheet overrides for ventCycles (including compareSensor by display name)
+    # Verify Sheet overrides for ventCycles & crosshairPill (including compareSensor by display name)
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.isVentSensor("Test Beta")') is True
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.isVentSensor("Test Alpha")') is False
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().ventCycles.startDropPerMinF") == 2.2
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getState().cyclesCompareSensorKey") == "Test Alpha"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.mode") == "per-chart"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.metrics") == ["dew", "temp", "rh"]
 
     # Verify Sheet overrides for chartOrder & Dew/VPD comfort bands
     main_card_order = page.evaluate('() => Array.from(document.querySelectorAll("#chartsStack .chart-card")).map(el => el.id)')
@@ -1011,6 +1061,8 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().ventCycles.ventSensors") == []
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().ventCycles.compareSensor") == ""
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().ventCycles.startDropPerMinF") == 1.5
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.mode") == "all"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.metrics") == ["temp", "dew", "rh", "vpd"]
 
     # Case C2: Revoked/denied token in sessionStorage on reload -> cleared cleanly, shows Sign-In & Access denied
     page.evaluate('() => window.sessionStorage.setItem("sensor_analyzer_id_token", "mock_token_denied")')
@@ -1232,11 +1284,51 @@ def run_vent_cycles_tests(browser, vent_file: str, room_file: str):
     page.wait_for_timeout(60)
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.isVentSensor("Test Supply Vent")') is True
 
-    # 10. Mobile 390x844 layout check on Cycles tab AND open Cycle Detail modal: 0px horizontal overflow
+    # 10. Frozen Cycles KPI strip inside sticky #rangeControls + Summary toggle (desktop)
+    assert page.evaluate('() => document.getElementById("rangeControls").contains(document.getElementById("cyclesKpiGrid"))') is True, (
+        "Cycles KPI grid must live inside sticky #rangeControls"
+    )
+    assert page.locator("#btnToggleSummary").is_visible(), "Summary toggle must be visible on Cycles tab"
+    assert page.locator("#cyclesSummarySection").is_visible()
+    page.evaluate("() => window.scrollTo(0, 500)")
+    page.wait_for_timeout(80)
+    pin_desktop = page.evaluate(
+        """() => {
+        const bar = document.getElementById("rangeControls").getBoundingClientRect();
+        const strip = document.getElementById("cyclesSummarySection").getBoundingClientRect();
+        return { scrollY: window.scrollY, barTop: bar.top, barBottom: bar.bottom, stripTop: strip.top, stripBottom: strip.bottom };
+    }"""
+    )
+    assert pin_desktop["barTop"] <= 2 and pin_desktop["stripTop"] >= pin_desktop["barTop"] - 1 and pin_desktop["stripBottom"] <= pin_desktop["barBottom"] + 2, (
+        f"Cycles KPI strip not frozen inside sticky #rangeControls on desktop scroll: {pin_desktop}"
+    )
+    # Summary button collapses & expands the frozen Cycles KPI strip cleanly
+    page.click("#btnToggleSummary")
+    page.wait_for_timeout(60)
+    assert page.locator("#cyclesSummarySection").is_hidden()
+    page.click("#btnToggleSummary")
+    page.wait_for_timeout(60)
+    assert page.locator("#cyclesSummarySection").is_visible()
+    page.evaluate("() => window.scrollTo(0, 0)")
+
+    # 11. Mobile 390x844 layout & scroll-pin check on Cycles tab AND open Cycle Detail modal: 0px horizontal overflow
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_timeout(120)
     mobile_overflow = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
     assert mobile_overflow <= 0, f"Cycles tab horizontal overflow on 390px mobile: {mobile_overflow}px"
+    page.evaluate("() => window.scrollTo(0, 450)")
+    page.wait_for_timeout(80)
+    pin_mobile = page.evaluate(
+        """() => {
+        const bar = document.getElementById("rangeControls").getBoundingClientRect();
+        const strip = document.getElementById("cyclesSummarySection").getBoundingClientRect();
+        return { scrollY: window.scrollY, barTop: bar.top, barBottom: bar.bottom, stripTop: strip.top, stripBottom: strip.bottom };
+    }"""
+    )
+    assert pin_mobile["barTop"] <= 2 and pin_mobile["stripBottom"] <= pin_mobile["barBottom"] + 2, (
+        f"Cycles KPI strip not frozen inside sticky #rangeControls on mobile scroll: {pin_mobile}"
+    )
+    page.evaluate("() => window.scrollTo(0, 0)")
     page.locator('#cyclesTableWrap [data-view-cycle="0"]').click()
     page.wait_for_selector("#cycleDetailModal.open")
     page.wait_for_timeout(100)
@@ -1260,7 +1352,7 @@ def run_tests():
             run_vent_cycles_tests(browser, vent_file, room_pair_file)
             browser.close()
 
-    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.09.00)!")
+    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.10.00)!")
 
 
 if __name__ == "__main__":
