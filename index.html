@@ -348,6 +348,15 @@
   }
 
   @media (max-width: 760px) {
+    .sticky-bar {
+      padding: 5px 8px;
+      gap: 4px;
+    }
+    .sticky-bar .btn-sm {
+      min-height: 24px;
+      padding: 2px 7px;
+      font-size: 11px;
+    }
     .sticky-top-row .preset-group {
       order: 3;
       flex-basis: 100%;
@@ -355,6 +364,9 @@
     }
     .sticky-top-row .preset-group .preset-btn {
       flex: 1 1 0;
+      min-height: 23px;
+      padding: 2px 4px;
+      font-size: 11px;
     }
     .sticky-top-row .cmp-ranges-group {
       order: 3;
@@ -493,34 +505,35 @@
 
   .toggle-pill input { margin: 0; accent-color: var(--accent); }
 
-  /* Compact Collapsible Summary Strip & KPI Grid */
-  .summary-section {
-    margin-top: 6px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 6px 10px;
-    box-shadow: var(--shadow);
-  }
-
-  .summary-header {
+  /* Timeline Scrubber / Pan Slider inside Sticky Bar */
+  .timeline-scrubber-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    cursor: pointer;
-    user-select: none;
+    gap: 7px;
+    padding-top: 2px;
   }
 
-  .summary-title {
-    font-size: 11.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+  .scrubber-bound {
+    font-size: 10px;
+    font-weight: 600;
     color: var(--muted);
-    display: flex;
-    align-items: center;
-    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .timeline-slider {
+    flex: 1 1 auto;
+    min-width: 80px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* Ultra-compact Frozen Inline Summary Strip & Stats/Gaps KPI Grids */
+  .frozen-summary-bar {
+    border-top: 1px solid var(--border);
+    padding-top: 5px;
   }
 
   .kpi-grid {
@@ -530,8 +543,9 @@
     gap: 6px;
   }
 
-  .summary-section .kpi-grid {
-    margin-top: 6px;
+  .frozen-summary-bar .kpi-grid {
+    margin-top: 0;
+    gap: 5px;
   }
 
   @media (max-width: 820px) {
@@ -543,6 +557,19 @@
     border: 1px solid var(--border);
     border-radius: 9px;
     padding: 7px 9px;
+  }
+
+  .frozen-summary-bar .kpi-card {
+    border-radius: 7px;
+    padding: 3px 7px;
+    min-width: 0;
+  }
+
+  .kpi-inline-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 5px;
   }
 
   .section-card .kpi-card,
@@ -562,6 +589,11 @@
     justify-content: space-between;
     align-items: center;
     gap: 4px;
+    white-space: nowrap;
+  }
+
+  .frozen-summary-bar .kpi-title {
+    font-size: 9.5px;
   }
 
   .kpi-avg {
@@ -574,11 +606,22 @@
     gap: 5px;
   }
 
+  .frozen-summary-bar .kpi-avg {
+    font-size: 13px;
+    margin: 0;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
   .kpi-avg-label {
     font-size: 11px;
     font-weight: 600;
     color: var(--muted);
     letter-spacing: 0;
+  }
+
+  .frozen-summary-bar .kpi-avg-label {
+    font-size: 9.5px;
   }
 
   .kpi-minmax {
@@ -587,6 +630,29 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+  }
+
+  .frozen-summary-bar .kpi-minmax {
+    font-size: 10px;
+    gap: 5px;
+    margin-top: 1px;
+    line-height: 1.2;
+  }
+
+  @media (max-width: 640px) {
+    .frozen-summary-bar .kpi-grid {
+      gap: 4px;
+    }
+    .frozen-summary-bar .kpi-card {
+      padding: 2px 6px;
+    }
+    .frozen-summary-bar .kpi-avg {
+      font-size: 12px;
+    }
+    .frozen-summary-bar .kpi-minmax {
+      font-size: 9.5px;
+      gap: 4px;
+    }
   }
 
   /* Chart cards */
@@ -1015,7 +1081,7 @@
   <header class="header">
     <div class="brand">
       <h1 id="txtTitle">Sensor Analyzer</h1>
-      <span class="version-badge" id="versionBadge">v00.06.01</span>
+      <span class="version-badge" id="versionBadge">v00.07.00</span>
     </div>
     <div class="header-actions">
       <div class="segmented" role="group" aria-label="Temperature Unit">
@@ -1118,13 +1184,30 @@
           <button type="button" class="preset-btn" data-preset="ALL">All</button>
         </div>
         <div class="controls-row">
+          <button type="button" class="btn-sm" id="btnZoomBack" title="Undo zoom" disabled><span id="txtBtnZoomBack">↩ Back</span></button>
           <button type="button" class="btn-sm" id="btnPanLeft" title="Previous range">◀</button>
           <button type="button" class="btn-sm" id="btnPanRight" title="Next range">▶</button>
+          <button type="button" class="btn-sm" id="btnToggleSummary" aria-expanded="true" title="Toggle inline Summary strip">
+            <span id="txtSummaryTitle">Summary</span>
+            <span id="icoSummaryCaret">▴</span>
+          </button>
           <button type="button" class="btn-sm" id="btnToggleFilters" aria-expanded="false">
             <span id="txtBtnFilters">Filters</span>
             <span id="icoFiltersCaret">▾</span>
           </button>
         </div>
+      </div>
+
+      <!-- Horizontal Timeline Pan Slider (shown in Charts when zoomed narrower than full data span) -->
+      <div class="timeline-scrubber-row hidden" id="timelineScrubberRow">
+        <span class="scrubber-bound num" id="scrubberMinLabel"></span>
+        <input type="range" id="timelineSlider" class="timeline-slider" min="0" max="1000" step="1" value="1000" aria-label="Slide zoomed time window">
+        <span class="scrubber-bound num" id="scrubberMaxLabel"></span>
+      </div>
+
+      <!-- Ultra-Compact Frozen Inline Summary Strip (Charts tab) -->
+      <div class="frozen-summary-bar" id="summarySection">
+        <div class="kpi-grid" id="kpiGrid"></div>
       </div>
 
       <!-- Collapsible Filters Panel -->
@@ -1157,16 +1240,6 @@
 
     <!-- VIEW: CHARTS -->
     <section id="viewCharts">
-      <div class="summary-section" id="summarySection">
-        <div class="summary-header" id="btnToggleSummary" role="button" tabindex="0" aria-expanded="true">
-          <div class="summary-title">
-            <span id="txtSummaryTitle">Summary</span>
-            <span class="num" id="summaryMeta" style="font-weight:500;text-transform:none;"></span>
-          </div>
-          <span style="font-size:11.5px;font-weight:600;color:var(--accent);" id="txtSummaryToggle">Hide ▴</span>
-        </div>
-        <div class="kpi-grid" id="kpiGrid"></div>
-      </div>
       <div class="charts-stack" id="chartsStack">
         <div class="chart-card" id="cardTemp">
           <div class="chart-header">
@@ -1423,7 +1496,7 @@
    Code defaults below act ONLY as fallbacks if a key is omitted.
    ============================================================================ */
 const SETTINGS = {
-  version: "v00.06.01",
+  version: "v00.07.00",
   googleBackend: {
     clientId: "518028041919-d6dir799lk0ml484ni3l6fuapj404dij.apps.googleusercontent.com",
     webAppUrl: "https://script.google.com/macros/s/AKfycbxBUOYLecKap83XcAKbXeqMWZQqurBCjRaD6AEVUOzmLBcSzzrgOXM02KMxYsgMX-ts/exec",
@@ -1452,7 +1525,7 @@ const SETTINGS = {
     accountDrawerCollapsed: true,  // Tuck Account/Files drawer behind header button
     filtersCollapsed: true,        // Tuck custom date pickers & chart checkboxes behind Filters
     compareFiltersCollapsed: true, // Tuck Compare Dates pickers behind Dates / Metric toggle
-    summaryCollapsed: false        // Compact KPI Summary strip starts expanded (1-tap collapse)
+    summaryCollapsed: false        // Compact inline Summary strip starts expanded (1-tap collapse)
   },
   chartOrder: {
     charts: ["temp", "rh", "vpd"],
@@ -1499,10 +1572,11 @@ const SETTINGS = {
   },
   text: {
     title: "Sensor Analyzer",
-    privacy: "Readings stay in browser memory only — nothing is stored on your device.",
+    privacy: "Sensor readings stay in browser memory only — never stored on your device.",
     btnDrawer: "Account / Files",
     btnFilters: "Filters",
     btnCmpFilters: "Dates / Metric",
+    btnZoomBack: "↩ Back",
     lblSummary: "Summary",
     btnHide: "Hide",
     btnShow: "Show",
@@ -1566,7 +1640,7 @@ const SETTINGS = {
    FALLBACK SETTINGS (used only if a key is missing from SETTINGS / Sheet)
    ============================================================================ */
 const FALLBACK_SETTINGS = {
-  version: "v00.06.01",
+  version: "v00.07.00",
   googleBackend: { clientId: "", webAppUrl: "", batchMaxBytes: 4194304, batchMaxFiles: 10, maxConcurrentBatches: 2 },
   units: { temp: "F", vpd: "kPa" },
   gap: { expectedIntervalSec: 60, lineBreakMultiplier: 1.5, listMinMinutes: 5, showGapBandsOnChart: true },
@@ -1585,8 +1659,9 @@ const FALLBACK_SETTINGS = {
   },
   sensorNames: {},
   text: {
-    title: "Sensor Analyzer", privacy: "Readings stay in browser memory only.",
-    btnDrawer: "Account / Files", btnFilters: "Filters", btnCmpFilters: "Dates / Metric", lblSummary: "Summary", btnHide: "Hide", btnShow: "Show",
+    title: "Sensor Analyzer", privacy: "Sensor readings stay in browser memory only.",
+    btnDrawer: "Account / Files", btnFilters: "Filters", btnCmpFilters: "Dates / Metric", btnZoomBack: "↩ Back",
+    lblSummary: "Summary", btnHide: "Hide", btnShow: "Show",
     btnSignIn: "Sign in with Google", btnRefreshDrive: "Refresh from Drive", btnSignOut: "Sign Out",
     drivePrompt: "Sign in with Google to load sensors from Drive",
     driveNote: "Identity-only sign-in (name & email). Never asks for access to your Google Drive.",
@@ -1692,7 +1767,8 @@ const FALLBACK_SETTINGS = {
   let lastSheetSettings = null;
 
   /* ==========================================================================
-     STATE (All readings and auth token live in RAM only — never stored on device)
+     STATE (All sensor readings live strictly in RAM; only short-lived ID token
+     may be cached in sessionStorage and is cleared on tab close or Sign Out)
      ========================================================================== */
   const state = {
     sensors: new Map(), // key: rawSensorName -> sensor object
@@ -1702,6 +1778,7 @@ const FALLBACK_SETTINGS = {
     rangeStart: null,   // wall-clock UTC ms
     rangeEnd: null,
     activePreset: CFG.defaults.rangePreset,
+    zoomHistory: [],    // stack of { start, end, preset } for 1-click Undo zoom
     showTemp: CFG.defaults.showTemp,
     showDew: CFG.defaults.showDewPoint,
     showRh: CFG.defaults.showRh,
@@ -2023,6 +2100,7 @@ const FALLBACK_SETTINGS = {
     state.duplicatesDropped = 0;
     state.rangeStart = null;
     state.rangeEnd = null;
+    state.zoomHistory = [];
     state.cmpL1Start = null;
     state.cmpL1End = null;
     state.cmpL2Start = null;
@@ -2263,8 +2341,56 @@ const FALLBACK_SETTINGS = {
     return batches;
   }
 
-  async function loadFromGoogleBackend(idToken) {
+  const AUTH_SESSION_KEY = "sensor_analyzer_id_token";
+
+  function decodeJwtExpMs(token) {
+    try {
+      const parts = String(token || "").split(".");
+      if (parts.length !== 3) return null; // Non-JWT token -> let backend validate expiry
+      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+      const payload = JSON.parse(atob(pad));
+      return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function isSessionTokenExpired(token) {
+    const expMs = decodeJwtExpMs(token);
+    if (expMs === null) return false;
+    return Date.now() >= expMs - 60 * 1000;
+  }
+
+  function saveSessionIdToken(token) {
+    try {
+      if (token) window.sessionStorage.setItem(AUTH_SESSION_KEY, String(token));
+    } catch (_) {}
+  }
+
+  function clearSessionIdToken() {
+    try {
+      window.sessionStorage.removeItem(AUTH_SESSION_KEY);
+    } catch (_) {}
+  }
+
+  function loadSessionIdToken() {
+    try {
+      const tok = window.sessionStorage.getItem(AUTH_SESSION_KEY);
+      if (!tok) return null;
+      if (isSessionTokenExpired(tok)) {
+        clearSessionIdToken();
+        return null;
+      }
+      return tok;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function loadFromGoogleBackend(idToken, opts) {
     if (!idToken) return;
+    const isAutoRestore = Boolean(opts && opts.isAutoRestore);
     state.auth.idToken = idToken;
     state.auth.loading = true;
     showAuthError(null);
@@ -2277,16 +2403,21 @@ const FALLBACK_SETTINGS = {
         const code = (initRes && initRes.code) || "ERROR";
         const msg = (initRes && initRes.error) || "Unable to load from Google Drive.";
         if (code === "ACCESS_DENIED" || code === "UNAUTHORIZED" || code === "TOKEN_EXPIRED") {
+          clearSessionIdToken();
           state.auth.idToken = null;
           state.auth.user = null;
         }
         setDriveProgress(false);
         state.auth.loading = false;
-        showAuthError(msg);
+        if (!(isAutoRestore && (code === "TOKEN_EXPIRED" || code === "UNAUTHORIZED"))) {
+          showAuthError(msg);
+        }
         renderAll();
         return;
       }
 
+      // Persist ONLY the short-lived Google ID token in sessionStorage (never sensor readings)
+      saveSessionIdToken(idToken);
       state.auth.user = initRes.user || { email: "", name: "", role: "viewer" };
       if (initRes.settings) {
         applySettingsFromSheet(initRes.settings);
@@ -2325,6 +2456,7 @@ const FALLBACK_SETTINGS = {
               if (batchRes && batchRes.ok) break;
               lastErr = new Error((batchRes && batchRes.error) || "Batch failed");
               if (batchRes && (batchRes.code === "ACCESS_DENIED" || batchRes.code === "TOKEN_EXPIRED" || batchRes.code === "UNAUTHORIZED")) {
+                clearSessionIdToken();
                 throw lastErr;
               }
             } catch (err) {
@@ -2375,10 +2507,19 @@ const FALLBACK_SETTINGS = {
       showAuthError("Google Sign-In did not return a token.");
       return;
     }
+    explicitlySignedOut = false;
     loadFromGoogleBackend(response.credential);
   }
 
+  let gsiInitialized = false;
+  let gsiScriptRequested = false;
+  let gsiOneTapPrompted = false;
+  let sessionRestoreAttempted = false;
+  let explicitlySignedOut = false;
+
   function signOutGoogle() {
+    explicitlySignedOut = true;
+    clearSessionIdToken();
     if (window.google && window.google.accounts && window.google.accounts.id) {
       try { window.google.accounts.id.disableAutoSelect(); } catch (_) {}
     }
@@ -2400,8 +2541,6 @@ const FALLBACK_SETTINGS = {
     showToast("Signed out and cleared readings from browser memory.");
   }
 
-  let gsiInitialized = false;
-  let gsiScriptRequested = false;
   function loadGsiScriptIfNeeded() {
     if (gsiScriptRequested || (window.google && window.google.accounts && window.google.accounts.id)) return;
     gsiScriptRequested = true;
@@ -2422,12 +2561,21 @@ const FALLBACK_SETTINGS = {
     const slot = document.getElementById("gsiButtonSlot");
     const fallbackBtn = document.getElementById("btnFallbackSignIn");
 
+    // Auto-restore Drive session from short-lived sessionStorage ID token on reload
+    if (!sessionRestoreAttempted && !state.auth.idToken && !state.auth.loading && !explicitlySignedOut) {
+      sessionRestoreAttempted = true;
+      const savedToken = loadSessionIdToken();
+      if (savedToken) {
+        loadFromGoogleBackend(savedToken, { isAutoRestore: true });
+      }
+    }
+
     if (window.google && window.google.accounts && window.google.accounts.id) {
       if (!gsiInitialized) {
         window.google.accounts.id.initialize({
           client_id: clientId,
           callback: handleGoogleCredentialResponse,
-          auto_select: false
+          auto_select: true
         });
         gsiInitialized = true;
       }
@@ -2439,6 +2587,10 @@ const FALLBACK_SETTINGS = {
         shape: "pill"
       });
       fallbackBtn.classList.add("hidden");
+      if (!gsiOneTapPrompted && !state.auth.idToken && !state.auth.loading && !explicitlySignedOut) {
+        gsiOneTapPrompted = true;
+        try { window.google.accounts.id.prompt(); } catch (_) {}
+      }
     } else {
       fallbackBtn.classList.remove("hidden");
       loadGsiScriptIfNeeded();
@@ -3429,8 +3581,10 @@ const FALLBACK_SETTINGS = {
         const lo = Math.min(dragStartX, dx);
         const hi = Math.max(dragStartX, dx);
         if (hi - lo >= 5 * 60e3) {
-          state.rangeStart = lo;
-          state.rangeEnd = hi;
+          pushZoomHistory();
+          const clamped = clampRangeToData(lo, hi, false);
+          state.rangeStart = clamped.start;
+          state.rangeEnd = clamped.end;
           state.activePreset = null;
           syncRangeInputs();
           renderActiveView();
@@ -3466,7 +3620,7 @@ const FALLBACK_SETTINGS = {
 
     canvas.addEventListener("dblclick", () => {
       if (mode === "charts") {
-        applyPresetRange("ALL", false);
+        applyPresetRange("ALL", true, false);
         renderActiveView();
       }
     });
@@ -3519,7 +3673,7 @@ const FALLBACK_SETTINGS = {
   }
 
   /* ==========================================================================
-     RANGE & PRESET MANAGEMENT
+     RANGE & PRESET MANAGEMENT (Strictly clamped to loaded [minTs, maxTs])
      ========================================================================== */
   const PRESET_MS = {
     "1H": 3600e3,
@@ -3529,21 +3683,82 @@ const FALLBACK_SETTINGS = {
     "1Y": 365 * 86400e3
   };
 
-  function applyPresetRange(preset, clampToData) {
+  function clampRangeToData(start, end, preserveSpan) {
+    const { minTs, maxTs } = getGlobalBounds();
+    if (minTs === null || maxTs === null) return { start, end };
+    if (maxTs <= minTs) return { start: minTs, end: minTs + 60e3 };
+    const totalSpan = maxTs - minTs;
+    const minSpan = Math.min(totalSpan, 5 * 60e3);
+    const desiredSpan = Math.max(minSpan, Math.min(totalSpan, end - start));
+
+    if (desiredSpan >= totalSpan - 1000) {
+      return { start: minTs, end: maxTs };
+    }
+
+    let s = start;
+    let e = end;
+    if (preserveSpan) {
+      s = Math.max(minTs, Math.min(maxTs - desiredSpan, s));
+      e = s + desiredSpan;
+    } else {
+      if (s < minTs) {
+        s = minTs;
+        e = Math.min(maxTs, s + desiredSpan);
+      }
+      if (e > maxTs) {
+        e = maxTs;
+        s = Math.max(minTs, e - desiredSpan);
+      }
+    }
+    return { start: s, end: e };
+  }
+
+  function pushZoomHistory() {
+    if (!Number.isFinite(state.rangeStart) || !Number.isFinite(state.rangeEnd)) return;
+    const prev = state.zoomHistory[state.zoomHistory.length - 1];
+    if (prev && Math.abs(prev.start - state.rangeStart) < 1000 && Math.abs(prev.end - state.rangeEnd) < 1000) {
+      return;
+    }
+    state.zoomHistory.push({
+      start: state.rangeStart,
+      end: state.rangeEnd,
+      preset: state.activePreset
+    });
+    if (state.zoomHistory.length > 30) state.zoomHistory.shift();
+  }
+
+  function undoZoom() {
+    if (!state.zoomHistory.length) return;
+    const prev = state.zoomHistory.pop();
+    const clamped = clampRangeToData(prev.start, prev.end, false);
+    state.rangeStart = clamped.start;
+    state.rangeEnd = clamped.end;
+    state.activePreset = prev.preset;
+    syncRangeInputs();
+    renderActiveView();
+  }
+
+  function applyPresetRange(preset, clampToData, recordHistory) {
     const { minTs, maxTs } = getGlobalBounds();
     if (minTs === null || maxTs === null) return;
-    state.activePreset = preset;
+    let nextStart, nextEnd;
     if (preset === "ALL" || !PRESET_MS[preset]) {
-      state.rangeStart = minTs;
-      state.rangeEnd = maxTs;
+      nextStart = minTs;
+      nextEnd = maxTs;
+      state.zoomHistory = [];
     } else {
       const span = PRESET_MS[preset];
-      state.rangeEnd = maxTs;
-      state.rangeStart = clampToData ? Math.max(minTs, maxTs - span) : (maxTs - span);
+      const clamped = clampRangeToData(maxTs - span, maxTs, false);
+      nextStart = clamped.start;
+      nextEnd = clamped.end;
+      if (recordHistory && Number.isFinite(state.rangeStart) && Number.isFinite(state.rangeEnd) &&
+          (Math.abs(nextStart - state.rangeStart) >= 1000 || Math.abs(nextEnd - state.rangeEnd) >= 1000)) {
+        pushZoomHistory();
+      }
     }
-    if (state.rangeEnd <= state.rangeStart) {
-      state.rangeEnd = state.rangeStart + 3600e3;
-    }
+    state.activePreset = preset;
+    state.rangeStart = nextStart;
+    state.rangeEnd = nextEnd;
     syncRangeInputs();
   }
 
@@ -3569,14 +3784,48 @@ const FALLBACK_SETTINGS = {
     document.querySelectorAll("#presetGroup .preset-btn").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.preset === state.activePreset);
     });
+
+    const btnBack = document.getElementById("btnZoomBack");
+    if (btnBack) {
+      btnBack.disabled = state.zoomHistory.length === 0;
+    }
+
+    const { minTs, maxTs } = getGlobalBounds();
+    const btnLeft = document.getElementById("btnPanLeft");
+    const btnRight = document.getElementById("btnPanRight");
+    const hasBounds = minTs !== null && maxTs !== null && Number.isFinite(state.rangeStart) && Number.isFinite(state.rangeEnd);
+    if (btnLeft) btnLeft.disabled = !hasBounds || state.rangeStart <= minTs + 1000;
+    if (btnRight) btnRight.disabled = !hasBounds || state.rangeEnd >= maxTs - 1000;
+
+    // Sync horizontal timeline pan slider (shown in Charts mode when zoomed narrower than full span)
+    const scrubRow = document.getElementById("timelineScrubberRow");
+    const slider = document.getElementById("timelineSlider");
+    if (scrubRow && slider) {
+      const totalSpan = hasBounds ? (maxTs - minTs) : 0;
+      const span = hasBounds ? (state.rangeEnd - state.rangeStart) : 0;
+      const showScrubber = state.activeTab === "charts" && hasBounds && totalSpan > 60e3 && span < totalSpan - 60e3;
+      scrubRow.classList.toggle("hidden", !showScrubber);
+      if (showScrubber) {
+        const scrollable = Math.max(1, totalSpan - span);
+        const pos = Math.round(((state.rangeStart - minTs) / scrollable) * 1000);
+        slider.value = String(Math.max(0, Math.min(1000, pos)));
+        document.getElementById("scrubberMinLabel").textContent = fmtShortDate(minTs);
+        document.getElementById("scrubberMaxLabel").textContent = fmtShortDate(maxTs);
+      }
+    }
   }
 
   function panRange(direction) {
     if (!Number.isFinite(state.rangeStart) || !Number.isFinite(state.rangeEnd)) return;
     const span = state.rangeEnd - state.rangeStart;
     const shift = Math.round(span * 0.5) * direction;
-    state.rangeStart += shift;
-    state.rangeEnd += shift;
+    const clamped = clampRangeToData(state.rangeStart + shift, state.rangeEnd + shift, true);
+    if (Math.abs(clamped.start - state.rangeStart) < 1000 && Math.abs(clamped.end - state.rangeEnd) < 1000) {
+      syncRangeInputs();
+      return;
+    }
+    state.rangeStart = clamped.start;
+    state.rangeEnd = clamped.end;
     state.activePreset = null;
     syncRangeInputs();
     renderActiveView();
@@ -3584,10 +3833,34 @@ const FALLBACK_SETTINGS = {
 
   function zoomRange(factor) {
     if (!Number.isFinite(state.rangeStart) || !Number.isFinite(state.rangeEnd)) return;
+    const { minTs, maxTs } = getGlobalBounds();
+    const totalSpan = (minTs !== null && maxTs !== null && maxTs > minTs) ? (maxTs - minTs) : (5 * 365 * 86400e3);
     const mid = (state.rangeStart + state.rangeEnd) / 2;
-    const newSpan = Math.max(10 * 60e3, Math.min(5 * 365 * 86400e3, (state.rangeEnd - state.rangeStart) * factor));
-    state.rangeStart = mid - newSpan / 2;
-    state.rangeEnd = mid + newSpan / 2;
+    const newSpan = Math.max(Math.min(totalSpan, 5 * 60e3), Math.min(totalSpan, (state.rangeEnd - state.rangeStart) * factor));
+    const clamped = clampRangeToData(mid - newSpan / 2, mid + newSpan / 2, false);
+    if (Math.abs(clamped.start - state.rangeStart) < 1000 && Math.abs(clamped.end - state.rangeEnd) < 1000) {
+      syncRangeInputs();
+      return;
+    }
+    pushZoomHistory();
+    state.rangeStart = clamped.start;
+    state.rangeEnd = clamped.end;
+    state.activePreset = null;
+    syncRangeInputs();
+    renderActiveView();
+  }
+
+  function slideTimelineToFraction(frac) {
+    const { minTs, maxTs } = getGlobalBounds();
+    if (minTs === null || maxTs === null || !Number.isFinite(state.rangeStart) || !Number.isFinite(state.rangeEnd)) return;
+    const totalSpan = maxTs - minTs;
+    const span = Math.min(totalSpan, Math.max(5 * 60e3, state.rangeEnd - state.rangeStart));
+    if (span >= totalSpan - 1000) return;
+    const clampedFrac = Math.max(0, Math.min(1, frac));
+    const newStart = minTs + Math.round(clampedFrac * (totalSpan - span));
+    const clamped = clampRangeToData(newStart, newStart + span, true);
+    state.rangeStart = clamped.start;
+    state.rangeEnd = clamped.end;
     state.activePreset = null;
     syncRangeInputs();
     renderActiveView();
@@ -3671,11 +3944,14 @@ const FALLBACK_SETTINGS = {
     btnCmpFilters.classList.toggle("btn-toggle-active", cmpFiltersOpen);
     document.getElementById("icoCmpFiltersCaret").textContent = cmpFiltersOpen ? "▴" : "▾";
 
-    const summaryOpen = !state.summaryCollapsed;
-    document.getElementById("kpiGrid").classList.toggle("hidden", !summaryOpen);
+    const summaryOpen = !state.summaryCollapsed && state.activeTab === "charts";
+    const summaryEl = document.getElementById("summarySection");
+    if (summaryEl) summaryEl.classList.toggle("hidden", !summaryOpen);
+    document.getElementById("kpiGrid").classList.toggle("hidden", state.summaryCollapsed);
     const btnSummary = document.getElementById("btnToggleSummary");
-    btnSummary.setAttribute("aria-expanded", String(summaryOpen));
-    document.getElementById("txtSummaryToggle").textContent = summaryOpen ? `${T.btnHide} ▴` : `${T.btnShow} ▾`;
+    btnSummary.setAttribute("aria-expanded", String(!state.summaryCollapsed));
+    btnSummary.classList.toggle("btn-toggle-active", !state.summaryCollapsed);
+    document.getElementById("icoSummaryCaret").textContent = !state.summaryCollapsed ? "▴" : "▾";
   }
 
   function applyStaticText() {
@@ -3687,6 +3963,7 @@ const FALLBACK_SETTINGS = {
     document.getElementById("txtBtnDrawer").textContent = T.btnDrawer;
     document.getElementById("txtBtnFilters").textContent = T.btnFilters;
     document.getElementById("txtBtnCmpFilters").textContent = T.btnCmpFilters;
+    document.getElementById("txtBtnZoomBack").textContent = T.btnZoomBack;
     document.getElementById("txtSummaryTitle").textContent = T.lblSummary;
     document.getElementById("btnHeaderSignIn").textContent = T.btnSignIn;
     document.getElementById("btnFallbackSignIn").textContent = T.btnSignIn;
@@ -3812,24 +4089,26 @@ const FALLBACK_SETTINGS = {
 
   function renderKpis() {
     const grid = document.getElementById("kpiGrid");
-    const metaEl = document.getElementById("summaryMeta");
+    const btnSummary = document.getElementById("btnToggleSummary");
     const active = getActiveSensors();
     if (!active.length) {
-      metaEl.textContent = "";
+      if (btnSummary) btnSummary.title = "Toggle inline Summary strip";
       grid.innerHTML = `<div class="banner-note" style="grid-column:1/-1;">Enable at least one sensor above to view charts and stats.</div>`;
       return;
     }
 
-    // Show compact KPI summary for primary active sensor
+    // Show ultra-compact inline KPI summary for primary active sensor
     const primary = active[0];
     const primaryStats = computeStatsForSlice(primary.ts, getMetricArray(primary, "temp"), state.rangeStart, state.rangeEnd, primary.expectedIntervalSec);
-    metaEl.textContent = `· ${getSensorDisplayName(primary.key)} · ${primaryStats.count.toLocaleString()} pts`;
+    if (btnSummary) {
+      btnSummary.title = `${getSensorDisplayName(primary.key)} · ${primaryStats.count.toLocaleString()} real readings (tap to show/hide)`;
+    }
 
     const cards = [
-      { metric: "temp", title: CFG.text.chartTemp },
-      { metric: "rh", title: CFG.text.chartRh },
-      { metric: "vpd", title: "VPD" },
-      { metric: "dew", title: CFG.text.chartDew }
+      { metric: "temp", title: CFG.text.optTemp },
+      { metric: "rh", title: CFG.text.optRh },
+      { metric: "dew", title: CFG.text.optDew },
+      { metric: "vpd", title: CFG.text.optVpd }
     ];
 
     grid.innerHTML = cards.map(c => {
@@ -3837,8 +4116,10 @@ const FALLBACK_SETTINGS = {
       const st = computeStatsForSlice(primary.ts, arr, state.rangeStart, state.rangeEnd, primary.expectedIntervalSec);
       return `
         <div class="kpi-card">
-          <div class="kpi-title"><span>${escapeHtml(c.title)}</span></div>
-          <div class="kpi-avg num"><span class="kpi-avg-label">${escapeHtml(CFG.text.labelAvg)}</span><span>${formatVal(st.avg, c.metric)}</span></div>
+          <div class="kpi-inline-top">
+            <span class="kpi-title">${escapeHtml(c.title)}</span>
+            <span class="kpi-avg num"><span class="kpi-avg-label">${escapeHtml(CFG.text.labelAvg)}</span><span>${formatVal(st.avg, c.metric)}</span></span>
+          </div>
           <div class="kpi-minmax num">
             <span>${escapeHtml(CFG.text.labelMin)}: <strong>${formatVal(st.min, c.metric)}</strong></span>
             <span>${escapeHtml(CFG.text.labelMax)}: <strong>${formatVal(st.max, c.metric)}</strong></span>
@@ -4479,9 +4760,11 @@ const FALLBACK_SETTINGS = {
         const g = gaps[Number(btn.dataset.jumpGap)];
         if (!g) return;
         g.sensor.active = true;
+        pushZoomHistory();
         const padMs = Math.max(15 * 60e3, Math.min(3 * 3600e3, g.spanMs * 3));
-        state.rangeStart = g.prevTs - padMs;
-        state.rangeEnd = g.nextTs + padMs;
+        const clamped = clampRangeToData(g.prevTs - padMs, g.nextTs + padMs, false);
+        state.rangeStart = clamped.start;
+        state.rangeEnd = clamped.end;
         state.activePreset = null;
         state.hoverTs = (g.prevTs + g.nextTs) / 2;
         setActiveTab("charts");
@@ -4506,6 +4789,10 @@ const FALLBACK_SETTINGS = {
     document.getElementById("viewGaps").classList.toggle("hidden", tab !== "gaps");
     document.getElementById("rangeControls").classList.toggle("hidden", tab === "compare");
     document.getElementById("chartOptionsRow").classList.toggle("hidden", tab !== "charts");
+    document.getElementById("btnToggleSummary").classList.toggle("hidden", tab !== "charts");
+    document.getElementById("btnZoomBack").classList.toggle("hidden", tab !== "charts");
+    renderCollapsibleState();
+    syncRangeInputs();
   }
 
   function renderActiveView() {
@@ -4662,17 +4949,9 @@ const FALLBACK_SETTINGS = {
       state.compareFiltersCollapsed = !state.compareFiltersCollapsed;
       renderCollapsibleState();
     });
-    const toggleSummary = () => {
+    document.getElementById("btnToggleSummary").addEventListener("click", () => {
       state.summaryCollapsed = !state.summaryCollapsed;
       renderCollapsibleState();
-    };
-    const btnSummary = document.getElementById("btnToggleSummary");
-    btnSummary.addEventListener("click", toggleSummary);
-    btnSummary.addEventListener("keydown", e => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        toggleSummary();
-      }
     });
 
     document.getElementById("btnChooseFolder").addEventListener("click", () => inputFolder.click());
@@ -4730,17 +5009,24 @@ const FALLBACK_SETTINGS = {
       });
     });
 
-    // Range presets & pan/zoom
+    // Range presets & pan/zoom/undo/timeline slider
     document.querySelectorAll("#presetGroup .preset-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        applyPresetRange(btn.dataset.preset, false);
+        applyPresetRange(btn.dataset.preset, true, true);
         renderActiveView();
       });
     });
+    document.getElementById("btnZoomBack").addEventListener("click", undoZoom);
     document.getElementById("btnPanLeft").addEventListener("click", () => panRange(-1));
     document.getElementById("btnPanRight").addEventListener("click", () => panRange(1));
     document.getElementById("btnZoomIn").addEventListener("click", () => zoomRange(0.5));
     document.getElementById("btnZoomOut").addEventListener("click", () => zoomRange(2));
+    document.getElementById("timelineSlider").addEventListener("input", e => {
+      const val = Number(e.target.value);
+      if (Number.isFinite(val)) {
+        slideTimelineToFraction(val / 1000);
+      }
+    });
 
     document.getElementById("btnApplyRange").addEventListener("click", () => {
       const s = fromDatetimeLocalValue(document.getElementById("rangeStart").value);
@@ -4749,8 +5035,10 @@ const FALLBACK_SETTINGS = {
         showToast("End date must be after start date.");
         return;
       }
-      state.rangeStart = s;
-      state.rangeEnd = e;
+      pushZoomHistory();
+      const clamped = clampRangeToData(s, e, false);
+      state.rangeStart = clamped.start;
+      state.rangeEnd = clamped.end;
       state.activePreset = null;
       syncRangeInputs();
       renderActiveView();
@@ -4906,8 +5194,12 @@ const FALLBACK_SETTINGS = {
       const meta = c ? chartInstances.get(c) : null;
       return meta ? { yAxisMin: meta.yAxisMin, yAxisMax: meta.yAxisMax } : null;
     },
+    getGlobalBounds,
+    authSessionKey: AUTH_SESSION_KEY,
     configureBackendForTest: (cfg) => {
       CFG.googleBackend = Object.assign({}, CFG.googleBackend, cfg || {});
+      sessionRestoreAttempted = false;
+      explicitlySignedOut = false;
       initGoogleSignIn();
       renderAll();
     }

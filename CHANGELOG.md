@@ -5,6 +5,37 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.07.00 (Prompt no. 7) — 2026-12-06
+
+### What Changed
+- **Stay signed in across page refreshes / version updates (zero `Code.gs` change; readings stay 100% RAM-only):**
+  - Caches **only** the short-lived Google Sign-In ID token (~1 hr) in `sessionStorage` (`sensor_analyzer_id_token`; never `localStorage`, and never any sensor readings).
+  - On page load, if an unexpired ID token exists in `sessionStorage`, automatically restores the Drive session without forcing a re-click. If expired or rejected by `Code.gs` (`ACCESS_DENIED`, `TOKEN_EXPIRED`, `UNAUTHORIZED`), clears `sessionStorage` cleanly and shows Sign-In.
+  - Enabled Google Identity Services `auto_select: true` (One Tap) when not explicitly signed out so reloads after expiry can silently re-authenticate when signed into Chrome. Clicking **Sign Out** clears `sessionStorage`, calls `google.accounts.id.disableAutoSelect()`, and wipes RAM.
+  - Updated `NOTES.md` Section 8 to document the RAM-only readings rule alongside short-lived `sessionStorage` auth token caching.
+- **Clamped zoom/pan + Undo zoom + smooth horizontal timeline pan slider (Charts mode):**
+  - Strictly clamps all presets, `◀`/`▶` pan, `＋`/`－` zoom, highlight drag-zoom, custom `Apply`, Gaps `View` jump, and slider moves inside real loaded data bounds `[dataMin, dataMax]` so charts never drift into empty days past the data (disabling `◀`/`▶` at edges).
+  - Added a zoom history stack (`state.zoomHistory`) and compact **`↩ Back`** (`SETTINGS.text.btnZoomBack`) button in the sticky bar so every zoom step can be undone in 1 tap (`All` resets to `[dataMin, dataMax]` and clears history).
+  - Added a slim horizontal timeline scrubber / pan slider (`#timelineSlider`) inside the sticky bar (shown in Charts whenever zoomed narrower than full data span) to slide the zoomed window smoothly left/right across `[dataMin, dataMax]` while keeping window width constant.
+- **Ultra-compact frozen inline Summary strip inside `#rangeControls`:**
+  - Replaced the 4 tall scrolling Summary KPI cards with a single ultra-compact frozen inline 4-chip strip inside `#rangeControls` (1 slim row on desktop, 2 tight rows on phone), keeping Temp, RH, Dew Pt, and VPD `Avg` + `Min:`/`Max:` always visible while scrolling through charts, with 1-tap **`Summary ▴/▾`** toggle (`SETTINGS.layout.summaryCollapsed` Sheet-first override still supported).
+- Bumped displayed page version to `v00.07.00`. `apps-script/Code.gs` did **not** change (still `SENSOR SCRIPT 1`).
+
+### What Was Tested
+- `node tests/test_apps_script.js` — **PASSED** (`Code.gs` unchanged and verified).
+- `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 console/JS errors):
+  - Verified `localStorage` remains empty (`0` items) and `sessionStorage` holds **only** `sensor_analyzer_id_token` (0 sensor readings stored) during an active Drive session, auto-restores Drive & Sheet settings across a full `page.reload()` without re-clicking, and purges `sessionStorage` completely on **Sign Out** or `ACCESS_DENIED` rejection.
+  - Verified presets, pan (`◀`/`▶`), and repeated zoom-out clamp strictly inside `[minTs, maxTs]` with edge-disabled pan buttons.
+  - Verified mouse highlight drag-zoom zooms in accurately and **`↩ Back`** steps back cleanly to the exact pre-drag range (`All` clears history).
+  - Verified `#timelineSlider` slides the zoomed window smoothly to `minTs` and mid-range while keeping window width constant and clamped.
+  - Verified frozen inline Summary strip stays pinned inside `#rangeControls` on scroll at both desktop (`1280×900`) and mobile (`390×844`) with `0px` horizontal overflow, plus visual screenshot inspection of desktop & mobile top/scrolled views.
+  - All existing GAPS STAY GAPS, Avg line (Temp + Dew Pt), Dew Point comfort band Y-axis, sliding crosshair pill, Compare Dates sticky bar & 4-chart `"All"`, Stats, Gaps, and mocked Drive tests remain passing.
+
+### What Is Left
+- Ready for the next prompt on `Sensor Analyzer Brain > Prompts`.
+
+---
+
 ## v00.06.01 (Prompt no. 6) — 2026-12-06
 
 ### What Changed

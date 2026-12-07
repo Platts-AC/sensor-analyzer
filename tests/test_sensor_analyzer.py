@@ -95,17 +95,20 @@ def run_local_tests(browser, files, expected_alpha_11h):
 
     page.goto(INDEX_URL)
     version_text = page.locator("#versionBadge").text_content().strip()
-    assert version_text == "v00.06.01", f"Expected v00.06.01, got {version_text}"
+    assert version_text == "v00.07.00", f"Expected v00.07.00, got {version_text}"
     assert page.locator("#driveSignInBox").is_visible(), "Google Sign-In box should be visible when SETTINGS.googleBackend is wired"
 
     # 1. Load 3 made-up CSVs (2 overlapping for Test Alpha + 1 continuous for Test Beta)
     page.set_input_files("#inputFiles", files)
     page.wait_for_selector("#workspace:not(.hidden)")
 
-    # 1b. Verify compact defaults: Account/Files drawer & Filters collapsed, Summary expanded, sticky bar pinned on scroll
+    # 1b. Verify compact defaults: Account/Files drawer & Filters collapsed, frozen inline Summary expanded inside #rangeControls
     assert page.locator("#accountDrawer").is_hidden(), "Account/Files drawer should start collapsed"
     assert page.locator("#filtersPanel").is_hidden(), "Filters panel should start collapsed"
-    assert page.locator("#kpiGrid").is_visible(), "Summary KPI strip should start expanded"
+    assert page.locator("#kpiGrid").is_visible(), "Frozen inline Summary strip should start expanded"
+    assert page.evaluate("() => document.getElementById('rangeControls').contains(document.getElementById('summarySection'))"), (
+        "Summary strip must live inside #rangeControls so it stays frozen on scroll"
+    )
 
     # Toggle Account/Files drawer open & closed
     page.click("#btnAccountDrawer")
@@ -120,25 +123,104 @@ def run_local_tests(browser, files, expected_alpha_11h):
     page.click("#btnToggleSummary")
     assert page.locator("#kpiGrid").is_visible()
 
-    # Verify sticky bar stays pinned at top when scrolling down on desktop
+    # Verify sticky bar AND inline Summary strip stay pinned at top when scrolling down on desktop
     page.evaluate("() => window.scrollTo(0, 500)")
     page.wait_for_timeout(80)
-    sticky_top_desktop = page.evaluate("() => document.getElementById('rangeControls').getBoundingClientRect().top")
-    assert -1 <= sticky_top_desktop <= 2, f"Sticky bar did not stay pinned on desktop scroll: top={sticky_top_desktop}"
+    sticky_rect = page.evaluate(
+        """() => {
+        const bar = document.getElementById('rangeControls').getBoundingClientRect();
+        const sum = document.getElementById('summarySection').getBoundingClientRect();
+        return { barTop: bar.top, barBottom: bar.bottom, sumTop: sum.top, sumBottom: sum.bottom };
+    }"""
+    )
+    assert -1 <= sticky_rect["barTop"] <= 2, f"Sticky bar did not stay pinned on desktop scroll: {sticky_rect}"
+    assert sticky_rect["sumTop"] >= sticky_rect["barTop"] and sticky_rect["sumBottom"] <= sticky_rect["barBottom"] + 2, (
+        f"Inline Summary strip did not stay frozen inside sticky bar: {sticky_rect}"
+    )
     page.evaluate("() => window.scrollTo(0, 0)")
 
-    # Verify active date range badge updates live on preset click & pan
+    # 1c. Clamped zoom/pan + Undo zoom + horizontal timeline pan slider
+    bounds = page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getGlobalBounds()")
+    min_ts, max_ts = bounds["minTs"], bounds["maxTs"]
+    # Initial 1W preset on 48h synthetic data is strictly clamped to [min_ts, max_ts]
+    st0 = page.evaluate("() => ({ s: window.__SENSOR_ANALYZER_TEST__.getState().rangeStart, e: window.__SENSOR_ANALYZER_TEST__.getState().rangeEnd })")
+    assert st0["s"] >= min_ts and st0["e"] <= max_ts, f"Initial preset drifted past data bounds: {st0} vs {bounds}"
+    assert page.locator("#btnPanLeft").is_disabled() and page.locator("#btnPanRight").is_disabled()
+    assert page.locator("#btnZoomBack").is_disabled()
+    assert page.locator("#timelineScrubberRow").is_hidden()
+
+    # Zoom to 1H -> timeline slider appears, Undo Back enabled, right pan disabled at maxTs, left pan enabled
     range_before = page.locator("#activeRangeLabel").text_content().strip()
     page.click('#presetGroup [data-preset="1H"]')
     page.wait_for_timeout(60)
     range_1h = page.locator("#activeRangeLabel").text_content().strip()
     assert range_1h != range_before and "–" in range_1h, f"Active range label did not update on 1H preset: {range_before} -> {range_1h}"
+    assert page.locator("#timelineScrubberRow").is_visible(), "Timeline pan slider should appear when zoomed in"
+    assert not page.locator("#btnZoomBack").is_disabled(), "Undo Back should be enabled after zooming to 1H"
+    assert page.locator("#btnPanRight").is_disabled(), "Right pan should be disabled at maxTs edge"
+
+    # Pan left stays clamped & updates label
     page.click("#btnPanLeft")
     page.wait_for_timeout(60)
     range_panned = page.locator("#activeRangeLabel").text_content().strip()
     assert range_panned != range_1h, f"Active range label did not update on pan left: {range_1h} -> {range_panned}"
 
-    # 2. Verify KPI cards clearly label Avg alongside Min and Max
+    # Horizontal timeline slider smoothly shifts window left/right while keeping exact window width and clamping inside [minTs, maxTs]
+    span_before_slide = page.evaluate("() => { const st = window.__SENSOR_ANALYZER_TEST__.getState(); return st.rangeEnd - st.rangeStart; }")
+    page.locator("#timelineSlider").evaluate(
+        """el => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); }"""
+    )
+    page.wait_for_timeout(60)
+    st_slide_left = page.evaluate("() => ({ s: window.__SENSOR_ANALYZER_TEST__.getState().rangeStart, e: window.__SENSOR_ANALYZER_TEST__.getState().rangeEnd })")
+    assert abs(st_slide_left["s"] - min_ts) <= 60_000, f"Slider at 0 did not land at minTs: {st_slide_left} vs {min_ts}"
+    assert abs((st_slide_left["e"] - st_slide_left["s"]) - span_before_slide) <= 60_000, "Slider changed window width"
+    assert page.locator("#btnPanLeft").is_disabled(), "Left pan should be disabled at minTs edge"
+
+    page.locator("#timelineSlider").evaluate(
+        """el => { el.value = '500'; el.dispatchEvent(new Event('input', { bubbles: true })); }"""
+    )
+    page.wait_for_timeout(60)
+    st_slide_mid = page.evaluate("() => ({ s: window.__SENSOR_ANALYZER_TEST__.getState().rangeStart, e: window.__SENSOR_ANALYZER_TEST__.getState().rangeEnd })")
+    assert st_slide_mid["s"] > min_ts and st_slide_mid["e"] < max_ts
+    assert abs((st_slide_mid["e"] - st_slide_mid["s"]) - span_before_slide) <= 60_000
+
+    # Highlight drag-zoom on canvas -> Undo Back steps cleanly back to exact pre-drag range
+    pre_drag = page.evaluate("() => ({ s: window.__SENSOR_ANALYZER_TEST__.getState().rangeStart, e: window.__SENSOR_ANALYZER_TEST__.getState().rangeEnd })")
+    drag_box = page.locator("#canvasTemp").bounding_box()
+    drag_y = drag_box["y"] + drag_box["height"] / 2
+    drag_x1 = drag_box["x"] + 54 + 0.25 * (drag_box["width"] - 54 - 14)
+    drag_x2 = drag_box["x"] + 54 + 0.65 * (drag_box["width"] - 54 - 14)
+    page.mouse.move(drag_x1, drag_y)
+    page.mouse.down()
+    page.mouse.move(drag_x2, drag_y, steps=5)
+    page.mouse.up()
+    page.wait_for_timeout(80)
+    post_drag = page.evaluate("() => ({ s: window.__SENSOR_ANALYZER_TEST__.getState().rangeStart, e: window.__SENSOR_ANALYZER_TEST__.getState().rangeEnd })")
+    assert (post_drag["e"] - post_drag["s"]) < (pre_drag["e"] - pre_drag["s"]) * 0.6, f"Drag-zoom did not zoom in: {pre_drag} -> {post_drag}"
+
+    # Undo zoom via '↩ Back' restores pre_drag cleanly
+    page.click("#btnZoomBack")
+    page.wait_for_timeout(80)
+    post_undo = page.evaluate("() => ({ s: window.__SENSOR_ANALYZER_TEST__.getState().rangeStart, e: window.__SENSOR_ANALYZER_TEST__.getState().rangeEnd })")
+    assert abs(post_undo["s"] - pre_drag["s"]) <= 2000 and abs(post_undo["e"] - pre_drag["e"]) <= 2000, (
+        f"Undo zoom did not restore pre-drag window: {pre_drag} vs {post_undo}"
+    )
+
+    # Repeated zoom-out clamps strictly to [minTs, maxTs] (never drifts into empty dates)
+    page.click("#btnToggleFilters")
+    for _ in range(8):
+        page.click("#btnZoomOut")
+    page.wait_for_timeout(80)
+    st_zoomed_out = page.evaluate("() => ({ s: window.__SENSOR_ANALYZER_TEST__.getState().rangeStart, e: window.__SENSOR_ANALYZER_TEST__.getState().rangeEnd })")
+    assert st_zoomed_out["s"] == min_ts and st_zoomed_out["e"] == max_ts, (
+        f"Zoom-out drifted outside [minTs, maxTs]: {st_zoomed_out} vs {bounds}"
+    )
+    page.click('#presetGroup [data-preset="ALL"]')
+    page.wait_for_timeout(60)
+    assert page.locator("#btnZoomBack").is_disabled(), "All preset should clear Undo zoom history"
+    page.click("#btnToggleFilters")
+
+    # 2. Verify inline Summary chips clearly label Avg alongside Min and Max
     kpi_cards = page.locator("#kpiGrid .kpi-card")
     assert kpi_cards.count() == 4
     for i in range(4):
@@ -554,11 +636,20 @@ def run_local_tests(browser, files, expected_alpha_11h):
     overflow_collapsed = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
     assert overflow_collapsed <= 1, f"Mobile horizontal overflow (collapsed): {overflow_collapsed}px"
 
-    # Scroll down on mobile and assert sticky bar stays pinned at top
+    # Scroll down on mobile and assert sticky bar AND inline Summary strip stay pinned at top
     page.evaluate("() => window.scrollTo(0, 450)")
     page.wait_for_timeout(80)
-    sticky_top_mobile = page.evaluate("() => document.getElementById('rangeControls').getBoundingClientRect().top")
-    assert -1 <= sticky_top_mobile <= 2, f"Sticky bar did not stay pinned on mobile scroll: top={sticky_top_mobile}"
+    mob_sticky = page.evaluate(
+        """() => {
+        const bar = document.getElementById('rangeControls').getBoundingClientRect();
+        const sum = document.getElementById('summarySection').getBoundingClientRect();
+        return { barTop: bar.top, barBottom: bar.bottom, sumTop: sum.top, sumBottom: sum.bottom };
+    }"""
+    )
+    assert -1 <= mob_sticky["barTop"] <= 2, f"Sticky bar did not stay pinned on mobile scroll: {mob_sticky}"
+    assert mob_sticky["sumTop"] >= mob_sticky["barTop"] and mob_sticky["sumBottom"] <= mob_sticky["barBottom"] + 2, (
+        f"Inline Summary strip did not stay frozen inside mobile sticky bar: {mob_sticky}"
+    )
     page.evaluate("() => window.scrollTo(0, 0)")
 
     # Mobile hover sliding pill stays strictly clamped within plot bounds
@@ -687,6 +778,7 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
     page.on("pageerror", lambda err: console_errors.append(str(err)))
     page.route("https://accounts.google.com/**", lambda route: route.fulfill(status=200, content_type="application/javascript", body=""))
+    page.route("https://script.google.com/macros/s/**", mock_apps_script_route)
     page.route(MOCK_WEBAPP_URL, mock_apps_script_route)
 
     page.goto(INDEX_URL)
@@ -705,13 +797,14 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     # Sign-in box should appear when backend is configured
     assert page.locator("#driveSignInBox").is_visible()
 
-    # Case A: Unauthorized user -> error banner shown, zero sensors loaded
+    # Case A: Unauthorized user -> error banner shown, zero sensors loaded, zero storage written
     page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.handleGoogleCredentialResponse({ credential: "mock_token_denied" })')
     page.wait_for_selector("#authErrorBanner:not(.hidden)")
     assert "Access denied" in page.locator("#authErrorText").text_content()
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getState().sensors.size") == 0
+    assert page.evaluate("() => window.localStorage.length + window.sessionStorage.length") == 0
 
-    # Case B: Authorized full-access user -> batched load, Sheet settings override code defaults, zero device storage
+    # Case B: Authorized full-access user -> batched load, Sheet settings override code defaults, ONLY auth token in sessionStorage (zero readings on device)
     batch_calls.clear()
     page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.handleGoogleCredentialResponse({ credential: "mock_token_owner" })')
     page.wait_for_selector("#workspace:not(.hidden)")
@@ -743,17 +836,38 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert "comfort" not in page.locator("#cmpSub_dew").text_content().lower()
     assert "comfort 0.8–1.2 kpa" in page.locator("#cmpSub_vpd").text_content().lower()
     page.click("#tabCharts")
-    assert page.evaluate("() => window.localStorage.length + window.sessionStorage.length") == 0
+
+    # Verify DATA RULE storage invariant: 0 localStorage, sessionStorage holds ONLY the short-lived auth token (zero sensor readings)
+    storage_audit = page.evaluate(
+        """() => ({
+        localLen: window.localStorage.length,
+        sessionKeys: Object.keys(window.sessionStorage),
+        sessionToken: window.sessionStorage.getItem(window.__SENSOR_ANALYZER_TEST__.authSessionKey)
+    })"""
+    )
+    assert storage_audit["localLen"] == 0, f"localStorage must remain empty: {storage_audit}"
+    assert storage_audit["sessionKeys"] == ["sensor_analyzer_id_token"], f"Only ID token may be in sessionStorage: {storage_audit}"
+    assert storage_audit["sessionToken"] == "mock_token_owner"
+
+    # Case B2: Reload page -> Drive session auto-restores cleanly from sessionStorage without re-clicking Sign-In!
+    page.reload()
+    page.wait_for_selector("#workspace:not(.hidden)")
+    page.wait_for_selector("#driveProgressCard.hidden", state="attached")
+    assert page.locator("#txtTitle").text_content() == "Platts Sensor Dashboard", "Auto-restore on reload failed to reload Drive & Sheet settings"
+    assert "Hallway Alpha" in page.locator("#sensorStrip").text_content()
 
     # Open Account/Files drawer to inspect user info and Sign Out
     page.click("#btnAccountDrawer")
     assert page.locator("#accountDrawer").is_visible()
     assert "Owner" in page.locator("#authUserInfo").text_content()
 
-    # Case C: Sign Out clears readings from RAM and resets Sheet overrides back to code defaults
+    # Case C: Sign Out clears readings from RAM, clears sessionStorage completely, and resets Sheet overrides back to code defaults
     page.click("#btnSignOut")
     page.wait_for_selector("#emptyState:not(.hidden)")
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getState().sensors.size") == 0
+    assert page.evaluate("() => window.localStorage.length + window.sessionStorage.length") == 0, (
+        "Sign Out must clear sessionStorage token completely"
+    )
     assert page.locator("#txtTitle").text_content() == "Sensor Analyzer"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().avgLine.enabled") is True
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().layout.summaryCollapsed") is False
@@ -761,6 +875,13 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().comfort.showDewBand") is True
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().comfort.showVpdBand") is False
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().chartOrder.compare") == ["temp", "rh", "dew", "vpd"]
+
+    # Case C2: Revoked/denied token in sessionStorage on reload -> cleared cleanly, shows Sign-In & Access denied
+    page.evaluate('() => window.sessionStorage.setItem("sensor_analyzer_id_token", "mock_token_denied")')
+    page.reload()
+    page.wait_for_selector("#authErrorBanner:not(.hidden)")
+    assert "Access denied" in page.locator("#authErrorText").text_content()
+    assert page.evaluate("() => window.sessionStorage.length") == 0, "Rejected token must be purged from sessionStorage"
 
     # Case D: Sensor-restricted viewer -> sees ONLY Test Alpha (renamed Hallway Alpha), never Test Beta
     page.evaluate(
@@ -778,7 +899,8 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     sensors_loaded = page.evaluate("() => Array.from(window.__SENSOR_ANALYZER_TEST__.getState().sensors.keys())")
     assert sensors_loaded == ["Test Alpha"], f"Restricted user should only see Test Alpha, got {sensors_loaded}"
     assert "Sensors: Test Alpha" in page.locator("#authUserInfo").text_content()
-    assert page.evaluate("() => window.localStorage.length + window.sessionStorage.length") == 0
+    assert page.evaluate("() => window.localStorage.length") == 0
+    assert page.evaluate("() => Object.keys(window.sessionStorage)") == ["sensor_analyzer_id_token"]
 
     assert not console_errors, f"Drive backend test console/JS errors: {console_errors}"
     context.close()
@@ -793,7 +915,7 @@ def run_tests():
             run_mocked_drive_backend_tests(browser, csv_contents)
             browser.close()
 
-    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.06.01)!")
+    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.07.00)!")
 
 
 if __name__ == "__main__":
