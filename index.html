@@ -1398,7 +1398,7 @@
   <header class="header">
     <div class="brand">
       <h1 id="txtTitle">Sensor Analyzer</h1>
-      <span class="version-badge" id="versionBadge">v00.10.00</span>
+      <span class="version-badge" id="versionBadge">v00.11.00</span>
     </div>
     <div class="header-actions">
       <div class="segmented" role="group" aria-label="Temperature Unit">
@@ -1557,6 +1557,7 @@
           <label class="toggle-pill"><input type="checkbox" id="chkGaps" checked> <span id="lblOptGaps">Gap markers</span></label>
           <label class="toggle-pill"><input type="checkbox" id="chkComfort" checked> <span id="lblOptComfort">Comfort bands</span></label>
           <label class="toggle-pill"><input type="checkbox" id="chkAvgLine" checked> <span id="lblOptAvgLine">Avg line</span></label>
+          <label class="toggle-pill"><input type="checkbox" id="chkRunningAvg"> <span id="lblOptRunningAvg">Running avg</span></label>
         </div>
       </div>
     </section>
@@ -1837,6 +1838,26 @@
         </label>
       </div>
       <div class="field" style="grid-column:1/-1;border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
+        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);">
+          <input type="checkbox" id="setShowRunningAvg">
+          <span id="lblSetShowRunningAvg">Show cumulative / running average overlay on charts</span>
+        </label>
+      </div>
+      <div class="field" style="grid-column:1/-1;">
+        <label>Running Average Mode (Charts)</label>
+        <select id="setRunningAvgMode">
+          <option value="cumulative">Cumulative (window-to-date)</option>
+          <option value="daily">Day-by-day average</option>
+        </select>
+      </div>
+      <div class="field" style="grid-column:1/-1;border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
+        <label>Crosshair Readout Layout (Charts)</label>
+        <select id="setPillLayout">
+          <option value="vertical">Compact vertical card beside crosshair</option>
+          <option value="horizontal">Horizontal pill above chart</option>
+        </select>
+      </div>
+      <div class="field" style="grid-column:1/-1;">
         <label>Sliding Crosshair Pill Mode (Charts)</label>
         <select id="setPillMode">
           <option value="all">Unified (show all selected metrics on hovered chart)</option>
@@ -1924,7 +1945,7 @@
    Code defaults below act ONLY as fallbacks if a key is omitted.
    ============================================================================ */
 const SETTINGS = {
-  version: "v00.10.00",
+  version: "v00.11.00",
   googleBackend: {
     clientId: "518028041919-d6dir799lk0ml484ni3l6fuapj404dij.apps.googleusercontent.com",
     webAppUrl: "https://script.google.com/macros/s/AKfycbxBUOYLecKap83XcAKbXeqMWZQqurBCjRaD6AEVUOzmLBcSzzrgOXM02KMxYsgMX-ts/exec",
@@ -1949,9 +1970,17 @@ const SETTINGS = {
     alpha: 0.85,
     showLineTag: true            // Small "Avg" tag near the left edge of each dashed line
   },
+  runningAvg: {
+    enabled: false,              // Toggleable cumulative / day-by-day running average overlay on Charts
+    mode: "cumulative",          // "cumulative" (window-to-date) or "daily" (day-by-day average)
+    dash: [6, 2, 2, 2],          // Dash-dot pattern for cumulative curve
+    lineWidth: 2,
+    alpha: 0.92
+  },
   crosshairPill: {
-    mode: "all",                 // "all" (unified pill on hovered chart) or "per-chart"
-    metrics: ["temp", "dew", "rh", "vpd"] // selectable & orderable metrics shown in unified pill
+    mode: "all",                 // "all" (unified readout on hovered chart) or "per-chart"
+    layout: "vertical",          // "vertical" (compact stacked card beside crosshair) or "horizontal"
+    metrics: ["temp", "dew", "rh", "vpd"] // selectable & orderable metrics shown in readout
   },
   layout: {
     accountDrawerCollapsed: true,  // Tuck Account/Files drawer behind header button
@@ -2052,9 +2081,11 @@ const SETTINGS = {
     optGaps: "Gap markers",
     optComfort: "Comfort bands",
     optAvgLine: "Avg line",
+    optRunningAvg: "Running avg",
     setShowDewBand: "Show Dew Point comfort band",
     setShowVpdBand: "Show VPD comfort band",
     setShowAvgLine: "Show horizontal dashed Avg line on charts",
+    setShowRunningAvg: "Show cumulative / running average overlay on charts",
     cmpMetricAll: "All (Temp, RH, Dew Pt, VPD)",
     labelAvg: "Avg",
     labelMin: "Min",
@@ -2090,12 +2121,13 @@ const SETTINGS = {
    FALLBACK SETTINGS (used only if a key is missing from SETTINGS / Sheet)
    ============================================================================ */
 const FALLBACK_SETTINGS = {
-  version: "v00.10.00",
+  version: "v00.11.00",
   googleBackend: { clientId: "", webAppUrl: "", batchMaxBytes: 4194304, batchMaxFiles: 10, maxConcurrentBatches: 2 },
   units: { temp: "F", vpd: "kPa" },
   gap: { expectedIntervalSec: 60, lineBreakMultiplier: 1.5, listMinMinutes: 5, showGapBandsOnChart: true },
   avgLine: { enabled: true, dash: [6, 4], lineWidth: 1.5, alpha: 0.85, showLineTag: true },
-  crosshairPill: { mode: "all", metrics: ["temp", "dew", "rh", "vpd"] },
+  runningAvg: { enabled: false, mode: "cumulative", dash: [6, 2, 2, 2], lineWidth: 2, alpha: 0.92 },
+  crosshairPill: { mode: "all", layout: "vertical", metrics: ["temp", "dew", "rh", "vpd"] },
   layout: { accountDrawerCollapsed: true, filtersCollapsed: true, compareFiltersCollapsed: true, summaryCollapsed: false },
   chartOrder: { charts: ["temp", "rh", "vpd"], compare: ["temp", "rh", "dew", "vpd"] },
   defaults: { rangePreset: "1W", activeTab: "charts", showTemp: true, showDewPoint: true, showRh: true, showVpd: true, showComfortBands: true, compareDurationHours: 24 },
@@ -2125,8 +2157,8 @@ const FALLBACK_SETTINGS = {
     tabCharts: "Charts", tabCompare: "Compare Dates", tabStats: "Stats", tabGaps: "Gaps", tabCycles: "Cycles",
     rangeFrom: "From", rangeTo: "To", btnApply: "Apply",
     optTemp: "Temp", optDew: "Dew Pt", optRh: "RH", optVpd: "VPD", optGaps: "Gap markers", optComfort: "Comfort bands",
-    optAvgLine: "Avg line", setShowDewBand: "Show Dew Point comfort band", setShowVpdBand: "Show VPD comfort band",
-    setShowAvgLine: "Show horizontal dashed Avg line on charts", cmpMetricAll: "All (Temp, RH, Dew Pt, VPD)",
+    optAvgLine: "Avg line", optRunningAvg: "Running avg", setShowDewBand: "Show Dew Point comfort band", setShowVpdBand: "Show VPD comfort band",
+    setShowAvgLine: "Show horizontal dashed Avg line on charts", setShowRunningAvg: "Show cumulative / running average overlay on charts", cmpMetricAll: "All (Temp, RH, Dew Pt, VPD)",
     labelAvg: "Avg", labelMin: "Min", labelMax: "Max",
     chartTemp: "Temperature", chartDew: "Dew Point", chartRh: "Relative Humidity", chartVpd: "VPD",
     chartHint: "Drag to zoom · Tap/hover to read",
@@ -2244,6 +2276,7 @@ const FALLBACK_SETTINGS = {
     showGapBands: CFG.gap.showGapBandsOnChart,
     showComfort: CFG.defaults.showComfortBands,
     showAvgLine: CFG.avgLine.enabled,
+    showRunningAvg: Boolean(CFG.runningAvg && CFG.runningAvg.enabled),
     accountDrawerCollapsed: CFG.layout.accountDrawerCollapsed,
     filtersCollapsed: CFG.layout.filtersCollapsed,
     compareFiltersCollapsed: CFG.layout.compareFiltersCollapsed,
@@ -2771,6 +2804,7 @@ const FALLBACK_SETTINGS = {
     state.showGapBands = CFG.gap.showGapBandsOnChart;
     state.showComfort = CFG.defaults.showComfortBands;
     state.showAvgLine = CFG.avgLine.enabled;
+    state.showRunningAvg = Boolean(CFG.runningAvg && CFG.runningAvg.enabled);
     state.accountDrawerCollapsed = CFG.layout.accountDrawerCollapsed;
     state.filtersCollapsed = CFG.layout.filtersCollapsed;
     state.compareFiltersCollapsed = CFG.layout.compareFiltersCollapsed;
@@ -3009,6 +3043,7 @@ const FALLBACK_SETTINGS = {
     CFG = deepMerge(FALLBACK_SETTINGS, typeof SETTINGS !== "undefined" ? SETTINGS : {});
     state.unitTemp = CFG.units.temp;
     state.showAvgLine = CFG.avgLine.enabled;
+    state.showRunningAvg = Boolean(CFG.runningAvg && CFG.runningAvg.enabled);
     state.accountDrawerCollapsed = CFG.layout.accountDrawerCollapsed;
     state.filtersCollapsed = CFG.layout.filtersCollapsed;
     state.compareFiltersCollapsed = CFG.layout.compareFiltersCollapsed;
@@ -3775,6 +3810,107 @@ const FALLBACK_SETTINGS = {
     return fmtShortDate(t);
   }
 
+  function computeRunningAvgSegments(ts, vals, xMin, xMax, breakMs, mode) {
+    const normMode = String(mode || "cumulative").trim().toLowerCase() === "daily" ? "daily" : "cumulative";
+    if (!ts || !vals || !ts.length || !Number.isFinite(xMin) || !Number.isFinite(xMax) || xMax <= xMin) {
+      return { mode: normMode, segments: [], dailyStats: [] };
+    }
+    const i0 = lowerBound(ts, xMin);
+    const i1 = upperBound(ts, xMax);
+    if (i1 <= i0) return { mode: normMode, segments: [], dailyStats: [] };
+
+    if (normMode === "daily") {
+      // Group strictly real readings inside [xMin, xMax] by UTC calendar day (sensor local clock)
+      const dayMap = new Map();
+      for (let i = i0; i < i1; i++) {
+        const v = vals[i];
+        if (!Number.isFinite(v)) continue;
+        const t = ts[i];
+        const dayKey = Math.floor(t / 86400000);
+        let acc = dayMap.get(dayKey);
+        if (!acc) {
+          acc = { dayKey, sum: 0, count: 0, minTs: t, maxTs: t };
+          dayMap.set(dayKey, acc);
+        }
+        acc.sum += v;
+        acc.count += 1;
+        if (t > acc.maxTs) acc.maxTs = t;
+      }
+      const dailyStats = [];
+      for (const acc of dayMap.values()) {
+        if (acc.count > 0) {
+          dailyStats.push({
+            dayKey: acc.dayKey,
+            avg: acc.sum / acc.count,
+            count: acc.count,
+            minTs: acc.minTs,
+            maxTs: acc.maxTs
+          });
+        }
+      }
+      // Build contiguous non-gap horizontal segments per day (GAPS STAY GAPS; never bridge gaps or midnight)
+      const segments = [];
+      let curX = [];
+      let curY = [];
+      let curDay = null;
+      let prevTs = null;
+      const flush = () => {
+        if (curX.length) {
+          segments.push({ x: Float64Array.from(curX), y: Float64Array.from(curY), dayKey: curDay });
+          curX = [];
+          curY = [];
+        }
+      };
+      for (let i = i0; i < i1; i++) {
+        const v = vals[i];
+        if (!Number.isFinite(v)) { flush(); prevTs = null; continue; }
+        const t = ts[i];
+        const dayKey = Math.floor(t / 86400000);
+        const acc = dayMap.get(dayKey);
+        if (!acc || !acc.count) continue;
+        if (prevTs !== null && (dayKey !== curDay || (t - prevTs) > breakMs)) {
+          flush();
+        }
+        curDay = dayKey;
+        curX.push(t);
+        curY.push(acc.sum / acc.count);
+        prevTs = t;
+      }
+      flush();
+      return { mode: "daily", segments, dailyStats };
+    }
+
+    // Cumulative mode: evolving arithmetic mean of all real readings in [xMin, t], breaking cleanly on gaps > breakMs
+    const segments = [];
+    let sum = 0;
+    let count = 0;
+    let curX = [];
+    let curY = [];
+    let prevTs = null;
+    const flush = () => {
+      if (curX.length) {
+        segments.push({ x: Float64Array.from(curX), y: Float64Array.from(curY) });
+        curX = [];
+        curY = [];
+      }
+    };
+    for (let i = i0; i < i1; i++) {
+      const v = vals[i];
+      if (!Number.isFinite(v)) { flush(); prevTs = null; continue; }
+      const t = ts[i];
+      if (prevTs !== null && (t - prevTs) > breakMs) {
+        flush();
+      }
+      sum += v;
+      count += 1;
+      curX.push(t);
+      curY.push(sum / count);
+      prevTs = t;
+    }
+    flush();
+    return { mode: "cumulative", segments, dailyStats: [] };
+  }
+
   function renderCanvasChart(canvas, spec) {
     const wrap = canvas.parentElement;
     const rect = wrap.getBoundingClientRect();
@@ -3806,7 +3942,7 @@ const FALLBACK_SETTINGS = {
     // Save layout metadata for pointer interactions and diagnostics
     const instanceMeta = {
       spec, pad, plotW, plotH, cssW, cssH,
-      avgLines: [], slidingPill: null, yAxisMin: null, yAxisMax: null
+      avgLines: [], runningAvgSeries: [], slidingPill: null, yAxisMin: null, yAxisMax: null
     };
     chartInstances.set(canvas, instanceMeta);
 
@@ -4109,6 +4245,99 @@ const FALLBACK_SETTINGS = {
       ctx.restore();
     }
 
+    // 6a. Toggleable cumulative / day-by-day running average overlay (strictly real readings; breaks on gaps)
+    if (spec.showRunningAvg && !isElapsed) {
+      const runCfg = (CFG.runningAvg && typeof CFG.runningAvg === "object")
+        ? CFG.runningAvg
+        : FALLBACK_SETTINGS.runningAvg;
+      const runMode = String(spec.runningAvgMode || runCfg.mode || "cumulative").trim().toLowerCase() === "daily"
+        ? "daily"
+        : "cumulative";
+      const dashPat = Array.isArray(runCfg.dash) && runCfg.dash.length ? runCfg.dash : [6, 2, 2, 2];
+      const baseAlpha = runCfg.alpha !== undefined ? runCfg.alpha : 0.92;
+      const baseWidth = runCfg.lineWidth || 2;
+      const renderedRunAvg = [];
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.left, pad.top, plotW, plotH);
+      ctx.clip();
+
+      for (const ser of seriesList) {
+        const res = computeRunningAvgSegments(ser.x, ser.y, xMin, xMax, ser.breakMs, runMode);
+        if (!res.segments.length) continue;
+
+        const lw = ser.dashed ? Math.max(1.4, baseWidth - 0.5) : baseWidth;
+        const alpha = ser.dashed ? Math.min(0.78, baseAlpha) : baseAlpha;
+        let totalPts = 0;
+        const segSummaries = [];
+
+        for (const seg of res.segments) {
+          totalPts += seg.x.length;
+          segSummaries.push({
+            startTs: seg.x[0],
+            endTs: seg.x[seg.x.length - 1],
+            firstVal: seg.y[0],
+            lastVal: seg.y[seg.y.length - 1],
+            count: seg.x.length,
+            dayKey: seg.dayKey !== undefined ? seg.dayKey : null
+          });
+
+          // Crisp white halo underneath so running-average curve stands out cleanly over raw lines
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+          ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+          ctx.lineWidth = lw + 1.8;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.setLineDash([]);
+          drawContiguousRun(ctx, seg.x, seg.y, 0, seg.x.length, toX, toY, pad.left, plotW);
+          ctx.restore();
+
+          // Distinct running-average curve (dash-dot in cumulative mode, crisp solid step in daily mode)
+          ctx.save();
+          ctx.strokeStyle = ser.color;
+          ctx.fillStyle = ser.color;
+          ctx.lineWidth = lw;
+          ctx.globalAlpha = alpha;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.setLineDash(runMode === "daily" ? [] : dashPat);
+          drawContiguousRun(ctx, seg.x, seg.y, 0, seg.x.length, toX, toY, pad.left, plotW);
+          if (runMode === "daily" && seg.x.length >= 2) {
+            // Subtle end-cap ticks to highlight calendar-day average steps
+            ctx.setLineDash([]);
+            ctx.lineWidth = Math.max(1.2, lw - 0.3);
+            const sx1 = toX(seg.x[0]);
+            const sx2 = toX(seg.x[seg.x.length - 1]);
+            const sy = toY(seg.y[0]);
+            ctx.beginPath();
+            ctx.moveTo(sx1, sy - 3.5); ctx.lineTo(sx1, sy + 3.5);
+            ctx.moveTo(sx2, sy - 3.5); ctx.lineTo(sx2, sy + 3.5);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        const firstSeg = res.segments[0];
+        const lastSeg = res.segments[res.segments.length - 1];
+        renderedRunAvg.push({
+          label: ser.label,
+          metric: ser.metric || metric,
+          mode: runMode,
+          segmentCount: res.segments.length,
+          pointCount: totalPts,
+          firstVal: firstSeg.y[0],
+          lastVal: lastSeg.y[lastSeg.y.length - 1],
+          dailyStats: res.dailyStats,
+          segments: segSummaries
+        });
+      }
+
+      ctx.restore();
+      instanceMeta.runningAvgSeries = renderedRunAvg;
+    }
+
     // 6b. Dynamic horizontal dashed Avg lines (drawn over series so always readable)
     if (avgLines.length) {
       const avgCfg = CFG.avgLine || FALLBACK_SETTINGS.avgLine;
@@ -4263,181 +4492,624 @@ const FALLBACK_SETTINGS = {
       ctx.fillText(formatAxisTimeTick(xt, xSpan, isElapsed), px, pad.top + plotH + 6);
     }
 
-    // 12. Sliding crosshair readout pill in the white strip [2, pad.top - 3] above the plot grid
+    // 12. Sliding crosshair readout (compact vertical stacked card OR horizontal top-strip pill)
     if (hoverX !== null && Number.isFinite(hoverX) && hoverX >= xMin && hoverX <= xMax) {
       const hx = toX(hoverX);
       const displayX = Math.round(hoverX / 60000) * 60000;
       const fullTimeStr = isElapsed ? fmtElapsed(displayX) : fmtDateTime(displayX, false);
       const compactTimeStr = (!isElapsed && fullTimeStr.length >= 16) ? fullTimeStr.slice(5) : fullTimeStr;
-      const hideTime = Boolean(spec.pillHideTime);
 
-      // Build candidate segment lists (richest -> compact -> fallback)
-      let candidates;
-      if (Array.isArray(spec.pillCandidates)) {
-        candidates = spec.pillCandidates;
+      if (spec.pillCard && spec.pillCard.sensors && spec.pillCard.sensors.length) {
+        instanceMeta.slidingPill = drawVerticalCrosshairCard(ctx, spec.pillCard, hx, fullTimeStr, compactTimeStr, pad, plotW, plotH);
       } else {
-        const nonDashed = seriesList.filter(s => !s.dashed);
-        const primarySeries = nonDashed.length ? nonDashed : seriesList;
-        const defaultSegs = [];
-        if (primarySeries.length >= 1 && primarySeries.length <= 2) {
-          for (const ser of primarySeries) {
-            const hit = lookupReadingAtX(ser.x, ser.y, hoverX, ser.breakMs, ser.stepMs, ser.origTs);
-            if (hit.status === "gap") {
-              defaultSegs.push({ color: ser.color, text: CFG.text.noReadingGap, isGap: true, isMuted: false });
-            } else if (hit.status === "none") {
-              defaultSegs.push({ color: ser.color, text: CFG.text.noReadingRange, isGap: false, isMuted: true });
-            } else {
-              defaultSegs.push({ color: ser.color, text: formatVal(hit.val, ser.metric || metric), isGap: false, isMuted: false });
+        const hideTime = Boolean(spec.pillHideTime);
+
+        // Build candidate segment lists (richest -> compact -> fallback)
+        let candidates;
+        if (Array.isArray(spec.pillCandidates)) {
+          candidates = spec.pillCandidates;
+        } else {
+          const nonDashed = seriesList.filter(s => !s.dashed);
+          const primarySeries = nonDashed.length ? nonDashed : seriesList;
+          const defaultSegs = [];
+          if (primarySeries.length >= 1 && primarySeries.length <= 2) {
+            for (const ser of primarySeries) {
+              const hit = lookupReadingAtX(ser.x, ser.y, hoverX, ser.breakMs, ser.stepMs, ser.origTs);
+              if (hit.status === "gap") {
+                defaultSegs.push({ color: ser.color, text: CFG.text.noReadingGap, isGap: true, isMuted: false });
+              } else if (hit.status === "none") {
+                defaultSegs.push({ color: ser.color, text: CFG.text.noReadingRange, isGap: false, isMuted: true });
+              } else {
+                defaultSegs.push({ color: ser.color, text: formatVal(hit.val, ser.metric || metric), isGap: false, isMuted: false });
+              }
+            }
+          }
+          candidates = defaultSegs.length ? [defaultSegs] : [];
+        }
+
+        ctx.save();
+        const pillY = 3;
+        const pillH = Math.max(18, pad.top - 7); // Spans [3, 24] when pad.top = 28 (strictly above grid)
+        const padX = 8;
+        const dotR = 3;
+        const dotGap = 4;
+        const itemGap = 7;
+        const fontBold = "700 10.5px system-ui, sans-serif";
+        const fontSemi = "600 10.5px system-ui, sans-serif";
+
+        const measureCandidate = (tStr, segs) => {
+          ctx.font = fontBold;
+          const tW = tStr ? ctx.measureText(tStr).width : 0;
+          let w = padX * 2 + tW;
+          const widths = [];
+          for (let i = 0; i < segs.length; i++) {
+            const seg = segs[i];
+            ctx.font = seg.isMuted ? fontSemi : fontBold;
+            const sw = ctx.measureText(seg.text).width;
+            widths.push(sw);
+            const needGap = (tStr || i > 0) ? itemGap : 0;
+            const dotW = seg.noDot ? 0 : (dotR * 2 + dotGap);
+            w += needGap + dotW + sw;
+          }
+          return { w, tW, widths };
+        };
+
+        const maxPillW = plotW - 4;
+        const preferredTime = hideTime ? "" : ((plotW < 420 && !isElapsed) ? compactTimeStr : fullTimeStr);
+        const timeVariants = hideTime
+          ? [""]
+          : (preferredTime === compactTimeStr ? [compactTimeStr] : [fullTimeStr, compactTimeStr]);
+
+        let chosenTime = preferredTime;
+        let chosenSegs = [];
+        let chosenMeasure = measureCandidate(chosenTime, []);
+        let pillModeOut = hideTime ? "value-only" : "time-only";
+
+        // Try richest candidate with full time, then compact time, then narrower candidates
+        outerPick:
+        for (let cIdx = 0; cIdx < candidates.length; cIdx++) {
+          const cand = candidates[cIdx];
+          if (!cand || !cand.length) continue;
+          for (const tv of timeVariants) {
+            const m = measureCandidate(tv, cand);
+            if (m.w <= maxPillW) {
+              chosenTime = tv;
+              chosenSegs = cand;
+              chosenMeasure = m;
+              pillModeOut = hideTime ? "value-only" : (cIdx === 0 ? "full" : "compact");
+              break outerPick;
             }
           }
         }
-        candidates = defaultSegs.length ? [defaultSegs] : [];
-      }
 
-      ctx.save();
-      const pillY = 3;
-      const pillH = Math.max(18, pad.top - 7); // Spans [3, 24] when pad.top = 28 (strictly above grid)
-      const padX = 8;
-      const dotR = 3;
-      const dotGap = 4;
-      const itemGap = 7;
-      const fontBold = "700 10.5px system-ui, sans-serif";
-      const fontSemi = "600 10.5px system-ui, sans-serif";
+        if (hideTime && !chosenSegs.length) {
+          // Non-hovered slim pill had nothing that fit -> stay clean with no pill
+          ctx.restore();
+          instanceMeta.slidingPill = { visible: false };
+        } else {
+          const pillW = Math.min(plotW, Math.ceil(chosenMeasure.w));
+          const leftBound = pad.left;
+          const rightBound = pad.left + plotW;
+          const pillX = Math.max(leftBound, Math.min(rightBound - pillW, Math.round(hx - pillW / 2)));
 
-      const measureCandidate = (tStr, segs) => {
-        ctx.font = fontBold;
-        const tW = tStr ? ctx.measureText(tStr).width : 0;
-        let w = padX * 2 + tW;
-        const widths = [];
-        for (let i = 0; i < segs.length; i++) {
-          const seg = segs[i];
-          ctx.font = seg.isMuted ? fontSemi : fontBold;
-          const sw = ctx.measureText(seg.text).width;
-          widths.push(sw);
-          const needGap = (tStr || i > 0) ? itemGap : 0;
-          const dotW = seg.noDot ? 0 : (dotR * 2 + dotGap);
-          w += needGap + dotW + sw;
-        }
-        return { w, tW, widths };
-      };
+          // Vertical connector stem from pill bottom to top plot gridline
+          const stemX = Math.round(Math.max(leftBound, Math.min(rightBound, hx))) + 0.5;
+          ctx.strokeStyle = CFG.colors.crosshair;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(stemX, pillY + pillH);
+          ctx.lineTo(stemX, pad.top);
+          ctx.stroke();
 
-      const maxPillW = plotW - 4;
-      const preferredTime = hideTime ? "" : ((plotW < 420 && !isElapsed) ? compactTimeStr : fullTimeStr);
-      const timeVariants = hideTime
-        ? [""]
-        : (preferredTime === compactTimeStr ? [compactTimeStr] : [fullTimeStr, compactTimeStr]);
+          // Rounded pill background & crisp border
+          const r = 6;
+          ctx.fillStyle = "#f8fafc";
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pillX + r, pillY);
+          ctx.lineTo(pillX + pillW - r, pillY);
+          ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + r);
+          ctx.lineTo(pillX + pillW, pillY + pillH - r);
+          ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - r, pillY + pillH);
+          ctx.lineTo(pillX + r, pillY + pillH);
+          ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - r);
+          ctx.lineTo(pillX, pillY + r);
+          ctx.quadraticCurveTo(pillX, pillY, pillX + r, pillY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
 
-      let chosenTime = preferredTime;
-      let chosenSegs = [];
-      let chosenMeasure = measureCandidate(chosenTime, []);
-      let pillModeOut = hideTime ? "value-only" : "time-only";
+          ctx.save();
+          ctx.clip();
+          const midY = pillY + pillH / 2 + 0.5;
+          let cx = pillX + padX;
+          const textParts = [];
 
-      // Try richest candidate with full time, then compact time, then narrower candidates
-      outerPick:
-      for (let cIdx = 0; cIdx < candidates.length; cIdx++) {
-        const cand = candidates[cIdx];
-        if (!cand || !cand.length) continue;
-        for (const tv of timeVariants) {
-          const m = measureCandidate(tv, cand);
-          if (m.w <= maxPillW) {
-            chosenTime = tv;
-            chosenSegs = cand;
-            chosenMeasure = m;
-            pillModeOut = hideTime ? "value-only" : (cIdx === 0 ? "full" : "compact");
-            break outerPick;
+          if (chosenTime) {
+            ctx.font = fontBold;
+            ctx.fillStyle = "#0f172a";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(chosenTime, cx, midY);
+            cx += chosenMeasure.tW;
+            textParts.push(chosenTime);
           }
-        }
-      }
 
-      if (hideTime && !chosenSegs.length) {
-        // Non-hovered slim pill had nothing that fit -> stay clean with no pill
-        ctx.restore();
-        instanceMeta.slidingPill = { visible: false };
-      } else {
-        const pillW = Math.min(plotW, Math.ceil(chosenMeasure.w));
-        const leftBound = pad.left;
-        const rightBound = pad.left + plotW;
-        const pillX = Math.max(leftBound, Math.min(rightBound - pillW, Math.round(hx - pillW / 2)));
-
-        // Vertical connector stem from pill bottom to top plot gridline
-        const stemX = Math.round(Math.max(leftBound, Math.min(rightBound, hx))) + 0.5;
-        ctx.strokeStyle = CFG.colors.crosshair;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(stemX, pillY + pillH);
-        ctx.lineTo(stemX, pad.top);
-        ctx.stroke();
-
-        // Rounded pill background & crisp border
-        const r = 6;
-        ctx.fillStyle = "#f8fafc";
-        ctx.strokeStyle = "#cbd5e1";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(pillX + r, pillY);
-        ctx.lineTo(pillX + pillW - r, pillY);
-        ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + r);
-        ctx.lineTo(pillX + pillW, pillY + pillH - r);
-        ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - r, pillY + pillH);
-        ctx.lineTo(pillX + r, pillY + pillH);
-        ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - r);
-        ctx.lineTo(pillX, pillY + r);
-        ctx.quadraticCurveTo(pillX, pillY, pillX + r, pillY);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.save();
-        ctx.clip();
-        const midY = pillY + pillH / 2 + 0.5;
-        let cx = pillX + padX;
-        const textParts = [];
-
-        if (chosenTime) {
-          ctx.font = fontBold;
-          ctx.fillStyle = "#0f172a";
-          ctx.textAlign = "left";
-          ctx.textBaseline = "middle";
-          ctx.fillText(chosenTime, cx, midY);
-          cx += chosenMeasure.tW;
-          textParts.push(chosenTime);
-        }
-
-        for (let i = 0; i < chosenSegs.length; i++) {
-          const seg = chosenSegs[i];
-          if (chosenTime || i > 0) cx += itemGap;
-          if (!seg.noDot) {
-            ctx.beginPath();
-            ctx.arc(cx + dotR, pillY + pillH / 2, dotR, 0, Math.PI * 2);
-            ctx.fillStyle = seg.color;
-            ctx.fill();
-            cx += dotR * 2 + dotGap;
+          for (let i = 0; i < chosenSegs.length; i++) {
+            const seg = chosenSegs[i];
+            if (chosenTime || i > 0) cx += itemGap;
+            if (!seg.noDot) {
+              ctx.beginPath();
+              ctx.arc(cx + dotR, pillY + pillH / 2, dotR, 0, Math.PI * 2);
+              ctx.fillStyle = seg.color;
+              ctx.fill();
+              cx += dotR * 2 + dotGap;
+            }
+            ctx.font = seg.isMuted ? fontSemi : fontBold;
+            ctx.fillStyle = seg.isGap ? "#b91c1c" : (seg.isMuted ? "#64748b" : "#0f172a");
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(seg.text, cx, midY);
+            cx += chosenMeasure.widths[i];
+            textParts.push(seg.text);
           }
-          ctx.font = seg.isMuted ? fontSemi : fontBold;
-          ctx.fillStyle = seg.isGap ? "#b91c1c" : (seg.isMuted ? "#64748b" : "#0f172a");
-          ctx.textAlign = "left";
-          ctx.textBaseline = "middle";
-          ctx.fillText(seg.text, cx, midY);
-          cx += chosenMeasure.widths[i];
-          textParts.push(seg.text);
-        }
-        ctx.restore();
-        ctx.restore();
+          ctx.restore();
+          ctx.restore();
 
-        instanceMeta.slidingPill = {
-          visible: true,
-          x: pillX,
-          y: pillY,
-          width: pillW,
-          height: pillH,
-          leftBound,
-          rightBound,
-          crosshairX: hx,
-          text: textParts.join(" · "),
-          mode: pillModeOut
-        };
+          instanceMeta.slidingPill = {
+            visible: true,
+            layout: "horizontal",
+            x: pillX,
+            y: pillY,
+            width: pillW,
+            height: pillH,
+            leftBound,
+            rightBound,
+            crosshairX: hx,
+            text: textParts.join(" · "),
+            mode: pillModeOut
+          };
+        }
       }
     }
+  }
+
+  function truncateCanvasText(ctx, text, maxW) {
+    if (ctx.measureText(text).width <= maxW) return text;
+    let s = text;
+    while (s.length > 2 && ctx.measureText(s + "…").width > maxW) {
+      s = s.slice(0, -1);
+    }
+    return s + "…";
+  }
+
+  function drawVerticalCrosshairCard(ctx, cardSpec, hx, fullTimeStr, compactTimeStr, pad, plotW, plotH) {
+    const sensors = cardSpec.sensors || [];
+    const metrics = cardSpec.metrics || [];
+    const padX = 8;
+    const dotR = 3;
+    const fontHeader = "700 10.5px system-ui, sans-serif";
+    const fontSub = "700 9.5px system-ui, sans-serif";
+    const fontLabel = "600 10px system-ui, sans-serif";
+    const fontVal = "700 10.5px system-ui, sans-serif";
+    const headerH = 20;
+    const maxCardW = Math.max(120, plotW - 10);
+
+    // Choose compact row height if plotH is tight (e.g. mobile 200px canvas)
+    const tightY = plotH < 155;
+    const rowH = tightY ? 14 : 16;
+    const subH = tightY ? 14 : 15;
+    const padBot = 5;
+
+    ctx.save();
+    ctx.font = fontHeader;
+    const timeText = (ctx.measureText(fullTimeStr).width + padX * 2 <= maxCardW) ? fullTimeStr : compactTimeStr;
+    const timeW = ctx.measureText(timeText).width;
+
+    // Build layout plan depending on sensor count and gap status
+    const liveSensors = sensors.filter(s => s.status === "ok");
+    const nonLiveSensors = sensors.filter(s => s.status !== "ok");
+    let cardW = Math.max(132, Math.ceil(timeW + padX * 2 + (sensors.length === 1 ? 10 : 0)));
+    let cardH = headerH + padBot;
+    let layoutKind = "single"; // "single" | "dual-mixed" | "dual-live" | "dual-gap" | "multi"
+    let useCompactVals = false;
+    let labelColW = 0;
+    let valColW1 = 0;
+    let valColW2 = 0;
+
+    if (sensors.length === 1) {
+      const s = sensors[0];
+      layoutKind = "single";
+      if (s.status !== "ok") {
+        ctx.font = fontVal;
+        const msg = s.status === "gap" ? CFG.text.noReadingGap : CFG.text.noReadingRange;
+        cardW = Math.max(cardW, Math.ceil(padX * 2 + dotR * 2 + 6 + ctx.measureText(msg).width));
+        cardH = headerH + rowH + padBot + 4;
+      } else {
+        for (const r of s.rows) {
+          ctx.font = fontLabel;
+          labelColW = Math.max(labelColW, ctx.measureText(r.label).width);
+          ctx.font = fontVal;
+          valColW1 = Math.max(valColW1, ctx.measureText(r.value).width);
+        }
+        cardW = Math.max(cardW, Math.ceil(padX * 2 + 6 + labelColW + 14 + valColW1));
+        cardH = headerH + 4 + s.rows.length * rowH + padBot;
+      }
+    } else if (sensors.length === 2) {
+      if (liveSensors.length === 0) {
+        layoutKind = "dual-gap";
+        ctx.font = fontVal;
+        const gapW = ctx.measureText(CFG.text.noReadingGap).width;
+        cardW = Math.max(cardW, Math.ceil(padX * 2 + dotR * 2 + 6 + 56 + gapW));
+        cardH = headerH + 4 + 2 * rowH + padBot;
+      } else if (liveSensors.length === 1) {
+        layoutKind = "dual-mixed";
+        const gSen = nonLiveSensors[0];
+        const lSen = liveSensors[0];
+        ctx.font = fontVal;
+        const gapMsg = gSen.status === "gap" ? CFG.text.noReadingGap : CFG.text.noReadingRange;
+        const gapLineW = padX * 2 + dotR * 2 + 5 + Math.min(54, ctx.measureText(gSen.name).width) + 6 + ctx.measureText(gapMsg).width;
+        for (const r of lSen.rows) {
+          ctx.font = fontLabel;
+          labelColW = Math.max(labelColW, ctx.measureText(r.label).width);
+          ctx.font = fontVal;
+          valColW1 = Math.max(valColW1, ctx.measureText(r.value).width);
+        }
+        const liveW = padX * 2 + 4 + labelColW + 14 + valColW1;
+        cardW = Math.max(cardW, Math.ceil(Math.max(gapLineW, liveW)));
+        cardH = headerH + 3 + rowH + 4 + subH + lSen.rows.length * rowH + padBot;
+      } else {
+        layoutKind = "dual-live";
+        const s1 = sensors[0], s2 = sensors[1];
+        for (let i = 0; i < metrics.length; i++) {
+          ctx.font = fontLabel;
+          labelColW = Math.max(labelColW, ctx.measureText(metrics[i].label).width);
+          ctx.font = fontVal;
+          valColW1 = Math.max(valColW1, ctx.measureText(s1.rows[i].value).width);
+          valColW2 = Math.max(valColW2, ctx.measureText(s2.rows[i].value).width);
+        }
+        let fullW = Math.ceil(padX * 2 + labelColW + 10 + Math.max(46, valColW1) + 10 + Math.max(46, valColW2));
+        if (fullW > maxCardW) {
+          useCompactVals = true;
+          valColW1 = 0; valColW2 = 0;
+          for (let i = 0; i < metrics.length; i++) {
+            ctx.font = fontVal;
+            valColW1 = Math.max(valColW1, ctx.measureText(s1.rows[i].compactValue).width);
+            valColW2 = Math.max(valColW2, ctx.measureText(s2.rows[i].compactValue).width);
+          }
+          fullW = Math.ceil(padX * 2 + labelColW + 8 + Math.max(36, valColW1) + 8 + Math.max(36, valColW2));
+        }
+        cardW = Math.max(cardW, fullW);
+        cardH = headerH + 3 + subH + metrics.length * rowH + padBot;
+      }
+    } else {
+      layoutKind = "multi";
+      const shown = sensors.slice(0, 6);
+      let maxValW = 0;
+      ctx.font = fontVal;
+      for (const s of shown) {
+        const txt = s.status === "ok" ? (s.rows[0] ? s.rows[0].value : "—") : (s.status === "gap" ? CFG.text.noReadingGap : CFG.text.noReadingRange);
+        maxValW = Math.max(maxValW, ctx.measureText(txt).width);
+      }
+      cardW = Math.max(cardW, Math.ceil(padX * 2 + dotR * 2 + 5 + 68 + 10 + maxValW));
+      cardH = headerH + 4 + shown.length * rowH + padBot;
+    }
+
+    cardW = Math.min(maxCardW, cardW);
+    cardH = Math.min(Math.max(headerH + 20, plotH - 8), cardH);
+
+    // Smart left/right placement beside vertical crosshair + strict clamping inside plot area
+    const leftBound = pad.left;
+    const rightBound = pad.left + plotW;
+    const topBound = pad.top;
+    const bottomBound = pad.top + plotH;
+    const gapPx = 10;
+    let chosenSide = "right";
+    let cardX = Math.round(hx + gapPx);
+    if (cardX + cardW > rightBound - 2) {
+      chosenSide = "left";
+      cardX = Math.round(hx - gapPx - cardW);
+    }
+    cardX = Math.max(leftBound + 2, Math.min(rightBound - cardW - 2, cardX));
+    const cardY = Math.max(topBound + 4, Math.min(bottomBound - cardH - 4, topBound + 6));
+
+    // Card surface with subtle shadow and crisp rounded border
+    const r = 7;
+    ctx.save();
+    ctx.shadowColor = "rgba(15, 23, 42, 0.14)";
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+    ctx.beginPath();
+    ctx.moveTo(cardX + r, cardY);
+    ctx.lineTo(cardX + cardW - r, cardY);
+    ctx.quadraticCurveTo(cardX + cardW, cardY, cardX + cardW, cardY + r);
+    ctx.lineTo(cardX + cardW, cardY + cardH - r);
+    ctx.quadraticCurveTo(cardX + cardW, cardY + cardH, cardX + cardW - r, cardY + cardH);
+    ctx.lineTo(cardX + r, cardY + cardH);
+    ctx.quadraticCurveTo(cardX, cardY + cardH, cardX, cardY + cardH - r);
+    ctx.lineTo(cardX, cardY + r);
+    ctx.quadraticCurveTo(cardX, cardY, cardX + r, cardY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Clip interior & draw header tint + content
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cardX + r, cardY);
+    ctx.lineTo(cardX + cardW - r, cardY);
+    ctx.quadraticCurveTo(cardX + cardW, cardY, cardX + cardW, cardY + r);
+    ctx.lineTo(cardX + cardW, cardY + cardH - r);
+    ctx.quadraticCurveTo(cardX + cardW, cardY + cardH, cardX + cardW - r, cardY + cardH);
+    ctx.lineTo(cardX + r, cardY + cardH);
+    ctx.quadraticCurveTo(cardX, cardY + cardH, cardX, cardY + cardH - r);
+    ctx.lineTo(cardX, cardY + r);
+    ctx.quadraticCurveTo(cardX, cardY, cardX + r, cardY);
+    ctx.closePath();
+    ctx.clip();
+
+    // Header bar
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fillRect(cardX, cardY, cardW, headerH);
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cardX, cardY + headerH + 0.5);
+    ctx.lineTo(cardX + cardW, cardY + headerH + 0.5);
+    ctx.stroke();
+
+    // Header timestamp (+ sensor dot when 1 active sensor)
+    let hdrX = cardX + padX;
+    if (sensors.length === 1) {
+      ctx.beginPath();
+      ctx.arc(hdrX + dotR, cardY + headerH / 2, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = sensors[0].color;
+      ctx.fill();
+      hdrX += dotR * 2 + 5;
+    }
+    ctx.font = fontHeader;
+    ctx.fillStyle = "#0f172a";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(timeText, hdrX, cardY + headerH / 2 + 0.5);
+
+    const rowTexts = [];
+    const allTextParts = [timeText];
+    let cy = cardY + headerH + 4;
+
+    if (layoutKind === "single") {
+      const s = sensors[0];
+      if (s.status !== "ok") {
+        const msg = s.status === "gap" ? CFG.text.noReadingGap : CFG.text.noReadingRange;
+        ctx.font = fontVal;
+        ctx.fillStyle = s.status === "gap" ? "#b91c1c" : "#64748b";
+        ctx.textAlign = "left";
+        ctx.fillText(msg, cardX + padX, cy + rowH / 2);
+        rowTexts.push(msg);
+        allTextParts.push(msg);
+      } else {
+        // Subtle 2.5px sensor accent stripe along metric rows
+        ctx.fillStyle = s.color;
+        ctx.fillRect(cardX + padX, cy + 2, 2.5, s.rows.length * rowH - 4);
+        for (const rItem of s.rows) {
+          const midY = cy + rowH / 2;
+          ctx.font = fontLabel;
+          ctx.fillStyle = "#475569";
+          ctx.textAlign = "left";
+          ctx.fillText(rItem.label, cardX + padX + 7, midY);
+
+          ctx.font = fontVal;
+          ctx.fillStyle = rItem.isGap ? "#b91c1c" : (rItem.isMuted ? "#64748b" : "#0f172a");
+          ctx.textAlign = "right";
+          ctx.fillText(rItem.value, cardX + cardW - padX, midY);
+
+          const rt = `${rItem.label} ${rItem.value}`;
+          rowTexts.push(rt);
+          allTextParts.push(rt);
+          cy += rowH;
+        }
+      }
+    } else if (layoutKind === "dual-gap") {
+      for (const s of sensors) {
+        const midY = cy + rowH / 2;
+        ctx.beginPath();
+        ctx.arc(cardX + padX + dotR, midY, dotR, 0, Math.PI * 2);
+        ctx.fillStyle = s.color;
+        ctx.fill();
+        const msg = s.status === "gap" ? CFG.text.noReadingGap : CFG.text.noReadingRange;
+        ctx.font = fontLabel;
+        ctx.fillStyle = "#475569";
+        ctx.textAlign = "left";
+        const nm = truncateCanvasText(ctx, s.name, Math.max(36, cardW - padX * 2 - dotR * 2 - 10 - 92));
+        ctx.fillText(nm, cardX + padX + dotR * 2 + 4, midY);
+        ctx.font = fontVal;
+        ctx.fillStyle = s.status === "gap" ? "#b91c1c" : "#64748b";
+        ctx.textAlign = "right";
+        ctx.fillText(msg, cardX + cardW - padX, midY);
+        const rt = `${s.name}: ${msg}`;
+        rowTexts.push(rt);
+        allTextParts.push(msg);
+        cy += rowH;
+      }
+    } else if (layoutKind === "dual-mixed") {
+      const gSen = nonLiveSensors[0];
+      const lSen = liveSensors[0];
+      // Gap sensor notice line
+      const gapMsg = gSen.status === "gap" ? CFG.text.noReadingGap : CFG.text.noReadingRange;
+      const gMidY = cy + rowH / 2;
+      ctx.beginPath();
+      ctx.arc(cardX + padX + dotR, gMidY, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = gSen.color;
+      ctx.fill();
+      const gapMsgW = ctx.measureText(gapMsg).width;
+      ctx.font = fontLabel;
+      ctx.fillStyle = "#475569";
+      ctx.textAlign = "left";
+      ctx.fillText(truncateCanvasText(ctx, gSen.name, Math.max(54, cardW - padX * 2 - dotR * 2 - 12 - gapMsgW)), cardX + padX + dotR * 2 + 4, gMidY);
+      ctx.font = fontVal;
+      ctx.fillStyle = gSen.status === "gap" ? "#b91c1c" : "#64748b";
+      ctx.textAlign = "right";
+      ctx.fillText(gapMsg, cardX + cardW - padX, gMidY);
+      rowTexts.push(`${gSen.name}: ${gapMsg}`);
+      allTextParts.push(gapMsg);
+      cy += rowH + 2;
+
+      // Divider
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cardX + padX, cy + 0.5);
+      ctx.lineTo(cardX + cardW - padX, cy + 0.5);
+      ctx.stroke();
+      cy += 2;
+
+      // Live sensor sub-header
+      const sMidY = cy + subH / 2;
+      ctx.beginPath();
+      ctx.arc(cardX + padX + dotR, sMidY, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = lSen.color;
+      ctx.fill();
+      ctx.font = fontSub;
+      ctx.fillStyle = "#334155";
+      ctx.textAlign = "left";
+      ctx.fillText(truncateCanvasText(ctx, lSen.name, cardW - padX * 2 - dotR * 2 - 6), cardX + padX + dotR * 2 + 5, sMidY);
+      cy += subH;
+
+      // Live sensor aligned metric rows
+      for (const rItem of lSen.rows) {
+        const midY = cy + rowH / 2;
+        ctx.font = fontLabel;
+        ctx.fillStyle = "#475569";
+        ctx.textAlign = "left";
+        ctx.fillText(rItem.label, cardX + padX + 4, midY);
+
+        ctx.font = fontVal;
+        ctx.fillStyle = rItem.isGap ? "#b91c1c" : (rItem.isMuted ? "#64748b" : "#0f172a");
+        ctx.textAlign = "right";
+        ctx.fillText(rItem.value, cardX + cardW - padX, midY);
+
+        const rt = `${rItem.label} ${rItem.value}`;
+        rowTexts.push(rt);
+        allTextParts.push(rt);
+        cy += rowH;
+      }
+    } else if (layoutKind === "dual-live") {
+      const s1 = sensors[0], s2 = sensors[1];
+      const col2Right = cardX + cardW - padX;
+      const col2W = Math.max(useCompactVals ? 38 : 48, valColW2);
+      const col1Right = col2Right - col2W - (useCompactVals ? 8 : 10);
+      const col1W = Math.max(useCompactVals ? 38 : 48, valColW1);
+
+      // Sensor column headers
+      const hMidY = cy + subH / 2;
+      const drawColHeader = (sen, rightEdge, maxW) => {
+        ctx.font = fontSub;
+        const nm = truncateCanvasText(ctx, sen.name, Math.max(24, maxW - dotR * 2 - 4));
+        const nw = ctx.measureText(nm).width;
+        ctx.fillStyle = "#334155";
+        ctx.textAlign = "right";
+        ctx.fillText(nm, rightEdge, hMidY);
+        ctx.beginPath();
+        ctx.arc(rightEdge - nw - 4 - dotR, hMidY, dotR - 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = sen.color;
+        ctx.fill();
+      };
+      drawColHeader(s1, col1Right, col1W);
+      drawColHeader(s2, col2Right, col2W);
+      cy += subH;
+
+      for (let i = 0; i < metrics.length; i++) {
+        const midY = cy + rowH / 2;
+        const r1 = s1.rows[i];
+        const r2 = s2.rows[i];
+        const v1 = useCompactVals ? r1.compactValue : r1.value;
+        const v2 = useCompactVals ? r2.compactValue : r2.value;
+
+        ctx.font = fontLabel;
+        ctx.fillStyle = "#475569";
+        ctx.textAlign = "left";
+        ctx.fillText(metrics[i].label, cardX + padX, midY);
+
+        ctx.font = fontVal;
+        ctx.fillStyle = r1.isGap ? "#b91c1c" : "#0f172a";
+        ctx.textAlign = "right";
+        ctx.fillText(v1, col1Right, midY);
+
+        ctx.fillStyle = r2.isGap ? "#b91c1c" : "#0f172a";
+        ctx.fillText(v2, col2Right, midY);
+
+        const rt = `${metrics[i].label} ${v1} / ${v2}`;
+        rowTexts.push(rt);
+        allTextParts.push(rt);
+        cy += rowH;
+      }
+    } else {
+      // 3+ sensors: compact per-sensor primary value list
+      for (const s of sensors.slice(0, 6)) {
+        const midY = cy + rowH / 2;
+        ctx.beginPath();
+        ctx.arc(cardX + padX + dotR, midY, dotR, 0, Math.PI * 2);
+        ctx.fillStyle = s.color;
+        ctx.fill();
+        const valTxt = s.status === "ok"
+          ? (s.rows[0] ? s.rows[0].value : "—")
+          : (s.status === "gap" ? CFG.text.noReadingGap : CFG.text.noReadingRange);
+        ctx.font = fontLabel;
+        ctx.fillStyle = "#334155";
+        ctx.textAlign = "left";
+        ctx.fillText(truncateCanvasText(ctx, s.name, Math.max(40, cardW - padX * 2 - dotR * 2 - 70)), cardX + padX + dotR * 2 + 5, midY);
+        ctx.font = fontVal;
+        ctx.fillStyle = s.status === "gap" ? "#b91c1c" : (s.status === "none" ? "#64748b" : "#0f172a");
+        ctx.textAlign = "right";
+        ctx.fillText(valTxt, cardX + cardW - padX, midY);
+        const rt = `${s.name} ${valTxt}`;
+        rowTexts.push(rt);
+        allTextParts.push(rt);
+        cy += rowH;
+      }
+    }
+
+    ctx.restore();
+
+    // Crisp outer border
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cardX + r, cardY);
+    ctx.lineTo(cardX + cardW - r, cardY);
+    ctx.quadraticCurveTo(cardX + cardW, cardY, cardX + cardW, cardY + r);
+    ctx.lineTo(cardX + cardW, cardY + cardH - r);
+    ctx.quadraticCurveTo(cardX + cardW, cardY + cardH, cardX + cardW - r, cardY + cardH);
+    ctx.lineTo(cardX + r, cardY + cardH);
+    ctx.quadraticCurveTo(cardX, cardY + cardH, cardX, cardY + cardH - r);
+    ctx.lineTo(cardX, cardY + r);
+    ctx.quadraticCurveTo(cardX, cardY, cardX + r, cardY);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.restore();
+
+    return {
+      visible: true,
+      layout: "vertical",
+      side: chosenSide,
+      x: cardX,
+      y: cardY,
+      width: cardW,
+      height: cardH,
+      leftBound,
+      rightBound,
+      topBound,
+      bottomBound,
+      crosshairX: hx,
+      timestamp: timeText,
+      rows: rowTexts,
+      text: allTextParts.join(" · "),
+      mode: "vertical-card"
+    };
   }
 
   function plotLeftOrZero(v) { return v; }
@@ -5032,10 +5704,12 @@ const FALLBACK_SETTINGS = {
     document.getElementById("lblOptGaps").textContent = T.optGaps;
     document.getElementById("lblOptComfort").textContent = T.optComfort;
     document.getElementById("lblOptAvgLine").textContent = T.optAvgLine;
+    document.getElementById("lblOptRunningAvg").textContent = T.optRunningAvg || "Running avg";
     document.getElementById("lblCmpOptAvgLine").textContent = T.optAvgLine;
     document.getElementById("lblSetShowDewBand").textContent = T.setShowDewBand;
     document.getElementById("lblSetShowVpdBand").textContent = T.setShowVpdBand;
     document.getElementById("lblSetShowAvgLine").textContent = T.setShowAvgLine;
+    document.getElementById("lblSetShowRunningAvg").textContent = T.setShowRunningAvg || "Show cumulative / running average overlay on charts";
     document.getElementById("optCmpMetricAll").textContent = T.cmpMetricAll;
     document.getElementById("txtChartTemp").textContent = T.chartTemp;
     document.getElementById("txtChartRh").textContent = T.chartRh;
@@ -5069,6 +5743,7 @@ const FALLBACK_SETTINGS = {
     document.getElementById("chkGaps").checked = state.showGapBands;
     document.getElementById("chkComfort").checked = state.showComfort;
     document.getElementById("chkAvgLine").checked = state.showAvgLine;
+    document.getElementById("chkRunningAvg").checked = state.showRunningAvg;
     document.getElementById("chkCmpAvgLine").checked = state.showAvgLine;
     renderCollapsibleState();
   }
@@ -5242,6 +5917,7 @@ const FALLBACK_SETTINGS = {
       ? CFG.crosshairPill
       : FALLBACK_SETTINGS.crosshairPill;
     const mode = String(raw.mode || "all").trim().toLowerCase() === "per-chart" ? "per-chart" : "all";
+    const layout = String(raw.layout || "vertical").trim().toLowerCase() === "horizontal" ? "horizontal" : "vertical";
     const allowed = ["temp", "dew", "rh", "vpd"];
     const srcList = Array.isArray(raw.metrics)
       ? raw.metrics
@@ -5258,7 +5934,62 @@ const FALLBACK_SETTINGS = {
     if (!metrics.length) {
       metrics.push(...FALLBACK_SETTINGS.crosshairPill.metrics);
     }
-    return { mode, metrics };
+    return { mode, layout, metrics };
+  }
+
+  function getRunningAvgConfig() {
+    const raw = (CFG.runningAvg && typeof CFG.runningAvg === "object")
+      ? CFG.runningAvg
+      : FALLBACK_SETTINGS.runningAvg;
+    const mode = String(raw.mode || "cumulative").trim().toLowerCase() === "daily" ? "daily" : "cumulative";
+    return { enabled: Boolean(raw.enabled), mode };
+  }
+
+  const PILL_SHORT_LABELS = { temp: "Temp", dew: "Dew Pt", rh: "RH", vpd: "VPD" };
+
+  function formatCompactCardValue(val, metric) {
+    if (metric === "temp" || metric === "dew") return `${val.toFixed(1)}°`;
+    if (metric === "rh") return `${val.toFixed(0)}%`;
+    if (metric === "vpd") return `${val.toFixed(2)}`;
+    return formatVal(val, metric);
+  }
+
+  function buildVerticalPillCard(metricKeys, active, hoverTs) {
+    if (!active.length || !metricKeys.length) return null;
+    const metrics = metricKeys.map(k => ({ key: k, label: PILL_SHORT_LABELS[k] || k }));
+    const sensors = active.map(s => {
+      const stepMs = (s.expectedIntervalSec || 60) * 1000;
+      const breakMs = getLineBreakMs(s);
+      const hits = metrics.map(m => ({
+        key: m.key,
+        label: m.label,
+        hit: lookupReadingAtX(s.ts, getMetricArray(s, m.key), hoverTs, breakMs, stepMs)
+      }));
+      const firstStatus = hits[0] ? hits[0].hit.status : "none";
+      const rows = hits.map(h => {
+        if (h.hit.status === "gap") {
+          return { key: h.key, label: h.label, value: CFG.text.noReadingGap, compactValue: "Gap", isGap: true, isMuted: false };
+        }
+        if (h.hit.status === "none") {
+          return { key: h.key, label: h.label, value: CFG.text.noReadingRange, compactValue: "—", isGap: false, isMuted: true };
+        }
+        return {
+          key: h.key,
+          label: h.label,
+          value: formatVal(h.hit.val, h.key),
+          compactValue: formatCompactCardValue(h.hit.val, h.key),
+          isGap: false,
+          isMuted: false
+        };
+      });
+      return {
+        name: getSensorDisplayName(s.key),
+        color: s.color,
+        status: firstStatus,
+        rows
+      };
+    });
+    return { metrics, sensors };
   }
 
   function formatPillMetricValue(val, metric, compact) {
@@ -5331,7 +6062,7 @@ const FALLBACK_SETTINGS = {
   function buildChartsPillSpec(chartKey, canvasId, active, orderedKeys) {
     const hoverTs = state.hoverTs;
     if (hoverTs === null || !Number.isFinite(hoverTs)) {
-      return { pillCandidates: [], pillHideTime: false };
+      return { pillCandidates: [], pillHideTime: false, pillCard: null };
     }
     const pillCfg = getCrosshairPillConfig();
     const visibleIds = [];
@@ -5343,26 +6074,51 @@ const FALLBACK_SETTINGS = {
     const primaryId = (state.hoverCanvasId && visibleIds.includes(state.hoverCanvasId))
       ? state.hoverCanvasId
       : (visibleIds[0] || null);
+    const isPrimary = canvasId === primaryId;
 
-    // Per-chart mode: every chart displays timestamp + its own metric(s) (Temp + Dew Pt on Temp chart)
+    // Vertical stacked crosshair readout card on the hovered chart (default layout)
+    if (pillCfg.layout === "vertical" && isPrimary) {
+      let cardMetrics;
+      if (pillCfg.mode === "per-chart") {
+        if (chartKey === "temp") {
+          cardMetrics = [];
+          if (state.showTemp) cardMetrics.push("temp");
+          if (state.showDew) cardMetrics.push("dew");
+          if (!cardMetrics.length) cardMetrics.push("temp");
+        } else {
+          cardMetrics = [chartKey];
+        }
+      } else {
+        cardMetrics = pillCfg.metrics;
+      }
+      return {
+        pillCandidates: [],
+        pillHideTime: false,
+        pillCard: buildVerticalPillCard(cardMetrics, active, hoverTs)
+      };
+    }
+
+    // Per-chart mode (horizontal layout or non-hovered charts in per-chart mode): timestamp + chart's own metric(s)
     if (pillCfg.mode === "per-chart") {
       return {
         pillCandidates: buildOwnChartPillCandidates(chartKey, active, hoverTs),
-        pillHideTime: false
+        pillHideTime: false,
+        pillCard: null
       };
     }
 
     // Unified ("all") mode — non-hovered charts show a slim synced value-only pill (no repeated timestamp)
-    if (canvasId !== primaryId) {
+    if (!isPrimary) {
       return {
         pillCandidates: buildOwnChartPillCandidates(chartKey, active, hoverTs),
-        pillHideTime: true
+        pillHideTime: true,
+        pillCard: null
       };
     }
 
-    // Unified ("all") mode — hovered chart displays timestamp + all selected metrics in configured order
+    // Unified ("all") mode, horizontal layout — hovered chart displays timestamp + all selected metrics in configured order
     if (active.length === 0 || active.length > 2) {
-      return { pillCandidates: [], pillHideTime: false };
+      return { pillCandidates: [], pillHideTime: false, pillCard: null };
     }
 
     const metrics = pillCfg.metrics;
@@ -5423,7 +6179,7 @@ const FALLBACK_SETTINGS = {
       candidates.push(...buildOwnChartPillCandidates(chartKey, active, hoverTs));
     }
 
-    return { pillCandidates: candidates, pillHideTime: false };
+    return { pillCandidates: candidates, pillHideTime: false, pillCard: null };
   }
 
   function renderMainCharts(dragRange) {
@@ -5474,9 +6230,14 @@ const FALLBACK_SETTINGS = {
       : dewF;
     const showDewBand = Boolean(state.showDew && state.showComfort && CFG.comfort.showDewBand);
     const showVpdBand = Boolean(state.showComfort && CFG.comfort.showVpdBand);
+    const runCfg = getRunningAvgConfig();
+    const runSubNote = state.showRunningAvg
+      ? (runCfg.mode === "daily" ? "step = daily avg" : "dash-dot = running avg")
+      : "";
 
     const tempSubParts = [tempUnitLabel()];
     if (state.showDew) tempSubParts.push("dashed = Dew Point");
+    if (runSubNote) tempSubParts.push(runSubNote);
     if (state.showTemp && state.showComfort) {
       tempSubParts.push(`comfort ${tempComfort[0].toFixed(0)}–${tempComfort[1].toFixed(0)}${tempUnitLabel()}`);
     }
@@ -5485,13 +6246,15 @@ const FALLBACK_SETTINGS = {
     }
     document.getElementById("subChartTemp").textContent = `(${tempSubParts.join(" · ")})`;
 
-    document.getElementById("subChartRh").textContent = state.showComfort
-      ? `(% · comfort ${CFG.comfort.rh[0]}–${CFG.comfort.rh[1]}%)`
-      : `(%)`;
+    const rhSubParts = ["%"];
+    if (runSubNote) rhSubParts.push(runSubNote);
+    if (state.showComfort) rhSubParts.push(`comfort ${CFG.comfort.rh[0]}–${CFG.comfort.rh[1]}%`);
+    document.getElementById("subChartRh").textContent = `(${rhSubParts.join(" · ")})`;
 
-    document.getElementById("subChartVpd").textContent = showVpdBand
-      ? `(${CFG.units.vpd} · comfort ${CFG.comfort.vpdKpa[0]}–${CFG.comfort.vpdKpa[1]} ${CFG.units.vpd})`
-      : `(${CFG.units.vpd})`;
+    const vpdSubParts = [CFG.units.vpd];
+    if (runSubNote) vpdSubParts.push(runSubNote);
+    if (showVpdBand) vpdSubParts.push(`comfort ${CFG.comfort.vpdKpa[0]}–${CFG.comfort.vpdKpa[1]} ${CFG.units.vpd}`);
+    document.getElementById("subChartVpd").textContent = `(${vpdSubParts.join(" · ")})`;
 
     // 1. Temperature (+ optional Dew Point)
     if (state.showTemp || state.showDew) {
@@ -5523,12 +6286,15 @@ const FALLBACK_SETTINGS = {
         showGapBands: state.showGapBands,
         showComfort: state.showComfort,
         showAvgLine: state.showAvgLine,
+        showRunningAvg: state.showRunningAvg,
+        runningAvgMode: runCfg.mode,
         hoverX: state.hoverTs,
         dragRange,
         isElapsed: false,
         metric: "temp",
         pillCandidates: pillSpec.pillCandidates,
-        pillHideTime: pillSpec.pillHideTime
+        pillHideTime: pillSpec.pillHideTime,
+        pillCard: pillSpec.pillCard
       });
     }
 
@@ -5557,12 +6323,15 @@ const FALLBACK_SETTINGS = {
         showGapBands: state.showGapBands,
         showComfort: state.showComfort,
         showAvgLine: state.showAvgLine,
+        showRunningAvg: state.showRunningAvg,
+        runningAvgMode: runCfg.mode,
         hoverX: state.hoverTs,
         dragRange,
         isElapsed: false,
         metric: "rh",
         pillCandidates: pillSpec.pillCandidates,
-        pillHideTime: pillSpec.pillHideTime
+        pillHideTime: pillSpec.pillHideTime,
+        pillCard: pillSpec.pillCard
       });
     }
 
@@ -5591,12 +6360,15 @@ const FALLBACK_SETTINGS = {
         showGapBands: state.showGapBands,
         showComfort: showVpdBand,
         showAvgLine: state.showAvgLine,
+        showRunningAvg: state.showRunningAvg,
+        runningAvgMode: runCfg.mode,
         hoverX: state.hoverTs,
         dragRange,
         isElapsed: false,
         metric: "vpd",
         pillCandidates: pillSpec.pillCandidates,
-        pillHideTime: pillSpec.pillHideTime
+        pillHideTime: pillSpec.pillHideTime,
+        pillCard: pillSpec.pillCard
       });
     }
   }
@@ -6693,6 +7465,7 @@ const FALLBACK_SETTINGS = {
       : FALLBACK_SETTINGS.comfort.dewF;
     const vc = getVentConfig();
     const pillCfg = getCrosshairPillConfig();
+    const runCfg = getRunningAvgConfig();
     document.getElementById("setUnitTemp").value = state.unitTemp;
     document.getElementById("setGapMin").value = CFG.gap.listMinMinutes;
     document.getElementById("setTempLow").value = CFG.comfort.tempF[0];
@@ -6706,8 +7479,11 @@ const FALLBACK_SETTINGS = {
     document.getElementById("setShowDewBand").checked = Boolean(CFG.comfort.showDewBand);
     document.getElementById("setShowVpdBand").checked = Boolean(CFG.comfort.showVpdBand);
     document.getElementById("setShowAvgLine").checked = Boolean(state.showAvgLine);
+    document.getElementById("setShowRunningAvg").checked = Boolean(state.showRunningAvg);
+    document.getElementById("setRunningAvgMode").value = runCfg.mode;
 
-    // Sliding crosshair pill mode & selectable/orderable metrics
+    // Sliding crosshair readout layout, mode & selectable/orderable metrics
+    document.getElementById("setPillLayout").value = pillCfg.layout;
     document.getElementById("setPillMode").value = pillCfg.mode;
     const checkedPillSet = new Set(pillCfg.metrics);
     const fullPillOrder = [...pillCfg.metrics];
@@ -6766,6 +7542,14 @@ const FALLBACK_SETTINGS = {
     state.showAvgLine = document.getElementById("setShowAvgLine").checked;
     CFG.avgLine.enabled = state.showAvgLine;
 
+    if (!CFG.runningAvg || typeof CFG.runningAvg !== "object") {
+      CFG.runningAvg = deepClone(FALLBACK_SETTINGS.runningAvg);
+    }
+    state.showRunningAvg = document.getElementById("setShowRunningAvg").checked;
+    CFG.runningAvg.enabled = state.showRunningAvg;
+    CFG.runningAvg.mode = document.getElementById("setRunningAvgMode").value === "daily" ? "daily" : "cumulative";
+
+    const pillLayout = document.getElementById("setPillLayout").value === "horizontal" ? "horizontal" : "vertical";
     const pillMode = document.getElementById("setPillMode").value === "per-chart" ? "per-chart" : "all";
     const pillRows = Array.from(document.querySelectorAll("#setPillMetricsList .pill-metric-row"));
     const selectedPillMetrics = pillRows
@@ -6773,6 +7557,7 @@ const FALLBACK_SETTINGS = {
       .map(r => r.dataset.metric);
     CFG.crosshairPill = {
       mode: pillMode,
+      layout: pillLayout,
       metrics: selectedPillMetrics.length ? selectedPillMetrics : deepClone(FALLBACK_SETTINGS.crosshairPill.metrics)
     };
 
@@ -6971,6 +7756,14 @@ const FALLBACK_SETTINGS = {
       else if (state.activeTab === "cycles") renderCyclesChart(null);
     };
     document.getElementById("chkAvgLine").addEventListener("change", e => setShowAvgLine(e.target.checked));
+    document.getElementById("chkRunningAvg").addEventListener("change", e => {
+      state.showRunningAvg = e.target.checked;
+      if (!CFG.runningAvg || typeof CFG.runningAvg !== "object") {
+        CFG.runningAvg = deepClone(FALLBACK_SETTINGS.runningAvg);
+      }
+      CFG.runningAvg.enabled = state.showRunningAvg;
+      if (state.activeTab === "charts") renderMainCharts(null);
+    });
     document.getElementById("chkCmpAvgLine").addEventListener("change", e => setShowAvgLine(e.target.checked));
 
     // Compare controls
@@ -7126,6 +7919,7 @@ const FALLBACK_SETTINGS = {
       CFG = applyFlatSheetSettings(base, lastSheetSettings);
       state.unitTemp = CFG.units.temp;
       state.showAvgLine = CFG.avgLine.enabled;
+      state.showRunningAvg = Boolean(CFG.runningAvg && CFG.runningAvg.enabled);
       state.accountDrawerCollapsed = CFG.layout.accountDrawerCollapsed;
       state.filtersCollapsed = CFG.layout.filtersCollapsed;
       state.compareFiltersCollapsed = CFG.layout.compareFiltersCollapsed;
@@ -7162,6 +7956,7 @@ const FALLBACK_SETTINGS = {
     calcVpdKpa,
     calcDewPointC,
     computeStatsForSlice,
+    computeRunningAvgSegments,
     getListedGaps,
     detectVentCycles,
     lookupRoomSnapshotAt,
@@ -7174,6 +7969,11 @@ const FALLBACK_SETTINGS = {
       const c = document.getElementById(canvasId);
       const meta = c ? chartInstances.get(c) : null;
       return meta && meta.avgLines ? meta.avgLines.map(x => Object.assign({}, x)) : [];
+    },
+    getRenderedRunningAvg: (canvasId) => {
+      const c = document.getElementById(canvasId);
+      const meta = c ? chartInstances.get(c) : null;
+      return meta && meta.runningAvgSeries ? meta.runningAvgSeries.map(x => Object.assign({}, x)) : [];
     },
     getSlidingPill: (canvasId) => {
       const c = document.getElementById(canvasId);

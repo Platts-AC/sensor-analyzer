@@ -219,7 +219,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
 
     page.goto(INDEX_URL)
     version_text = page.locator("#versionBadge").text_content().strip()
-    assert version_text == "v00.10.00", f"Expected v00.10.00, got {version_text}"
+    assert version_text == "v00.11.00", f"Expected v00.11.00, got {version_text}"
     assert page.locator("#driveSignInBox").is_visible(), "Google Sign-In box should be visible when SETTINGS.googleBackend is wired"
 
     # 1. Load 3 made-up CSVs (2 overlapping for Test Alpha + 1 continuous for Test Beta)
@@ -596,17 +596,19 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert "dew comfort 50–55°F" in page.locator("#subChartTemp").text_content()
     assert "comfort" not in page.locator("#subChartVpd").text_content().lower()
 
-    # 6. Honest hover readout & sliding crosshair pill (left edge clamp, 11:38 gap, right edge clamp)
+    # 6. Honest hover readout & compact vertical stacked crosshair readout card (left/right flip, 11:38 gap, horizontal fallback)
     box = page.locator("#canvasTemp").bounding_box()
     plot_w = box["width"] - 54 - 14
 
-    # Left edge hover -> pill clamps cleanly to leftBound
+    # Left edge hover -> vertical card anchors to the RIGHT side of the vertical crosshair and stays inside plot bounds
     page.mouse.move(box["x"] + 55, box["y"] + box["height"] / 2)
     page.wait_for_timeout(100)
     pill_left = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
-    assert pill_left["visible"] is True, f"Sliding pill not visible on left hover: {pill_left}"
-    assert pill_left["y"] < 28 and pill_left["y"] + pill_left["height"] <= 25, f"Pill intruded into plot grid: {pill_left}"
+    assert pill_left["visible"] is True, f"Crosshair card not visible on left hover: {pill_left}"
+    assert pill_left["layout"] == "vertical" and pill_left["side"] == "right", f"Expected vertical card on right of left-edge crosshair: {pill_left}"
+    assert pill_left["x"] > pill_left["crosshairX"], f"Right-side vertical card should sit right of crosshair: {pill_left}"
     assert pill_left["x"] >= pill_left["leftBound"] and pill_left["x"] + pill_left["width"] <= pill_left["rightBound"]
+    assert pill_left["y"] >= pill_left["topBound"] and pill_left["y"] + pill_left["height"] <= pill_left["bottomBound"]
 
     # Center hover at 11:38 (gap for Alpha, real reading for Beta)
     hover_x = box["x"] + 54 + (18.0 / 35.0) * plot_w
@@ -618,19 +620,23 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert "Test Beta:" in readout_text and "°F" in readout_text
 
     pill_mid = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
-    assert pill_mid["visible"] is True
-    assert pill_mid["x"] > pill_left["x"], f"Sliding pill did not move right with pointer: {pill_left} -> {pill_mid}"
-    assert "11:38" in pill_mid["text"] and "No reading (gap)" in pill_mid["text"], f"Gap pill missing honest text: {pill_mid}"
-    # Default unified ("all") mode shows Temp, Dew, RH, VPD in configured order on the hovered chart
+    assert pill_mid["visible"] is True and pill_mid["layout"] == "vertical"
+    assert pill_mid["x"] > pill_left["x"], f"Crosshair card did not move right with pointer: {pill_left} -> {pill_mid}"
+    assert "11:38" in pill_mid["timestamp"] and "No reading (gap)" in pill_mid["text"], f"Gap card missing honest text: {pill_mid}"
+    # Default unified ("all") mode shows Temp, Dew Pt, RH, VPD stacked rows in configured order
     t_txt = pill_mid["text"]
-    assert all(k in t_txt for k in ("Temp ", "Dew ", "RH ", "VPD ")), f"Unified pill missing metrics: {pill_mid}"
-    assert t_txt.index("Temp ") < t_txt.index("Dew ") < t_txt.index("RH ") < t_txt.index("VPD "), f"Unified pill order wrong: {pill_mid}"
-    # Non-hovered chart (#canvasRh) shows a slim synced value-only pill without repeating timestamp
+    assert all(k in t_txt for k in ("Temp ", "Dew Pt ", "RH ", "VPD ")), f"Vertical card missing metric rows: {pill_mid}"
+    assert t_txt.index("Temp ") < t_txt.index("Dew Pt ") < t_txt.index("RH ") < t_txt.index("VPD "), f"Vertical card metric order wrong: {pill_mid}"
+    # Non-hovered chart (#canvasRh) stays clean with slim synced value-only horizontal pill (no repeated timestamp)
     pill_rh_sync = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasRh")')
-    assert pill_rh_sync["visible"] is True and pill_rh_sync["mode"] == "value-only", f"Non-hovered RH pill should be slim value-only: {pill_rh_sync}"
-    assert "11:38" not in pill_rh_sync["text"] and "No reading (gap)" in pill_rh_sync["text"] and "%" in pill_rh_sync["text"], f"Non-hovered RH pill text unexpected: {pill_rh_sync}"
+    assert pill_rh_sync["visible"] is True and pill_rh_sync["mode"] == "value-only" and pill_rh_sync["layout"] == "horizontal", (
+        f"Non-hovered RH pill should be slim value-only horizontal pill: {pill_rh_sync}"
+    )
+    assert "11:38" not in pill_rh_sync["text"] and "No reading (gap)" in pill_rh_sync["text"] and "%" in pill_rh_sync["text"], (
+        f"Non-hovered RH pill text unexpected: {pill_rh_sync}"
+    )
 
-    # Customize pill order & metrics in Settings modal: move Dew Point above Temp & uncheck VPD
+    # Customize metric order in Settings modal: move Dew Point above Temp & uncheck VPD
     page.click("#btnSettings")
     page.wait_for_selector("#settingsModal.open")
     page.locator('#setPillMetricsList button[data-move="up"][data-metric="dew"]').click()
@@ -640,11 +646,12 @@ def run_local_tests(browser, files, expected_alpha_11h):
     page.mouse.move(hover_x, box["y"] + box["height"] / 2)
     page.wait_for_timeout(100)
     pill_reordered = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
-    assert "Dew " in pill_reordered["text"] and "Temp " in pill_reordered["text"] and "RH " in pill_reordered["text"]
-    assert "VPD " not in pill_reordered["text"], f"Unchecked VPD should be omitted from unified pill: {pill_reordered}"
-    assert pill_reordered["text"].index("Dew ") < pill_reordered["text"].index("Temp "), f"Reordered Dew should precede Temp: {pill_reordered}"
+    assert pill_reordered["layout"] == "vertical"
+    assert "Dew Pt " in pill_reordered["text"] and "Temp " in pill_reordered["text"] and "RH " in pill_reordered["text"]
+    assert "VPD " not in pill_reordered["text"], f"Unchecked VPD should be omitted from vertical card: {pill_reordered}"
+    assert pill_reordered["text"].index("Dew Pt ") < pill_reordered["text"].index("Temp "), f"Reordered Dew Pt should precede Temp: {pill_reordered}"
 
-    # Switch to per-chart mode -> Temp chart STILL includes Dew Point, RH chart shows timestamp + RH
+    # Switch to per-chart mode -> Temp vertical card STILL includes Dew Point, RH shows timestamp + RH
     page.click("#btnSettings")
     page.wait_for_selector("#settingsModal.open")
     page.select_option("#setPillMode", "per-chart")
@@ -654,27 +661,122 @@ def run_local_tests(browser, files, expected_alpha_11h):
     page.wait_for_timeout(100)
     pill_temp_per = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
     pill_rh_per = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasRh")')
-    assert "11:38" in pill_temp_per["text"] and "Dew " in pill_temp_per["text"] and "RH " not in pill_temp_per["text"], (
-        f"Per-chart Temp pill must include Temp + Dew without RH: {pill_temp_per}"
+    assert "11:38" in pill_temp_per["text"] and "Dew Pt " in pill_temp_per["text"] and "RH " not in pill_temp_per["text"], (
+        f"Per-chart Temp vertical card must include Temp + Dew Pt without RH: {pill_temp_per}"
     )
     assert "11:38" in pill_rh_per["text"] and "%" in pill_rh_per["text"], f"Per-chart RH pill must include timestamp + RH: {pill_rh_per}"
 
-    # Restore default unified pill config (all: temp, dew, rh, vpd)
+    # Switch layout to "horizontal" -> verify classic top-strip horizontal pill strictly above plot grid (y + h <= 25)
     page.click("#btnSettings")
     page.wait_for_selector("#settingsModal.open")
     page.select_option("#setPillMode", "all")
+    page.select_option("#setPillLayout", "horizontal")
     page.locator('#setPillMetricsList button[data-move="up"][data-metric="temp"]').click()
     page.locator('#setPillMetricsList input[value="vpd"]').check()
     page.click("#btnSaveSettings")
     page.wait_for_timeout(100)
+    page.mouse.move(hover_x, box["y"] + box["height"] / 2)
+    page.wait_for_timeout(100)
+    pill_horiz = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
+    assert pill_horiz["visible"] is True and pill_horiz["layout"] == "horizontal"
+    assert pill_horiz["y"] < 28 and pill_horiz["y"] + pill_horiz["height"] <= 25, f"Horizontal pill intruded into plot grid: {pill_horiz}"
+    assert all(k in pill_horiz["text"] for k in ("Temp ", "Dew ", "RH ", "VPD "))
 
-    # Right edge hover -> pill moves further right and clamps cleanly inside rightBound
+    # Restore default vertical layout
+    page.click("#btnSettings")
+    page.wait_for_selector("#settingsModal.open")
+    page.select_option("#setPillLayout", "vertical")
+    page.click("#btnSaveSettings")
+    page.wait_for_timeout(100)
+
+    # Right edge hover -> vertical card automatically FLIPS to LEFT of crosshair and stays strictly clamped inside rightBound
     page.mouse.move(box["x"] + 54 + plot_w - 1, box["y"] + box["height"] / 2)
     page.wait_for_timeout(100)
     pill_right = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
-    assert pill_right["visible"] is True
-    assert pill_right["x"] > pill_mid["x"], f"Sliding pill did not track to right edge: {pill_mid} -> {pill_right}"
-    assert pill_right["x"] + pill_right["width"] <= pill_right["rightBound"], f"Pill clipped past rightBound: {pill_right}"
+    assert pill_right["visible"] is True and pill_right["layout"] == "vertical"
+    assert pill_right["side"] == "left", f"Vertical card did not flip to left near right edge: {pill_right}"
+    assert pill_right["x"] + pill_right["width"] < pill_right["crosshairX"], f"Left-flipped card crossed crosshair line: {pill_right}"
+    assert pill_right["x"] >= pill_right["leftBound"] and pill_right["x"] + pill_right["width"] <= pill_right["rightBound"], (
+        f"Card clipped past horizontal bounds: {pill_right}"
+    )
+    assert pill_right["y"] >= pill_right["topBound"] and pill_right["y"] + pill_right["height"] <= pill_right["bottomBound"], (
+        f"Card clipped past vertical bounds: {pill_right}"
+    )
+
+    # 6b. Toggleable Cumulative & Day-by-Day Running Average overlay (real readings only; GAPS STAY GAPS; zoom recalc)
+    assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedRunningAvg("canvasTemp")') == [], (
+        "Running avg overlay should be OFF by default"
+    )
+    page.check("#chkRunningAvg")
+    page.wait_for_timeout(100)
+    run_temp = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedRunningAvg("canvasTemp")')
+    run_rh = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedRunningAvg("canvasRh")')
+    run_vpd = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedRunningAvg("canvasVpd")')
+    assert len(run_temp) == 4 and len(run_rh) == 2 and len(run_vpd) == 2, (
+        f"Expected running avg on Temp+Dew (4), RH (2), VPD (2); got {len(run_temp)}, {len(run_rh)}, {len(run_vpd)}"
+    )
+    alpha_run = next(s for s in run_temp if s["label"] == "Test Alpha" and s["metric"] == "temp")
+    beta_run = next(s for s in run_temp if s["label"] == "Test Beta" and s["metric"] == "temp")
+    assert alpha_run["mode"] == "cumulative"
+    # Active window 11:20–11:55 contains Test Alpha's 6m gap (11:36–11:41) -> MUST break into 2 separate segments (never bridge gap!)
+    assert alpha_run["segmentCount"] == 2, f"Alpha cumulative running avg bridged gap! {alpha_run}"
+    assert beta_run["segmentCount"] == 1, f"Continuous Beta should have 1 segment: {beta_run}"
+    seg0, seg1 = alpha_run["segments"][0], alpha_run["segments"][1]
+    assert seg0["endTs"] < seg1["startTs"] - 5 * 60000, f"Gap break missing between Alpha running avg segments: {alpha_run}"
+    # Cumulative final value must equal exact real-reading mean over [11:20, 11:55]
+    alpha_slice_avg = page.evaluate(
+        """() => {
+        const api = window.__SENSOR_ANALYZER_TEST__;
+        const s = api.getState().sensors.get("Test Alpha");
+        const valsF = Array.from(s.tempC, c => c * 9/5 + 32);
+        return api.computeStatsForSlice(s.ts, valsF, Date.UTC(2026,0,2,11,20,0), Date.UTC(2026,0,2,11,55,0), 60).avg;
+    }"""
+    )
+    assert abs(alpha_run["lastVal"] - alpha_slice_avg) < 0.01, (
+        f"Cumulative final value {alpha_run['lastVal']} != exact slice avg {alpha_slice_avg}"
+    )
+
+    # Zooming into post-gap sub-range (11:42–11:55) recalculates cumulative running avg live with 1 contiguous segment
+    page.fill("#rangeStart", "2026-01-02T11:42")
+    page.fill("#rangeEnd", "2026-01-02T11:55")
+    page.click("#btnApplyRange")
+    page.wait_for_timeout(100)
+    run_zoom = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedRunningAvg("canvasTemp")')
+    alpha_zoom = next(s for s in run_zoom if s["label"] == "Test Alpha" and s["metric"] == "temp")
+    assert alpha_zoom["segmentCount"] == 1 and alpha_zoom["pointCount"] == 14, f"Zoomed running avg did not recalculate: {alpha_zoom}"
+
+    # Switch Running avg mode to "daily" over full 2-day ALL range -> verify 2 calendar days & gap break
+    page.click('button[data-preset="ALL"]')
+    page.click("#btnSettings")
+    page.wait_for_selector("#settingsModal.open")
+    page.select_option("#setRunningAvgMode", "daily")
+    page.click("#btnSaveSettings")
+    page.wait_for_timeout(120)
+    run_daily = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedRunningAvg("canvasTemp")')
+    alpha_daily = next(s for s in run_daily if s["label"] == "Test Alpha" and s["metric"] == "temp")
+    assert alpha_daily["mode"] == "daily" and len(alpha_daily["dailyStats"]) == 2, f"Expected 2 calendar days in daily avg: {alpha_daily}"
+    # Day 1 (Jan 1) + Day 2 split by gaps -> at least 3 segments, never bridging midnight or gaps
+    assert alpha_daily["segmentCount"] >= 3, f"Daily avg should break at midnight and gaps: {alpha_daily}"
+    day_check = page.evaluate(
+        """() => {
+        const api = window.__SENSOR_ANALYZER_TEST__;
+        const s = api.getState().sensors.get("Test Alpha");
+        const valsF = Array.from(s.tempC, c => c * 9/5 + 32);
+        return api.computeStatsForSlice(s.ts, valsF, Date.UTC(2026,0,1,0,0,0), Date.UTC(2026,0,1,23,59,0), 60).avg;
+    }"""
+    )
+    assert abs(alpha_daily["dailyStats"][0]["avg"] - day_check) < 0.01, (
+        f"Day 1 daily avg {alpha_daily['dailyStats'][0]['avg']} != exact Day 1 mean {day_check}"
+    )
+
+    # Restore Running avg OFF & cumulative mode
+    page.click("#btnSettings")
+    page.wait_for_selector("#settingsModal.open")
+    page.uncheck("#setShowRunningAvg")
+    page.select_option("#setRunningAvgMode", "cumulative")
+    page.click("#btnSaveSettings")
+    page.wait_for_timeout(100)
+    assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedRunningAvg("canvasTemp")') == []
 
     # 7. Honest stats (strictly real readings only)
     page.fill("#rangeStart", "2026-01-02T11:00")
@@ -822,13 +924,14 @@ def run_local_tests(browser, files, expected_alpha_11h):
     )
     page.evaluate("() => window.scrollTo(0, 0)")
 
-    # Mobile hover sliding pill stays strictly clamped within plot bounds
+    # Mobile hover vertical crosshair card flips left near right edge and stays strictly clamped within plot bounds
     mbox = page.locator("#canvasTemp").bounding_box()
     page.mouse.move(mbox["x"] + mbox["width"] - 20, mbox["y"] + mbox["height"] / 2)
     page.wait_for_timeout(100)
     mob_pill = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
-    assert mob_pill["visible"] is True and mob_pill["y"] < 28
+    assert mob_pill["visible"] is True and mob_pill["layout"] == "vertical" and mob_pill["side"] == "left", f"Mobile card unexpected: {mob_pill}"
     assert mob_pill["x"] >= mob_pill["leftBound"] and mob_pill["x"] + mob_pill["width"] <= mob_pill["rightBound"]
+    assert mob_pill["y"] >= mob_pill["topBound"] and mob_pill["y"] + mob_pill["height"] <= mob_pill["bottomBound"]
 
     # Expand Filters & Account drawer on mobile and verify still 0px horizontal overflow
     page.click("#btnToggleFilters")
@@ -920,7 +1023,10 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
                         "ventCycles.ventSensors": "Test Beta",
                         "ventCycles.compareSensor": "Hallway Alpha",
                         "ventCycles.startDropPerMinF": 2.2,
+                        "runningAvg.enabled": "true",
+                        "runningAvg.mode": "daily",
                         "crosshairPill.mode": "per-chart",
+                        "crosshairPill.layout": "horizontal",
                         "crosshairPill.metrics": "dew,temp,rh",
                     },
                     "files": [
@@ -995,12 +1101,18 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")') == []
     assert not page.locator("#chkAvgLine").is_checked()
 
-    # Verify Sheet overrides for ventCycles & crosshairPill (including compareSensor by display name)
+    # Verify Sheet overrides for ventCycles, runningAvg & crosshairPill (including compareSensor by display name)
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.isVentSensor("Test Beta")') is True
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.isVentSensor("Test Alpha")') is False
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().ventCycles.startDropPerMinF") == 2.2
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getState().cyclesCompareSensorKey") == "Test Alpha"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().runningAvg.enabled") is True
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().runningAvg.mode") == "daily"
+    assert page.locator("#chkRunningAvg").is_checked()
+    sheet_run_avg = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedRunningAvg("canvasTemp")')
+    assert len(sheet_run_avg) > 0 and sheet_run_avg[0]["mode"] == "daily", f"Sheet runningAvg override did not render: {sheet_run_avg}"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.mode") == "per-chart"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.layout") == "horizontal"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.metrics") == ["dew", "temp", "rh"]
 
     # Verify Sheet overrides for chartOrder & Dew/VPD comfort bands
@@ -1053,6 +1165,9 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     )
     assert page.locator("#txtTitle").text_content() == "Sensor Analyzer"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().avgLine.enabled") is True
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().runningAvg.enabled") is False
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().runningAvg.mode") == "cumulative"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getState().showRunningAvg") is False
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().layout.summaryCollapsed") is False
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().layout.compareFiltersCollapsed") is True
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().comfort.showDewBand") is True
@@ -1062,6 +1177,7 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().ventCycles.compareSensor") == ""
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().ventCycles.startDropPerMinF") == 1.5
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.mode") == "all"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.layout") == "vertical"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.metrics") == ["temp", "dew", "rh", "vpd"]
 
     # Case C2: Revoked/denied token in sessionStorage on reload -> cleared cleanly, shows Sign-In & Access denied
@@ -1352,7 +1468,7 @@ def run_tests():
             run_vent_cycles_tests(browser, vent_file, room_pair_file)
             browser.close()
 
-    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.10.00)!")
+    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.11.00)!")
 
 
 if __name__ == "__main__":

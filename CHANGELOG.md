@@ -5,6 +5,36 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.11.00 (Prompt no. 11) — 2026-12-07
+
+### What Changed
+- **Toggleable Cumulative / Running Average overlay (`Charts` mode):**
+  - Added Sheet-first `SETTINGS.runningAvg` (`enabled: false`, `mode: "cumulative"`, `dash: [6, 2, 2, 2]`, `lineWidth: 2`, `alpha: 0.92`) to `SETTINGS` and `FALLBACK_SETTINGS` with Control Sheet `Settings` override support (`runningAvg.enabled`, `runningAvg.mode`).
+  - Added a **`Running avg`** checkbox (`#chkRunningAvg`) in the **Filters** bar plus a checkbox (`#setShowRunningAvg`) and **Running Average Mode** selector (`#setRunningAvgMode`: **Cumulative (window-to-date)** vs **Day-by-day average**) inside the **Settings** modal.
+  - Added pure helper `computeRunningAvgSegments(ts, vals, xMin, xMax, breakMs, mode)` rendering on Temp (plus Dew Point when enabled), RH, and VPD:
+    - **`cumulative`** mode draws a distinct dash-dot curve (with crisp white halo) tracking the exact evolving mean of all real readings in `[xMin, t]`, recalculating live on every zoom/pan/range change.
+    - **`daily`** mode draws each calendar day's exact mean strictly over real readings inside `[xMin, xMax]` as clean horizontal daily steps with end-cap ticks.
+    - **GAPS STAY GAPS:** missing minutes are never filled or weighted, and plotted running-average lines cleanly break across any gap > `breakMs` (and across midnight in daily mode).
+- **Compact vertical stacked crosshair readout card (`Charts` mode):**
+  - Added Sheet-first `SETTINGS.crosshairPill.layout = "vertical"` (default; Control Sheet overridable via `crosshairPill.layout` and switchable between **Compact vertical card beside crosshair** and **Horizontal pill above chart** via `#setPillLayout` in **Settings**).
+  - Anchors a sleek semi-opaque vertical card right beside the vertical crosshair line on the hovered chart: timestamp header (`YYYY-MM-DD HH:MM`) on top + cleanly aligned stacked rows below for each selected metric in `SETTINGS.crosshairPill.metrics` order (default: `Temp`, `Dew Pt`, `RH`, `VPD`), color-coded cleanly and showing honest red **`No reading (gap)`** whenever a reading is missing.
+  - Smart edge positioning automatically flips from right to left of the crosshair line near the right edge and clamps strictly inside the plot bounds on both desktop and `390×844` mobile; non-hovered charts stay clean with slim synced value-only horizontal pills.
+- Bumped displayed page version to `v00.11.00`. `apps-script/Code.gs` did **not** change (still `SENSOR SCRIPT 1`).
+
+### What Was Tested
+- `node tests/test_apps_script.js` — **PASSED** (`Code.gs` unchanged and verified).
+- `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 console/JS errors):
+  - Verified toggling **`Running avg`** ON renders cumulative running-average curves on Temp (+ Dew Point), RH, and VPD, matches exact real-reading slice averages, recalculates live when zooming into a sub-range, and strictly breaks across gaps (never bridging a gap).
+  - Verified switching to **`daily`** mode computes exact per-calendar-day averages and breaks cleanly across midnight and gaps.
+  - Verified compact vertical stacked crosshair card renders timestamp header + aligned `Temp` / `Dew Pt` / `RH` / `VPD` rows in configured order, respects Settings modal metric reorder/uncheck and `per-chart` mode, flips automatically from right to left near the right edge, clamps cleanly inside plot bounds on desktop (`1280×900`) and mobile (`390×844`), shows red `"No reading (gap)"` inside gaps, and still supports switching back to `"horizontal"` layout.
+  - Verified mocked Control Sheet overrides (`runningAvg.enabled`, `runningAvg.mode`, `crosshairPill.layout`) apply on sign-in and reset cleanly to defaults on Sign Out, plus `0px` mobile horizontal overflow and visual desktop/mobile screenshot inspection.
+  - All existing GAPS STAY GAPS, stay-signed-in `sessionStorage` auth, clamped zoom/pan + `↩ Back` + timeline slider, frozen Charts & Cycles KPI strips, Compare Dates, Avg lines, Dew Point comfort band, Stats, Gaps, Vent Cycles v2, and mocked Drive tests remain passing.
+
+### What Is Left
+- Ready for the next prompt on `Sensor Analyzer Brain > Prompts`.
+
+---
+
 ## v00.10.00 (Prompt no. 10) — 2026-12-07
 
 ### What Changed
