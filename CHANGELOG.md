@@ -5,6 +5,34 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.09.00 (Prompt no. 9) — 2026-12-06
+
+### What Changed
+- **Fixed multi-day OFF stretches dropped by small gaps + added Total ON / Total OFF / Total Observed (%) KPIs:**
+  - Updated `detectVentCycles()` so OFF periods between consecutive cycles compute strictly real observed OFF minutes (summing contiguous non-gap reading intervals only, never counting missing minutes as OFF time) even when a gap occurred inside the OFF stretch or ended the prior cycle.
+  - Multi-day idle stretches with small gaps are now preserved in **OFF Avg/Min/Max** and the table, honestly annotated with a subtle amber **`(incl. Xm gap)`** badge whenever missing minutes fell inside that OFF stretch (strictly respecting GAPS STAY GAPS).
+  - Upgraded the Cycles KPI strip (4-column desktop / 2-column mobile) to show **Cycles**, **Frequency (`/hr` & `/day`)**, **ON Duration (Avg + Min/Max)**, **OFF Duration (Avg + Min/Max + gap note)**, **Total ON (time + ON %)**, **Total OFF (time + OFF %)**, **Total Observed (real time, excl. gaps)**, and **Avg Room Impact / Cycle**.
+- **Paired Room Sensor impact per cycle (`Room Start` & `ΔTemp / ΔRH / ΔDew Pt`):**
+  - Added Sheet-first `SETTINGS.ventCycles.compareSensor` (default `""` = auto-pick first non-vent room sensor; Control Sheet overridable) and a **`Compare Room Sensor`** dropdown (`#cyclesCompareSensor`, with `"None"` option) right next to the Vent Sensor selector on the `Cycles` tab.
+  - Added strict real-reading snapshot lookup (`lookupRoomSnapshotAt`, within ±1 min of exact Start/Stop timestamps, never interpolating across gaps; missing reading displays `"—"`).
+  - Added **`Room Start`** (Temp / RH / Dew Pt) and **`Room Δ (T / RH / Dew)`** columns to the Detected AC Cycles table when a room sensor is selected, plus the **`Avg Room Impact`** KPI tile across complete cycles with real room data (respecting °F / °C toggle).
+- **Replaced tab-jumping `View` with an in-place Cycle Detail popup modal (`#cycleDetailModal`):**
+  - Clicking **`View`** on any cycle row now opens a Cycle Detail modal directly over the Cycles table without switching to Charts or losing scroll position.
+  - Shows `Cycle #N of M` + Status pill, **`◀ Prev`** / **`Next ▶`** cycle navigation, **`✕ Close`** (plus `Esc` and backdrop click), a focused ±15 min Vent Temp mini-chart (shaded ON band + Start/Stop/Gap-cutoff dots + synchronized hover readout), a synchronized Room Temp & Dew Point mini-chart over the exact same clock window when a paired room sensor is selected, and a full cycle + paired room stats grid.
+- Bumped displayed page version to `v00.09.00`. `apps-script/Code.gs` did **not** change (still `SENSOR SCRIPT 1`).
+
+### What Was Tested
+- `node tests/test_apps_script.js` — **PASSED** (`Code.gs` unchanged and verified).
+- `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 console/JS errors):
+  - Generated synthetic multi-day vent + paired room sensor CSVs (`Test Supply Vent_export_202601040800.csv` & `Test Living Room_export_202601040800.csv`) in a temporary directory containing 4 complete cycles (`12m`, `15m`, `10m`, `12m`), 1 mid-cycle 20m gap (`8m` pre-gap), a 44.7-hour multi-day OFF stretch containing a 15m gap (`2645` real OFF min with `35m` total missing gap annotated `(incl. 35m gap)`), and a room sensor gap across Cycle 3.
+  - Verified multi-day OFF stretch preservation in Max OFF & table, `Total ON + Total OFF == Total Observed` (`2.0% + 98.0% = 100.0%`), exact paired Room Start & `ΔTemp / ΔRH / ΔDew Pt` (`-2.0°F` / `-4.0% RH` avg across Cycles 1, 2, 5), `"—"` on Cycle 3 where room readings are missing, in-place Cycle Detail modal (`View`, scroll preserved, `Next ▶` / `◀ Prev`, `Esc` / `✕ Close`, `"None"` hiding room columns & mini-chart), Control Sheet `ventCycles.compareSensor` override + Sign-Out reset, and `0px` horizontal overflow on `390×844` mobile for both the Cycles tab and open Cycle Detail modal + visual desktop & mobile screenshot inspection.
+  - All existing GAPS STAY GAPS, stay-signed-in `sessionStorage` auth, clamped zoom/pan + `↩ Back` + timeline slider, frozen Summary strip, Compare Dates sticky bar & 4-chart `"All"`, Avg lines, Dew Point comfort band, Stats, Gaps, and mocked Drive tests remain passing.
+
+### What Is Left
+- Ready for the next prompt on `Sensor Analyzer Brain > Prompts`.
+
+---
+
 ## v00.08.00 (Prompt no. 8) — 2026-12-06
 
 ### What Changed

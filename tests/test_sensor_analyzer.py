@@ -85,13 +85,14 @@ def generate_synthetic_csvs(tmpdir: str):
 
 
 def generate_synthetic_vent_csv(tmpdir: str):
-    """Create a made-up sawtooth supply vent CSV with known AC ON/OFF cycles and 1 mid-cycle gap."""
+    """Create a made-up multi-day sawtooth supply vent CSV with 4 complete cycles, 1 mid-cycle gap, and 1 multi-day OFF stretch containing a 15-min gap."""
     start = datetime(2026, 1, 2, 8, 0, 0)
     lines = [GOVEE_HEADER]
 
-    for m in range(241):  # 08:00 through 12:00 inclusive
-        # Mid-cycle gap: omit m=149..168 (20 missing minutes during Cycle 4!)
-        if 149 <= m <= 168:
+    for m in range(2881):  # 48 hours: Jan 2 08:00 through Jan 4 08:00 inclusive
+        # Gap 1 (mid-cycle): omit m=149..168 (20 missing minutes during Cycle 4!)
+        # Gap 2 (inside multi-day OFF stretch): omit m=1681..1695 (15 missing minutes on Jan 3 12:01..12:15)
+        if (149 <= m <= 168) or (1681 <= m <= 1695):
             continue
 
         dt = start + timedelta(minutes=m)
@@ -143,9 +144,65 @@ def generate_synthetic_vent_csv(tmpdir: str):
         elif 142 <= m <= 148:
             temp_f = 54.0
 
+        # Cycle 5 (Complete, 12 min ON: Jan 4 07:10..07:22 => m=2830..2842, after ~1.8-day OFF stretch)
+        elif m == 2831:
+            temp_f = 67.5
+        elif m == 2832:
+            temp_f = 59.0
+        elif 2833 <= m <= 2842:
+            temp_f = 54.0
+        elif m == 2843:
+            temp_f = 56.2
+        elif 2844 <= m <= 2850:
+            temp_f = 56.2 + (72.0 - 56.2) * ((m - 2843) / 7.0)
+
         lines.append(f"{ts_str},{temp_f:.2f},{rh:.1f}\r\n")
 
-    path = os.path.join(tmpdir, "Test Supply Vent_export_202601021200.csv")
+    path = os.path.join(tmpdir, "Test Supply Vent_export_202601040800.csv")
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write("".join(lines))
+    return path
+
+
+def generate_synthetic_room_pair_csv(tmpdir: str):
+    """Create a made-up paired Room Sensor CSV spanning Jan 2 08:00..Jan 4 08:00 with known cooling/dehum deltas and 1 gap across Cycle 3."""
+    start = datetime(2026, 1, 2, 8, 0, 0)
+    lines = [GOVEE_HEADER]
+
+    for m in range(2881):
+        # Real missing-minute gap in room sensor right across Cycle 3 (m=80..95) -> must show "—" (GAPS STAY GAPS!)
+        if 80 <= m <= 95:
+            continue
+
+        dt = start + timedelta(minutes=m)
+        ts_str = dt.strftime("%Y-%m-%d %H:%M:%S")
+        temp_f = 74.0
+        rh = 56.0
+
+        # Cycle 1 (m=10..22): Temp 74.0 -> 72.0 (dT=-2.0F), RH 56.0 -> 52.0 (dRH=-4.0%)
+        if 10 <= m <= 22:
+            frac = (m - 10) / 12.0
+            temp_f = 74.0 - 2.0 * frac
+            rh = 56.0 - 4.0 * frac
+        # Cycle 2 (m=42..57): Temp 74.5 -> 71.5 (dT=-3.0F), RH 58.0 -> 52.0 (dRH=-6.0%)
+        elif 42 <= m <= 57:
+            frac = (m - 42) / 15.0
+            temp_f = 74.5 - 3.0 * frac
+            rh = 58.0 - 6.0 * frac
+        # Cycle 4 (m=140..148, gap-interrupted in vent): Temp 75.0 -> 73.8, RH 57.0 -> 55.0 (excluded from complete Avg Room Impact)
+        elif 140 <= m <= 148:
+            frac = (m - 140) / 8.0
+            temp_f = 75.0 - 1.2 * frac
+            rh = 57.0 - 2.0 * frac
+        # Cycle 5 (m=2830..2842): Temp 73.0 -> 72.0 (dT=-1.0F), RH 55.0 -> 53.0 (dRH=-2.0%)
+        elif 2830 <= m <= 2842:
+            frac = (m - 2830) / 12.0
+            temp_f = 73.0 - 1.0 * frac
+            rh = 55.0 - 2.0 * frac
+
+        lines.append(f"{ts_str},{temp_f:.2f},{rh:.1f}\r\n")
+
+    path = os.path.join(tmpdir, "Test Living Room_export_202601040800.csv")
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write("".join(lines))
     return path
@@ -162,7 +219,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
 
     page.goto(INDEX_URL)
     version_text = page.locator("#versionBadge").text_content().strip()
-    assert version_text == "v00.08.00", f"Expected v00.08.00, got {version_text}"
+    assert version_text == "v00.09.00", f"Expected v00.09.00, got {version_text}"
     assert page.locator("#driveSignInBox").is_visible(), "Google Sign-In box should be visible when SETTINGS.googleBackend is wired"
 
     # 1. Load 3 made-up CSVs (2 overlapping for Test Alpha + 1 continuous for Test Beta)
@@ -815,6 +872,7 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
                         "comfort.showDewBand": "false",
                         "sensorNames.Test Alpha": "Hallway Alpha",
                         "ventCycles.ventSensors": "Test Beta",
+                        "ventCycles.compareSensor": "Hallway Alpha",
                         "ventCycles.startDropPerMinF": 2.2,
                     },
                     "files": [
@@ -889,10 +947,11 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")') == []
     assert not page.locator("#chkAvgLine").is_checked()
 
-    # Verify Sheet overrides for ventCycles
+    # Verify Sheet overrides for ventCycles (including compareSensor by display name)
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.isVentSensor("Test Beta")') is True
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.isVentSensor("Test Alpha")') is False
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().ventCycles.startDropPerMinF") == 2.2
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getState().cyclesCompareSensorKey") == "Test Alpha"
 
     # Verify Sheet overrides for chartOrder & Dew/VPD comfort bands
     main_card_order = page.evaluate('() => Array.from(document.querySelectorAll("#chartsStack .chart-card")).map(el => el.id)')
@@ -950,6 +1009,7 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().comfort.showVpdBand") is False
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().chartOrder.compare") == ["temp", "rh", "dew", "vpd"]
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().ventCycles.ventSensors") == []
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().ventCycles.compareSensor") == ""
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().ventCycles.startDropPerMinF") == 1.5
 
     # Case C2: Revoked/denied token in sessionStorage on reload -> cleared cleanly, shows Sign-In & Access denied
@@ -983,7 +1043,7 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
 
 
 def run_vent_cycles_tests(browser, vent_file: str, room_file: str):
-    """End-to-end verification of Vent / AC Runtime Cycle Analyzer, room-stats protection, and mobile layout."""
+    """End-to-end verification of Cycles v2: multi-day gap-annotated OFF stretches, Total ON/OFF/Observed KPIs, paired room deltas, in-place Cycle Detail modal, and mobile layout."""
     console_errors = []
     context = browser.new_context(viewport={"width": 1280, "height": 900}, device_scale_factor=2)
     page = context.new_page()
@@ -998,62 +1058,153 @@ def run_vent_cycles_tests(browser, vent_file: str, room_file: str):
 
     # 1. Auto-detection of Vent sensor by name ("vent") + Vent badge on sensor strip
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.isVentSensor("Test Supply Vent")') is True
-    assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.isVentSensor("Test Beta")') is False
+    assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.isVentSensor("Test Living Room")') is False
     strip_text = page.locator("#sensorStrip").text_content()
     assert "Vent" in strip_text, f"Expected Vent badge in sensor strip, got: {strip_text}"
 
-    # 2. Room-stats protection: Charts Summary KPI must reflect room sensor Test Beta (~68.5F), NOT cold vent sensor
+    # 2. Room-stats protection: Charts Summary KPI must reflect room sensor Test Living Room (~74F), NOT cold vent sensor
     btn_summary_title = page.locator("#btnToggleSummary").get_attribute("title") or ""
-    assert "Test Beta" in btn_summary_title, f"Expected Charts Summary KPI to pick room sensor Test Beta, got title: {btn_summary_title}"
+    assert "Test Living Room" in btn_summary_title, f"Expected Charts Summary KPI to pick Test Living Room, got title: {btn_summary_title}"
     first_kpi_avg = page.locator("#kpiGrid .kpi-card").first.locator(".kpi-avg").text_content()
-    assert "68." in first_kpi_avg, f"Expected room Temp avg ~68.5°F (not vent sensor), got: {first_kpi_avg}"
+    assert "73." in first_kpi_avg or "74." in first_kpi_avg, f"Expected room Temp avg ~74°F (not vent sensor), got: {first_kpi_avg}"
 
-    # 3. Switch to Cycles tab -> auto-selects Test Supply Vent and detects exact cycles
+    # 3. Switch to Cycles tab -> auto-selects Test Supply Vent and Compare Room Sensor = Test Living Room
     page.click("#tabCycles")
     page.wait_for_selector("#viewCycles:not(.hidden)")
     assert page.locator("#cyclesSensor").input_value() == "Test Supply Vent"
+    assert page.locator("#cyclesCompareSensor").input_value() == "Test Living Room"
     assert page.locator("#chkCyclesIsVent").is_checked()
 
-    # Programmatic verification of exact detectVentCycles math
+    # Programmatic verification of exact detectVentCycles + room enrichment math
     res = page.evaluate(
         """() => {
-        const s = window.__SENSOR_ANALYZER_TEST__.getState().sensors.get("Test Supply Vent");
-        return window.__SENSOR_ANALYZER_TEST__.detectVentCycles(s, s.minTs, s.maxTs);
+        const st = window.__SENSOR_ANALYZER_TEST__.getState();
+        const v = st.sensors.get("Test Supply Vent");
+        const r = st.sensors.get("Test Living Room");
+        const out = window.__SENSOR_ANALYZER_TEST__.detectVentCycles(v, v.minTs, v.maxTs);
+        return window.__SENSOR_ANALYZER_TEST__.enrichCyclesWithRoomSensor(out, r);
     }"""
     )
-    assert res["completeCount"] == 3, f"Expected 3 complete cycles, got {res}"
+    assert res["completeCount"] == 4, f"Expected 4 complete cycles, got {res}"
     assert res["gapInterruptedCount"] == 1, f"Expected 1 gap-interrupted cycle, got {res}"
     assert res["ongoingCount"] == 0, f"Expected 0 ongoing cycles, got {res}"
-    assert [round(c["durationMin"], 1) for c in res["cycles"]] == [12.0, 15.0, 10.0, 8.0], f"Unexpected durations: {res['cycles']}"
-    assert [c["status"] for c in res["cycles"]] == ["complete", "complete", "complete", "gap-interrupted"]
-    assert abs(res["onAvgMin"] - (37.0 / 3.0)) < 0.05, f"Clean ON avg must exclude gap-interrupted cycle: {res['onAvgMin']}"
+    assert [round(c["durationMin"], 1) for c in res["cycles"]] == [12.0, 15.0, 10.0, 8.0, 12.0], f"Unexpected durations: {res['cycles']}"
+    assert [c["status"] for c in res["cycles"]] == ["complete", "complete", "complete", "gap-interrupted", "complete"]
+    assert abs(res["onAvgMin"] - (49.0 / 4.0)) < 0.05, f"Clean ON avg must exclude gap-interrupted cycle: {res['onAvgMin']}"
     assert res["onMinMin"] == 10.0 and res["onMaxMin"] == 15.0
-    assert [c["offAfterMin"] for c in res["cycles"]] == [20.0, 25.0, 48.0, None], f"Unexpected OFF durations: {res['cycles']}"
-    assert abs(res["offAvgMin"] - 31.0) < 0.05
-    # Duty cycle strictly over real observed minutes (219 min, NOT 240 clock min): 45 / 219 = 20.548%
-    assert abs(res["realObservedMin"] - 219.0) < 0.05, f"Expected 219 real observed min (excluding 20m gap), got {res['realObservedMin']}"
-    assert abs(res["totalOnMin"] - 45.0) < 0.05
-    expected_duty = (45.0 / 219.0) * 100.0
-    assert abs(res["dutyCyclePct"] - expected_duty) < 0.05, f"Expected duty {expected_duty:.2f}%, got {res['dutyCyclePct']}"
 
-    # 4. Verify Cycles KPI tiles, verification chart, and cycle table UI
-    assert page.locator("#kpiCyclesCount").text_content().strip() == "3"
-    assert "20.5%" in page.locator("#kpiCyclesDuty").text_content()
+    # Multi-day OFF stretch fix: Cycle 4 -> Cycle 5 spans 2682 clock min with 20m + 15m gaps (= 35m missing, 37 interval min dropped) => 2645 real OFF min!
+    assert [round(c["offAfterMin"], 1) if c["offAfterMin"] is not None else None for c in res["cycles"]] == [20.0, 25.0, 48.0, 2645.0, None], (
+        f"Unexpected OFF durations: {res['cycles']}"
+    )
+    assert [round(c["offAfterGapMin"], 1) for c in res["cycles"]] == [0.0, 0.0, 0.0, 35.0, 0.0]
+    assert abs(res["offMaxMin"] - 2645.0) < 0.1, f"Max OFF must preserve multi-day stretch with gap: {res['offMaxMin']}"
+    assert abs(res["offMaxGapMin"] - 35.0) < 0.1
+
+    # Total ON / Total OFF / Total Observed (%) strictly over real readings (2880 - 21 - 16 = 2843 real observed min)
+    assert abs(res["realObservedMin"] - 2843.0) < 0.1, f"Expected 2843 real observed min, got {res['realObservedMin']}"
+    assert abs(res["totalOnMin"] - 57.0) < 0.1
+    assert abs(res["totalOffMin"] - 2786.0) < 0.1
+    assert abs((res["totalOnMin"] + res["totalOffMin"]) - res["realObservedMin"]) < 0.01
+    assert abs((res["onPct"] + res["offPct"]) - 100.0) < 0.01
+    assert abs(res["onPct"] - (57.0 / 2843.0 * 100.0)) < 0.05
+
+    # Paired Room Sensor deltas & strict gap honesty:
+    # Cycle 1: dT=-2.0F, dRH=-4.0%; Cycle 2: dT=-3.0F, dRH=-6.0%; Cycle 3: room gap -> None; Cycle 4: gap-interrupted (excluded from avg); Cycle 5: dT=-1.0F, dRH=-2.0%
+    assert abs(res["cycles"][0]["room"]["dTempF"] - (-2.0)) < 0.05
+    assert abs(res["cycles"][0]["room"]["dRh"] - (-4.0)) < 0.05
+    assert res["cycles"][0]["room"]["dDewF"] < -2.5
+    assert abs(res["cycles"][1]["room"]["dTempF"] - (-3.0)) < 0.05
+    assert res["cycles"][2]["room"]["start"] is None and res["cycles"][2]["room"]["dTempF"] is None, "Room gap across Cycle 3 must stay null (GAPS STAY GAPS)"
+    assert abs(res["cycles"][4]["room"]["dTempF"] - (-1.0)) < 0.05
+    assert res["roomImpact"]["count"] == 3, f"Expected 3 complete cycles with room data (Cycles 1, 2, 5), got {res['roomImpact']}"
+    assert abs(res["roomImpact"]["avgDTempF"] - (-2.0)) < 0.05
+    assert abs(res["roomImpact"]["avgDRh"] - (-4.0)) < 0.05
+
+    # 4. Verify Cycles KPI strip (Total ON/OFF/Observed, Max OFF gap tag, Avg Room Impact) and Table UI
+    assert page.locator("#kpiCyclesCount").text_content().strip() == "4"
+    assert "2.0%" in page.locator("#kpiCyclesDuty").text_content()
+    assert "98.0%" in page.locator("#kpiCyclesOffPct").text_content()
+    assert "1d 23h 23m" in page.locator("#kpiCyclesObserved").text_content()
+    assert "incl. 35m gap" in page.locator("#kpiCyclesOffMinMax").text_content()
+    assert "-2.0°F" in page.locator("#kpiCyclesRoomImpact").text_content()
+    assert "-4.0% RH" in page.locator("#kpiCyclesRoomImpactSub").text_content()
+
     table_text = page.locator("#cyclesTableWrap").text_content()
+    assert "Room Start" in table_text and "Room Δ" in table_text
+    assert "(incl. 35m gap)" in table_text
     assert "Gap-interrupted" in table_text and "Complete" in table_text
-    assert page.locator("#cyclesTableWrap tbody tr").count() == 4
+    assert page.locator("#cyclesTableWrap tbody tr").count() == 5
+    # Verify Cycle 3 row displays "—" for Room Start and Room Δ because of room sensor gap
+    cycle3_cells = page.locator("#cyclesTableWrap tbody tr").nth(2).locator("td").all_text_contents()
+    assert cycle3_cells[7].strip() == "—" and cycle3_cells[8].strip() == "—", f"Cycle 3 room gap cells must be '—', got {cycle3_cells}"
+
     canvas_box = page.locator("#canvasCycles").bounding_box()
     assert canvas_box and canvas_box["width"] > 300 and canvas_box["height"] > 150
 
-    # 5. Unit toggle to °C -> cycle detection in °F stays identical
+    # 5. In-place Cycle Detail Modal: View opens modal right over Cycles (NO tab jump, preserves scroll), Prev/Next/Close/Esc work
+    page.evaluate("() => window.scrollTo(0, 420)")
+    page.wait_for_timeout(60)
+    scroll_before = page.evaluate("() => window.scrollY")
+    page.locator('#cyclesTableWrap [data-view-cycle="0"]').click()
+    page.wait_for_selector("#cycleDetailModal.open")
+    assert page.locator("#viewCycles").is_visible(), "View must keep user on Cycles tab (not jump to Charts)"
+    assert page.locator("#viewCharts").is_hidden()
+    assert abs(page.evaluate("() => window.scrollY") - scroll_before) <= 5, "View modal must preserve Cycles scroll position"
+    assert page.locator("#cycleDetailTitle").text_content().strip() == "Cycle #1 of 5"
+    assert page.locator("#btnCyclePrev").is_disabled()
+    assert not page.locator("#btnCycleNext").is_disabled()
+    vent_mini = page.locator("#canvasCycleDetailVent").bounding_box()
+    room_mini = page.locator("#canvasCycleDetailRoom").bounding_box()
+    assert vent_mini and vent_mini["width"] > 200 and vent_mini["height"] > 100
+    assert room_mini and room_mini["width"] > 200 and room_mini["height"] > 100
+    assert "-2.0°F" in page.locator("#cycleDetailStats").text_content()
+
+    # Next -> Cycle #2, Next -> Cycle #3 (room gap shows "—"), Prev -> Cycle #2
+    page.click("#btnCycleNext")
+    assert page.locator("#cycleDetailTitle").text_content().strip() == "Cycle #2 of 5"
+    assert "-3.0°F" in page.locator("#cycleDetailStats").text_content()
+    page.click("#btnCycleNext")
+    assert page.locator("#cycleDetailTitle").text_content().strip() == "Cycle #3 of 5"
+    assert "No real room reading at Start" in page.locator("#cycleDetailStats").text_content()
+    page.click("#btnCycleNext")
+    assert page.locator("#cycleDetailTitle").text_content().strip() == "Cycle #4 of 5"
+    assert "(incl. 35m gap)" in page.locator("#cycleDetailStats").text_content()
+    page.click("#btnCyclePrev")
+    assert page.locator("#cycleDetailTitle").text_content().strip() == "Cycle #3 of 5"
+
+    # Escape key closes modal while staying on Cycles tab
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(60)
+    assert not page.locator("#cycleDetailModal").evaluate("el => el.classList.contains('open')")
+    assert page.locator("#viewCycles").is_visible()
+
+    # Re-open Cycle #1 and close with Close button
+    page.locator('#cyclesTableWrap [data-view-cycle="0"]').click()
+    page.wait_for_selector("#cycleDetailModal.open")
+    page.click("#btnCloseCycleDetail")
+    assert not page.locator("#cycleDetailModal").evaluate("el => el.classList.contains('open')")
+
+    # 6. Compare Room Sensor = None hides Room columns and Room mini-chart
+    page.select_option("#cyclesCompareSensor", "__NONE__")
+    page.wait_for_timeout(60)
+    assert "Room Start" not in page.locator("#cyclesTableWrap").text_content()
+    page.locator('#cyclesTableWrap [data-view-cycle="0"]').click()
+    page.wait_for_selector("#cycleDetailModal.open")
+    assert page.locator("#cycleDetailRoomWrap").is_hidden()
+    page.click("#btnCloseCycleDetail")
+    page.select_option("#cyclesCompareSensor", "Test Living Room")
+    page.wait_for_timeout(60)
+
+    # 7. Unit toggle to °C -> cycle detection in °F stays identical
     page.click("#btnUnitC")
     page.wait_for_timeout(60)
-    assert page.locator("#kpiCyclesCount").text_content().strip() == "3", "Cycle count must not change in °C mode"
+    assert page.locator("#kpiCyclesCount").text_content().strip() == "4", "Cycle count must not change in °C mode"
     assert "°C" in page.locator("#cyclesTableWrap").text_content()
     page.click("#btnUnitF")
     page.wait_for_timeout(60)
 
-    # 6. Live threshold tuner recalculates immediately
+    # 8. Live threshold tuner recalculates immediately
     page.fill("#inputCycleStartDrop", "15")
     page.dispatch_event("#inputCycleStartDrop", "change")
     page.fill("#inputCycleStartDrop2", "25")
@@ -1065,9 +1216,9 @@ def run_vent_cycles_tests(browser, vent_file: str, room_file: str):
     page.fill("#inputCycleStartDrop2", "2.5")
     page.dispatch_event("#inputCycleStartDrop2", "change")
     page.wait_for_timeout(60)
-    assert page.locator("#kpiCyclesCount").text_content().strip() == "3", "Restoring threshold should restore 3 complete cycles"
+    assert page.locator("#kpiCyclesCount").text_content().strip() == "4", "Restoring threshold should restore 4 complete cycles"
 
-    # 7. Settings modal Vent sensor untag / re-tag updates room-stats & sensor strip
+    # 9. Settings modal Vent sensor untag / re-tag updates room-stats & sensor strip
     page.click("#btnSettings")
     page.wait_for_selector("#settingsModal.open")
     vent_chk = page.locator('#setVentSensorsList input[value="Test Supply Vent"]')
@@ -1077,22 +1228,21 @@ def run_vent_cycles_tests(browser, vent_file: str, room_file: str):
     page.wait_for_timeout(60)
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.isVentSensor("Test Supply Vent")') is False
     assert not page.locator("#chkCyclesIsVent").is_checked()
-    # Re-tag directly via Cycles tab checkbox
     page.locator("#chkCyclesIsVent").check()
     page.wait_for_timeout(60)
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.isVentSensor("Test Supply Vent")') is True
 
-    # 8. 1-tap View jump from cycle row to Charts zoomed around that cycle
-    page.locator('#cyclesTableWrap [data-jump-cycle="0"]').click()
-    page.wait_for_selector("#viewCharts:not(.hidden)")
-    assert not page.locator("#btnZoomBack").is_disabled(), "Cycle View jump should push zoom history"
-
-    # 9. Mobile 390x844 layout check on Cycles tab: 0px horizontal overflow
+    # 10. Mobile 390x844 layout check on Cycles tab AND open Cycle Detail modal: 0px horizontal overflow
     page.set_viewport_size({"width": 390, "height": 844})
-    page.click("#tabCycles")
     page.wait_for_timeout(120)
     mobile_overflow = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
     assert mobile_overflow <= 0, f"Cycles tab horizontal overflow on 390px mobile: {mobile_overflow}px"
+    page.locator('#cyclesTableWrap [data-view-cycle="0"]').click()
+    page.wait_for_selector("#cycleDetailModal.open")
+    page.wait_for_timeout(100)
+    modal_overflow = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
+    assert modal_overflow <= 0, f"Cycle Detail modal horizontal overflow on 390px mobile: {modal_overflow}px"
+    page.click("#btnCloseCycleDetail")
 
     assert not console_errors, f"Vent Cycles test console/JS errors: {console_errors}"
     context.close()
@@ -1102,14 +1252,15 @@ def run_tests():
     with tempfile.TemporaryDirectory(prefix="sensor_analyzer_test_") as tmpdir:
         files, csv_contents, expected_alpha_11h = generate_synthetic_csvs(tmpdir)
         vent_file = generate_synthetic_vent_csv(tmpdir)
+        room_pair_file = generate_synthetic_room_pair_csv(tmpdir)
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             run_local_tests(browser, files, expected_alpha_11h)
             run_mocked_drive_backend_tests(browser, csv_contents)
-            run_vent_cycles_tests(browser, vent_file, files[2])
+            run_vent_cycles_tests(browser, vent_file, room_pair_file)
             browser.close()
 
-    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.08.00)!")
+    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.09.00)!")
 
 
 if __name__ == "__main__":
