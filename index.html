@@ -326,13 +326,14 @@
     top: 0;
     z-index: 40;
     margin-top: 6px;
-    background: rgba(255, 255, 255, 0.96);
+    background: rgba(255, 255, 255, 0.97);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border: 1px solid var(--border);
+    border-bottom: 1.5px solid #cbd5e1;
     border-radius: var(--radius);
     padding: 6px 10px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.06);
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -355,6 +356,14 @@
     .sticky-top-row .preset-group .preset-btn {
       flex: 1 1 0;
     }
+    .sticky-top-row .cmp-ranges-group {
+      order: 3;
+      flex-basis: 100%;
+    }
+    .cmp-range-pill {
+      font-size: 10.5px;
+      padding: 2px 6px;
+    }
   }
 
   .active-range-badge {
@@ -369,6 +378,46 @@
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
+  }
+
+  .cmp-ranges-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .cmp-sensor-chip {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    border-radius: 7px;
+    padding: 3px 8px;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cmp-range-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text);
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 2px 7px;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .filters-panel {
@@ -966,7 +1015,7 @@
   <header class="header">
     <div class="brand">
       <h1 id="txtTitle">Sensor Analyzer</h1>
-      <span class="version-badge" id="versionBadge">v00.06.00</span>
+      <span class="version-badge" id="versionBadge">v00.06.01</span>
     </div>
     <div class="header-actions">
       <div class="segmented" role="group" aria-label="Temperature Unit">
@@ -1148,48 +1197,61 @@
 
     <!-- VIEW: COMPARE DATES -->
     <section id="viewCompare" class="hidden">
-      <div class="controls-card">
-        <div class="controls-row" style="justify-content:space-between;">
-          <div class="controls-row">
-            <label style="font-size:12px;font-weight:700;color:var(--muted);" id="lblCmpSensor">Sensor</label>
-            <select id="cmpSensor"></select>
-            <label style="font-size:12px;font-weight:700;color:var(--muted);" id="lblCmpMetric">Chart</label>
-            <select id="cmpMetric">
-              <option value="all" id="optCmpMetricAll">All (Temp, RH, Dew Pt, VPD)</option>
-              <option value="temp">Temperature</option>
-              <option value="rh">Relative Humidity</option>
-              <option value="dew">Dew Point</option>
-              <option value="vpd">VPD</option>
-            </select>
+      <div class="sticky-bar" id="compareStickyBar">
+        <div class="sticky-top-row">
+          <span class="cmp-sensor-chip" id="cmpActiveSensorLabel">—</span>
+          <div class="cmp-ranges-group">
+            <span class="cmp-range-pill num"><span class="sensor-dot" id="dotStickyL1"></span><span id="cmpActiveL1Label">—</span></span>
+            <span class="cmp-range-pill num"><span class="sensor-dot" id="dotStickyL2"></span><span id="cmpActiveL2Label">—</span></span>
           </div>
-          <div class="controls-row">
-            <span style="font-size:12px;color:var(--muted);font-weight:600;">Quick Line 2:</span>
-            <button type="button" class="btn-sm" id="btnCmpPrevDay">Prev Day</button>
-            <button type="button" class="btn-sm" id="btnCmpPrevWeek">Prev Week</button>
-            <button type="button" class="btn-sm" id="btnCmpPrevMonth">Prev Month</button>
-            <label class="toggle-pill"><input type="checkbox" id="chkCmpAvgLine" checked> <span id="lblCmpOptAvgLine">Avg line</span></label>
-          </div>
+          <button type="button" class="btn-sm" id="btnToggleCompareFilters" aria-expanded="false">
+            <span id="txtBtnCmpFilters">Dates / Metric</span> <span id="icoCmpFiltersCaret">▾</span>
+          </button>
         </div>
 
-        <div class="compare-pickers">
-          <div class="compare-box">
-            <div class="compare-box-title"><span class="sensor-dot" id="dotLine1"></span><span id="txtLine1Label">Line 1</span></div>
-            <div class="date-inputs">
-              <input type="datetime-local" id="cmpL1Start">
-              <span>→</span>
-              <input type="datetime-local" id="cmpL1End">
+        <div class="filters-panel hidden" id="compareFiltersPanel">
+          <div class="controls-row" style="justify-content:space-between;">
+            <div class="controls-row">
+              <label style="font-size:12px;font-weight:700;color:var(--muted);" id="lblCmpSensor">Sensor</label>
+              <select id="cmpSensor"></select>
+              <label style="font-size:12px;font-weight:700;color:var(--muted);" id="lblCmpMetric">Chart</label>
+              <select id="cmpMetric">
+                <option value="all" id="optCmpMetricAll">All (Temp, RH, Dew Pt, VPD)</option>
+                <option value="temp">Temperature</option>
+                <option value="rh">Relative Humidity</option>
+                <option value="dew">Dew Point</option>
+                <option value="vpd">VPD</option>
+              </select>
+            </div>
+            <div class="controls-row">
+              <span style="font-size:12px;color:var(--muted);font-weight:600;">Quick Line 2:</span>
+              <button type="button" class="btn-sm" id="btnCmpPrevDay">Prev Day</button>
+              <button type="button" class="btn-sm" id="btnCmpPrevWeek">Prev Week</button>
+              <button type="button" class="btn-sm" id="btnCmpPrevMonth">Prev Month</button>
+              <label class="toggle-pill"><input type="checkbox" id="chkCmpAvgLine" checked> <span id="lblCmpOptAvgLine">Avg line</span></label>
             </div>
           </div>
-          <div class="compare-box">
-            <div class="compare-box-title"><span class="sensor-dot" id="dotLine2"></span><span id="txtLine2Label">Line 2</span></div>
-            <div class="date-inputs">
-              <input type="datetime-local" id="cmpL2Start">
-              <span>→</span>
-              <input type="datetime-local" id="cmpL2End">
+
+          <div class="compare-pickers">
+            <div class="compare-box">
+              <div class="compare-box-title"><span class="sensor-dot" id="dotLine1"></span><span id="txtLine1Label">Line 1</span></div>
+              <div class="date-inputs">
+                <input type="datetime-local" id="cmpL1Start">
+                <span>→</span>
+                <input type="datetime-local" id="cmpL1End">
+              </div>
+            </div>
+            <div class="compare-box">
+              <div class="compare-box-title"><span class="sensor-dot" id="dotLine2"></span><span id="txtLine2Label">Line 2</span></div>
+              <div class="date-inputs">
+                <input type="datetime-local" id="cmpL2Start">
+                <span>→</span>
+                <input type="datetime-local" id="cmpL2End">
+              </div>
             </div>
           </div>
+          <div class="banner-note" id="txtCmpNote">Aligned by elapsed time from each range's start. Each line keeps its own gaps independently.</div>
         </div>
-        <div class="banner-note" id="txtCmpNote">Aligned by elapsed time from each range's start. Each line keeps its own gaps independently.</div>
       </div>
 
       <div class="charts-stack" id="compareChartsStack"></div>
@@ -1361,7 +1423,7 @@
    Code defaults below act ONLY as fallbacks if a key is omitted.
    ============================================================================ */
 const SETTINGS = {
-  version: "v00.06.00",
+  version: "v00.06.01",
   googleBackend: {
     clientId: "518028041919-d6dir799lk0ml484ni3l6fuapj404dij.apps.googleusercontent.com",
     webAppUrl: "https://script.google.com/macros/s/AKfycbxBUOYLecKap83XcAKbXeqMWZQqurBCjRaD6AEVUOzmLBcSzzrgOXM02KMxYsgMX-ts/exec",
@@ -1389,6 +1451,7 @@ const SETTINGS = {
   layout: {
     accountDrawerCollapsed: true,  // Tuck Account/Files drawer behind header button
     filtersCollapsed: true,        // Tuck custom date pickers & chart checkboxes behind Filters
+    compareFiltersCollapsed: true, // Tuck Compare Dates pickers behind Dates / Metric toggle
     summaryCollapsed: false        // Compact KPI Summary strip starts expanded (1-tap collapse)
   },
   chartOrder: {
@@ -1439,6 +1502,7 @@ const SETTINGS = {
     privacy: "Readings stay in browser memory only — nothing is stored on your device.",
     btnDrawer: "Account / Files",
     btnFilters: "Filters",
+    btnCmpFilters: "Dates / Metric",
     lblSummary: "Summary",
     btnHide: "Hide",
     btnShow: "Show",
@@ -1502,12 +1566,12 @@ const SETTINGS = {
    FALLBACK SETTINGS (used only if a key is missing from SETTINGS / Sheet)
    ============================================================================ */
 const FALLBACK_SETTINGS = {
-  version: "v00.06.00",
+  version: "v00.06.01",
   googleBackend: { clientId: "", webAppUrl: "", batchMaxBytes: 4194304, batchMaxFiles: 10, maxConcurrentBatches: 2 },
   units: { temp: "F", vpd: "kPa" },
   gap: { expectedIntervalSec: 60, lineBreakMultiplier: 1.5, listMinMinutes: 5, showGapBandsOnChart: true },
   avgLine: { enabled: true, dash: [6, 4], lineWidth: 1.5, alpha: 0.85, showLineTag: true },
-  layout: { accountDrawerCollapsed: true, filtersCollapsed: true, summaryCollapsed: false },
+  layout: { accountDrawerCollapsed: true, filtersCollapsed: true, compareFiltersCollapsed: true, summaryCollapsed: false },
   chartOrder: { charts: ["temp", "rh", "vpd"], compare: ["temp", "rh", "dew", "vpd"] },
   defaults: { rangePreset: "1W", activeTab: "charts", showTemp: true, showDewPoint: true, showRh: true, showVpd: true, showComfortBands: true, compareDurationHours: 24 },
   comfort: { tempF: [68, 76], rh: [40, 60], dewF: [50, 55], vpdKpa: [0.8, 1.2], showDewBand: true, showVpdBand: false },
@@ -1522,7 +1586,7 @@ const FALLBACK_SETTINGS = {
   sensorNames: {},
   text: {
     title: "Sensor Analyzer", privacy: "Readings stay in browser memory only.",
-    btnDrawer: "Account / Files", btnFilters: "Filters", lblSummary: "Summary", btnHide: "Hide", btnShow: "Show",
+    btnDrawer: "Account / Files", btnFilters: "Filters", btnCmpFilters: "Dates / Metric", lblSummary: "Summary", btnHide: "Hide", btnShow: "Show",
     btnSignIn: "Sign in with Google", btnRefreshDrive: "Refresh from Drive", btnSignOut: "Sign Out",
     drivePrompt: "Sign in with Google to load sensors from Drive",
     driveNote: "Identity-only sign-in (name & email). Never asks for access to your Google Drive.",
@@ -1647,6 +1711,7 @@ const FALLBACK_SETTINGS = {
     showAvgLine: CFG.avgLine.enabled,
     accountDrawerCollapsed: CFG.layout.accountDrawerCollapsed,
     filtersCollapsed: CFG.layout.filtersCollapsed,
+    compareFiltersCollapsed: CFG.layout.compareFiltersCollapsed,
     summaryCollapsed: CFG.layout.summaryCollapsed,
     hoverTs: null,
     // Compare Dates state
@@ -2156,6 +2221,7 @@ const FALLBACK_SETTINGS = {
     state.showAvgLine = CFG.avgLine.enabled;
     state.accountDrawerCollapsed = CFG.layout.accountDrawerCollapsed;
     state.filtersCollapsed = CFG.layout.filtersCollapsed;
+    state.compareFiltersCollapsed = CFG.layout.compareFiltersCollapsed;
     state.summaryCollapsed = CFG.layout.summaryCollapsed;
     state.activePreset = CFG.defaults.rangePreset;
     applyStaticText();
@@ -2328,6 +2394,7 @@ const FALLBACK_SETTINGS = {
     state.showAvgLine = CFG.avgLine.enabled;
     state.accountDrawerCollapsed = CFG.layout.accountDrawerCollapsed;
     state.filtersCollapsed = CFG.layout.filtersCollapsed;
+    state.compareFiltersCollapsed = CFG.layout.compareFiltersCollapsed;
     state.summaryCollapsed = CFG.layout.summaryCollapsed;
     renderAll();
     showToast("Signed out and cleared readings from browser memory.");
@@ -2695,13 +2762,16 @@ const FALLBACK_SETTINGS = {
 
     const {
       xMin, xMax, seriesList, gapBands,
-      comfortRange, comfortStyle,
-      secondaryComfortRange, secondaryComfortStyle,
+      comfortRange, comfortStyle, includeComfortInYAxis,
+      secondaryComfortRange, secondaryComfortStyle, includeSecondaryComfortInYAxis,
       hoverX, isElapsed, dragRange, metric
     } = spec;
 
     // Save layout metadata for pointer interactions and diagnostics
-    const instanceMeta = { spec, pad, plotW, plotH, cssW, cssH, avgLines: [], slidingPill: null };
+    const instanceMeta = {
+      spec, pad, plotW, plotH, cssW, cssH,
+      avgLines: [], slidingPill: null, yAxisMin: null, yAxisMax: null
+    };
     chartInstances.set(canvas, instanceMeta);
 
     if (!Number.isFinite(xMin) || !Number.isFinite(xMax) || xMax <= xMin) {
@@ -2711,7 +2781,7 @@ const FALLBACK_SETTINGS = {
       return;
     }
 
-    // Compute Y bounds from real visible readings (+ comfort range softly if no points)
+    // Compute Y bounds from real visible readings (+ Dew Point comfort band whenever enabled & drawn)
     let yMin = Infinity, yMax = -Infinity;
     for (const ser of seriesList) {
       const i0 = lowerBound(ser.x, xMin);
@@ -2722,6 +2792,18 @@ const FALLBACK_SETTINGS = {
         if (v < yMin) yMin = v;
         if (v > yMax) yMax = v;
       }
+    }
+
+    const expandYForBand = (band) => {
+      if (!band || band.length < 2 || !Number.isFinite(band[0]) || !Number.isFinite(band[1])) return;
+      const lo = Math.min(band[0], band[1]);
+      const hi = Math.max(band[0], band[1]);
+      if (lo < yMin) yMin = lo;
+      if (hi > yMax) yMax = hi;
+    };
+    if (spec.showComfort) {
+      if (includeComfortInYAxis && comfortRange) expandYForBand(comfortRange);
+      if (includeSecondaryComfortInYAxis && secondaryComfortRange) expandYForBand(secondaryComfortRange);
     }
 
     if (!Number.isFinite(yMin) || !Number.isFinite(yMax)) {
@@ -2749,6 +2831,8 @@ const FALLBACK_SETTINGS = {
     }
     const yAxisMin = yTicks[0];
     const yAxisMax = yTicks[yTicks.length - 1];
+    instanceMeta.yAxisMin = yAxisMin;
+    instanceMeta.yAxisMax = yAxisMax;
     const ySpan = Math.max(1e-9, yAxisMax - yAxisMin);
     const xSpan = xMax - xMin;
 
@@ -2758,8 +2842,8 @@ const FALLBACK_SETTINGS = {
     // Pre-compute visible-window horizontal Avg lines (STRICTLY real readings only; GAPS STAY GAPS)
     const avgLines = [];
     if (spec.showAvgLine) {
+      const avgTagBase = (CFG.text && CFG.text.labelAvg) || "Avg";
       for (const ser of seriesList) {
-        if (ser.dashed) continue; // Skip secondary dashed overlay (e.g. Dew Point on Temp chart)
         const i0 = lowerBound(ser.x, xMin);
         const i1 = upperBound(ser.x, xMax);
         let sum = 0;
@@ -2782,6 +2866,9 @@ const FALLBACK_SETTINGS = {
         avgLines.push({
           label: ser.label,
           color: ser.color,
+          metric: mType,
+          isDashed: Boolean(ser.dashed),
+          tagText: ser.dashed ? `Dew ${avgTagBase}` : avgTagBase,
           avg,
           count,
           yRaw,
@@ -2951,14 +3038,15 @@ const FALLBACK_SETTINGS = {
     if (avgLines.length) {
       const avgCfg = CFG.avgLine || FALLBACK_SETTINGS.avgLine;
       const dashPat = Array.isArray(avgCfg.dash) && avgCfg.dash.length ? avgCfg.dash : [6, 4];
-      const avgTag = (CFG.text && CFG.text.labelAvg) || "Avg";
+      const baseAlpha = avgCfg.alpha !== undefined ? avgCfg.alpha : 0.85;
+      const baseWidth = avgCfg.lineWidth || 1.5;
       for (const item of avgLines) {
         if (item.yRaw < pad.top - 1 || item.yRaw > pad.top + plotH + 1) continue;
         const ly = Math.round(item.yRaw) + 0.5;
         ctx.save();
         ctx.strokeStyle = item.color;
-        ctx.lineWidth = avgCfg.lineWidth || 1.5;
-        ctx.globalAlpha = avgCfg.alpha !== undefined ? avgCfg.alpha : 0.85;
+        ctx.lineWidth = item.isDashed ? Math.max(1.1, baseWidth - 0.25) : baseWidth;
+        ctx.globalAlpha = item.isDashed ? Math.min(0.75, baseAlpha) : baseAlpha;
         ctx.setLineDash(dashPat);
         ctx.beginPath();
         ctx.moveTo(pad.left, ly);
@@ -2967,18 +3055,19 @@ const FALLBACK_SETTINGS = {
         ctx.setLineDash([]);
 
         if (avgCfg.showLineTag) {
+          const tag = item.tagText || ((CFG.text && CFG.text.labelAvg) || "Avg");
           ctx.font = "700 9px system-ui, sans-serif";
-          const tw = ctx.measureText(avgTag).width;
+          const tw = ctx.measureText(tag).width;
           const tagY = Math.max(pad.top + 8, Math.min(pad.top + plotH - 8, item.yLabel));
           const tx = pad.left + 4;
           ctx.globalAlpha = 0.88;
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(tx - 1, tagY - 6, tw + 4, 12);
-          ctx.globalAlpha = 1;
+          ctx.globalAlpha = item.isDashed ? 0.85 : 1;
           ctx.fillStyle = item.color;
           ctx.textAlign = "left";
           ctx.textBaseline = "middle";
-          ctx.fillText(avgTag, tx + 1, tagY);
+          ctx.fillText(tag, tx + 1, tagY);
         }
         ctx.restore();
       }
@@ -3068,6 +3157,7 @@ const FALLBACK_SETTINGS = {
 
         // Rounded pill background
         const r = 4;
+        ctx.globalAlpha = item.isDashed ? 0.82 : 1;
         ctx.fillStyle = item.color;
         ctx.beginPath();
         ctx.moveTo(px + r, py);
@@ -3082,6 +3172,7 @@ const FALLBACK_SETTINGS = {
         ctx.closePath();
         ctx.fill();
 
+        ctx.globalAlpha = 1;
         ctx.fillStyle = "#ffffff";
         ctx.fillText(item.axisText, px + pillW / 2, py + pillH / 2 + 0.5);
       }
@@ -3530,11 +3621,27 @@ const FALLBACK_SETTINGS = {
     syncCompareInputs();
   }
 
+  function updateCompareStickySummary() {
+    const sensorEl = document.getElementById("cmpActiveSensorLabel");
+    const l1El = document.getElementById("cmpActiveL1Label");
+    const l2El = document.getElementById("cmpActiveL2Label");
+    if (sensorEl) {
+      sensorEl.textContent = state.cmpSensorKey ? getSensorDisplayName(state.cmpSensorKey) : "—";
+    }
+    if (l1El) {
+      l1El.textContent = formatActiveRangeLabel(state.cmpL1Start, state.cmpL1End);
+    }
+    if (l2El) {
+      l2El.textContent = formatActiveRangeLabel(state.cmpL2Start, state.cmpL2End);
+    }
+  }
+
   function syncCompareInputs() {
     document.getElementById("cmpL1Start").value = toDatetimeLocalValue(state.cmpL1Start);
     document.getElementById("cmpL1End").value = toDatetimeLocalValue(state.cmpL1End);
     document.getElementById("cmpL2Start").value = toDatetimeLocalValue(state.cmpL2Start);
     document.getElementById("cmpL2End").value = toDatetimeLocalValue(state.cmpL2End);
+    updateCompareStickySummary();
   }
 
   /* ==========================================================================
@@ -3557,6 +3664,13 @@ const FALLBACK_SETTINGS = {
     btnFilters.classList.toggle("btn-toggle-active", filtersOpen);
     document.getElementById("icoFiltersCaret").textContent = filtersOpen ? "▴" : "▾";
 
+    const cmpFiltersOpen = !state.compareFiltersCollapsed;
+    document.getElementById("compareFiltersPanel").classList.toggle("hidden", !cmpFiltersOpen);
+    const btnCmpFilters = document.getElementById("btnToggleCompareFilters");
+    btnCmpFilters.setAttribute("aria-expanded", String(cmpFiltersOpen));
+    btnCmpFilters.classList.toggle("btn-toggle-active", cmpFiltersOpen);
+    document.getElementById("icoCmpFiltersCaret").textContent = cmpFiltersOpen ? "▴" : "▾";
+
     const summaryOpen = !state.summaryCollapsed;
     document.getElementById("kpiGrid").classList.toggle("hidden", !summaryOpen);
     const btnSummary = document.getElementById("btnToggleSummary");
@@ -3572,6 +3686,7 @@ const FALLBACK_SETTINGS = {
     document.getElementById("txtPrivacy").textContent = T.privacy;
     document.getElementById("txtBtnDrawer").textContent = T.btnDrawer;
     document.getElementById("txtBtnFilters").textContent = T.btnFilters;
+    document.getElementById("txtBtnCmpFilters").textContent = T.btnCmpFilters;
     document.getElementById("txtSummaryTitle").textContent = T.lblSummary;
     document.getElementById("btnHeaderSignIn").textContent = T.btnSignIn;
     document.getElementById("btnFallbackSignIn").textContent = T.btnSignIn;
@@ -3616,6 +3731,8 @@ const FALLBACK_SETTINGS = {
     document.getElementById("txtLine2Label").textContent = T.line2;
     document.getElementById("dotLine1").style.background = CFG.colors.compareLine1;
     document.getElementById("dotLine2").style.background = CFG.colors.compareLine2;
+    document.getElementById("dotStickyL1").style.background = CFG.colors.compareLine1;
+    document.getElementById("dotStickyL2").style.background = CFG.colors.compareLine2;
     document.getElementById("txtCmpNote").textContent = T.cmpNote;
     document.getElementById("txtCmpSummaryTitle").textContent = T.cmpSummaryTitle;
     document.getElementById("txtStatsAllSensors").textContent = T.statsAllSensors;
@@ -3877,6 +3994,7 @@ const FALLBACK_SETTINGS = {
         comfortRange: state.showTemp ? tempComfort : null,
         secondaryComfortRange: showDewBand ? dewComfort : null,
         secondaryComfortStyle: { fill: CFG.colors.dewComfortBand, border: CFG.colors.dewComfortBorder },
+        includeSecondaryComfortInYAxis: showDewBand,
         showGapBands: state.showGapBands,
         showComfort: state.showComfort,
         showAvgLine: state.showAvgLine,
@@ -3991,6 +4109,7 @@ const FALLBACK_SETTINGS = {
   }
 
   function renderCompareView() {
+    updateCompareStickySummary();
     const sensor = state.sensors.get(state.cmpSensorKey);
     const stack = document.getElementById("compareChartsStack");
     const tableWrap = document.getElementById("cmpSummaryTable");
@@ -4132,6 +4251,7 @@ const FALLBACK_SETTINGS = {
           gapBands,
           comfortRange,
           comfortStyle,
+          includeComfortInYAxis: m === "dew" && Boolean(comfortRange),
           showGapBands: state.showGapBands,
           showComfort: state.showComfort && Boolean(comfortRange),
           showAvgLine: state.showAvgLine,
@@ -4538,6 +4658,10 @@ const FALLBACK_SETTINGS = {
       state.filtersCollapsed = !state.filtersCollapsed;
       renderCollapsibleState();
     });
+    document.getElementById("btnToggleCompareFilters").addEventListener("click", () => {
+      state.compareFiltersCollapsed = !state.compareFiltersCollapsed;
+      renderCollapsibleState();
+    });
     const toggleSummary = () => {
       state.summaryCollapsed = !state.summaryCollapsed;
       renderCollapsibleState();
@@ -4737,6 +4861,7 @@ const FALLBACK_SETTINGS = {
       state.showAvgLine = CFG.avgLine.enabled;
       state.accountDrawerCollapsed = CFG.layout.accountDrawerCollapsed;
       state.filtersCollapsed = CFG.layout.filtersCollapsed;
+      state.compareFiltersCollapsed = CFG.layout.compareFiltersCollapsed;
       state.summaryCollapsed = CFG.layout.summaryCollapsed;
       closeSettingsModal();
       renderAll();
@@ -4775,6 +4900,11 @@ const FALLBACK_SETTINGS = {
       const c = document.getElementById(canvasId);
       const meta = c ? chartInstances.get(c) : null;
       return meta && meta.slidingPill ? Object.assign({}, meta.slidingPill) : { visible: false };
+    },
+    getChartYAxisRange: (canvasId) => {
+      const c = document.getElementById(canvasId);
+      const meta = c ? chartInstances.get(c) : null;
+      return meta ? { yAxisMin: meta.yAxisMin, yAxisMax: meta.yAxisMax } : null;
     },
     configureBackendForTest: (cfg) => {
       CFG.googleBackend = Object.assign({}, CFG.googleBackend, cfg || {});

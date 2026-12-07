@@ -95,7 +95,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
 
     page.goto(INDEX_URL)
     version_text = page.locator("#versionBadge").text_content().strip()
-    assert version_text == "v00.06.00", f"Expected v00.06.00, got {version_text}"
+    assert version_text == "v00.06.01", f"Expected v00.06.01, got {version_text}"
     assert page.locator("#driveSignInBox").is_visible(), "Google Sign-In box should be visible when SETTINGS.googleBackend is wired"
 
     # 1. Load 3 made-up CSVs (2 overlapping for Test Alpha + 1 continuous for Test Beta)
@@ -267,21 +267,35 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert pixel_proof_2m["blue"] == 0, f"Alpha bridged 2-min gap: {pixel_proof_2m}"
     assert pixel_proof_2m["orange"] > 10
 
-    # 5b. Dynamic Avg line tests: zoom recalc, gap exclusion, zero-point skip, Settings modal & toolbar toggle
+    # 5b. Dynamic Avg line tests: zoom recalc, Dew Pt Avg line, gap exclusion, zero-point skip, Settings modal & toolbar toggle
     page.check("#chkAvgLine")
     page.check("#chkDew")
     page.check("#chkGaps")
     page.check("#chkComfort")
 
-    # (a) Avg recalculates live across different zoomed windows (morning warm peak vs evening cool trough)
+    # (a) Avg recalculates live across different zoomed windows AND includes Dew Point Avg line when Dew Pt is ON
     page.fill("#rangeStart", "2026-01-02T04:00")
     page.fill("#rangeEnd", "2026-01-02T08:00")
     page.click("#btnApplyRange")
     page.wait_for_timeout(120)
     avgs_morning = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')
-    assert len(avgs_morning) == 2, f"Expected 2 Avg lines (one per active sensor, excluding Dew Pt), got {avgs_morning}"
+    assert len(avgs_morning) == 4, f"Expected 4 Avg lines (Temp + Dew Pt for 2 sensors), got {avgs_morning}"
     alpha_morning = next(a for a in avgs_morning if a["label"] == "Test Alpha")
+    alpha_dew_morning = next(a for a in avgs_morning if a["label"] == "Test Alpha Dew")
     assert alpha_morning["avg"] > 76.5, f"Expected morning warm peak avg > 76.5, got {alpha_morning}"
+    assert alpha_dew_morning["isDashed"] is True and alpha_dew_morning["tagText"] == "Dew Avg"
+    for i in range(1, len(avgs_morning)):
+        assert avgs_morning[i]["yLabel"] - avgs_morning[i - 1]["yLabel"] >= 15.5, (
+            f"Temp/Dew Avg pills collided: {avgs_morning}"
+        )
+
+    # Unchecking Dew Point removes Dew Point Avg lines cleanly (leaving 2 Temp Avg lines)
+    page.uncheck("#chkDew")
+    page.wait_for_timeout(80)
+    avgs_no_dew = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')
+    assert [a["label"] for a in avgs_no_dew] == ["Test Alpha", "Test Beta"], f"Expected only Temp Avg lines when Dew Pt off, got {avgs_no_dew}"
+    page.check("#chkDew")
+    page.wait_for_timeout(80)
 
     page.fill("#rangeStart", "2026-01-02T16:00")
     page.fill("#rangeEnd", "2026-01-02T20:00")
@@ -303,20 +317,22 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert alpha_gap_avg["count"] == 54, f"Expected 54 real readings in Avg line, got {alpha_gap_avg}"
     assert abs(alpha_gap_avg["avg"] - expected_avg) < 0.01
 
-    # Inside Alpha's gap only (11:37..11:40): Alpha has 0 real readings -> NO Avg line for Alpha, only Beta!
+    # Inside Alpha's gap only (11:37..11:40): Alpha has 0 real readings -> NO Temp or Dew Avg line for Alpha, only Beta!
     page.fill("#rangeStart", "2026-01-02T11:37")
     page.fill("#rangeEnd", "2026-01-02T11:40")
     page.click("#btnApplyRange")
     page.wait_for_timeout(120)
     avgs_inside_gap = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')
-    assert [a["label"] for a in avgs_inside_gap] == ["Test Beta"], f"Expected only Test Beta Avg line inside Alpha's gap, got {avgs_inside_gap}"
+    assert [a["label"] for a in avgs_inside_gap] == ["Test Beta", "Test Beta Dew"], (
+        f"Expected only Test Beta Temp & Dew Avg lines inside Alpha's gap, got {avgs_inside_gap}"
+    )
 
     # (d) Toolbar & Settings modal toggles hide/show Avg line
     page.fill("#rangeStart", "2026-01-02T11:20")
     page.fill("#rangeEnd", "2026-01-02T11:55")
     page.click("#btnApplyRange")
     page.wait_for_timeout(100)
-    assert len(page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')) == 2
+    assert len(page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')) == 4
     page.click("#btnSettings")
     page.uncheck("#setShowAvgLine")
     page.click("#btnSaveSettings")
@@ -325,9 +341,9 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert not page.locator("#chkAvgLine").is_checked()
     page.check("#chkAvgLine")
     page.wait_for_timeout(100)
-    assert len(page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')) == 2
+    assert len(page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')) == 4
 
-    # 5c. Dew Point comfort band ON & VPD comfort band OFF by default + Settings modal toggles
+    # 5c. Dew Point comfort band ON & VPD comfort band OFF by default + Y-axis keeps Dew Point band visible even when data sits above it
     comfort_cfg = page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().comfort")
     assert comfort_cfg["dewF"] == [50, 55], f"Unexpected default dewF: {comfort_cfg}"
     assert comfort_cfg["showDewBand"] is True
@@ -335,10 +351,29 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert "dew comfort 50–55°F" in page.locator("#subChartTemp").text_content()
     assert "comfort" not in page.locator("#subChartVpd").text_content().lower()
 
-    # Toggle VPD band ON and Dew band OFF via Settings modal
+    # Verify default Dew Point band (50-55°F) stays strictly within Temp Y-axis bounds
+    temp_yrange = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getChartYAxisRange("canvasTemp")')
+    assert temp_yrange["yAxisMin"] <= 50 and temp_yrange["yAxisMax"] >= 55, (
+        f"Dew Point band clipped off Temp Y-axis: {temp_yrange}"
+    )
+
+    # Set Dew Point band strictly below all synthetic data (42-47°F vs >50°F readings) -> Y-axis MUST expand down <= 42°F!
+    page.click("#btnSettings")
+    page.fill("#setDewLow", "42")
+    page.fill("#setDewHigh", "47")
+    page.click("#btnSaveSettings")
+    page.wait_for_timeout(100)
+    temp_yrange_low = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getChartYAxisRange("canvasTemp")')
+    assert temp_yrange_low["yAxisMin"] <= 42, (
+        f"Main Temp Y-axis clipped low Dew Point band [42,47] when data > 50°F: {temp_yrange_low}"
+    )
+
+    # Toggle VPD band ON and Dew band OFF via Settings modal (and restore dewF 50-55)
     page.click("#btnSettings")
     assert page.locator("#setShowDewBand").is_checked()
     assert not page.locator("#setShowVpdBand").is_checked()
+    page.fill("#setDewLow", "50")
+    page.fill("#setDewHigh", "55")
     page.uncheck("#setShowDewBand")
     page.check("#setShowVpdBand")
     page.click("#btnSaveSettings")
@@ -417,9 +452,24 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert "14:11" in page.locator("#gapsTableWrap").text_content()
     page.click('[data-gap-quick="5"]')
 
-    # 9. Compare Dates: All renders 4 charts (Temp, RH, Dew Pt, VPD) + comfort bands + Avg lines + sliding pill
+    # 9. Compare Dates: sticky bar stays pinned on scroll, All renders 4 charts + Dew Point band visible on Y-axis + Avg lines + sliding pill
     page.click("#tabCompare")
     page.wait_for_timeout(120)
+    assert page.locator("#compareFiltersPanel").is_hidden(), "Compare Dates pickers panel should start collapsed"
+    assert page.locator("#cmpActiveSensorLabel").text_content().strip() == "Test Alpha"
+    assert "–" in page.locator("#cmpActiveL1Label").text_content()
+    assert "–" in page.locator("#cmpActiveL2Label").text_content()
+
+    # Verify Compare Dates sticky bar stays pinned on desktop scroll
+    page.evaluate("() => window.scrollTo(0, 600)")
+    page.wait_for_timeout(80)
+    cmp_sticky_desktop = page.evaluate("() => document.getElementById('compareStickyBar').getBoundingClientRect().top")
+    assert -1 <= cmp_sticky_desktop <= 2, f"Compare Dates sticky bar did not stay pinned on desktop scroll: top={cmp_sticky_desktop}"
+    page.evaluate("() => window.scrollTo(0, 0)")
+
+    # Expand Dates / Metric panel to change sensor/dates
+    page.click("#btnToggleCompareFilters")
+    assert page.locator("#compareFiltersPanel").is_visible()
     assert "Dew Pt" in page.locator("#optCmpMetricAll").text_content()
     page.select_option("#cmpSensor", "Test Alpha")
     page.fill("#cmpL1Start", "2026-01-02T11:20")
@@ -427,6 +477,9 @@ def run_local_tests(browser, files, expected_alpha_11h):
     page.dispatch_event("#cmpL1End", "change")
     page.click("#btnCmpPrevDay")
     page.wait_for_timeout(150)
+
+    assert "11:20 – 11:55" in page.locator("#cmpActiveL1Label").text_content()
+    assert "11:20 – 11:55" in page.locator("#cmpActiveL2Label").text_content()
 
     cmp_canvas_ids = page.evaluate(
         '() => Array.from(document.querySelectorAll("#compareChartsStack canvas")).map(c => c.id)'
@@ -436,6 +489,12 @@ def run_local_tests(browser, files, expected_alpha_11h):
     )
     assert "comfort 50–55°F" in page.locator("#cmpSub_dew").text_content()
     assert "comfort" not in page.locator("#cmpSub_vpd").text_content().lower()
+
+    # Verify Compare Dates Dew Point chart Y-axis includes 50-55°F band even though Alpha Dew Pt sits ~54-57°F
+    cmp_dew_yrange = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getChartYAxisRange("cmpCanvas_dew")')
+    assert cmp_dew_yrange["yAxisMin"] <= 50 and cmp_dew_yrange["yAxisMax"] >= 55, (
+        f"Compare Dates Dew Point band clipped off Y-axis: {cmp_dew_yrange}"
+    )
 
     # Verify Compare Dates renders BOTH Line 1 & Line 2 Avg lines and prevents overlapping left-axis pills!
     cmp_avgs = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("cmpCanvas_temp")')
@@ -450,6 +509,10 @@ def run_local_tests(browser, files, expected_alpha_11h):
     page.check("#chkCmpAvgLine")
     page.wait_for_timeout(80)
     assert len(page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("cmpCanvas_temp")')) == 2
+
+    # Collapse Dates / Metric panel back
+    page.click("#btnToggleCompareFilters")
+    assert page.locator("#compareFiltersPanel").is_hidden()
 
     cbox = page.locator("#cmpCanvas_temp").bounding_box()
     chover_x = cbox["x"] + 54 + (18.0 / 35.0) * (cbox["width"] - 54 - 14)
@@ -471,8 +534,19 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert "°C" in page.locator("#cmpSub_dew").text_content()
     page.click("#btnUnitF")
 
-    # 11. Mobile layout (390x844): sticky bar stays pinned on scroll, 0px horizontal overflow (collapsed & expanded), sliding pill clamped, dark active tab contrast
+    # 11. Mobile layout (390x844): sticky bars stay pinned on both Charts and Compare Dates, 0px horizontal overflow, sliding pill clamped, non-overlapping Avg pills
     page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(120)
+
+    # Check Compare Dates mobile sticky bar & 0px overflow first while on Compare Dates
+    cmp_mob_overflow = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
+    assert cmp_mob_overflow <= 1, f"Compare Dates mobile horizontal overflow: {cmp_mob_overflow}px"
+    page.evaluate("() => window.scrollTo(0, 500)")
+    page.wait_for_timeout(80)
+    cmp_sticky_mobile = page.evaluate("() => document.getElementById('compareStickyBar').getBoundingClientRect().top")
+    assert -1 <= cmp_sticky_mobile <= 2, f"Compare Dates sticky bar did not stay pinned on mobile scroll: top={cmp_sticky_mobile}"
+    page.evaluate("() => window.scrollTo(0, 0)")
+
     page.click("#tabCharts")
     page.click("#btnToggleFilters")  # collapse Filters back to compact state
     page.wait_for_timeout(150)
@@ -507,8 +581,9 @@ def run_local_tests(browser, files, expected_alpha_11h):
     tab_bg = page.eval_on_selector("#tabCharts", "el => getComputedStyle(el).backgroundColor")
     assert tab_bg == "rgb(15, 23, 42)", f"Active tab background broken on hover: {tab_bg}"
     mob_avgs = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')
-    assert len(mob_avgs) == 2
-    assert abs(mob_avgs[1]["yLabel"] - mob_avgs[0]["yLabel"]) >= 15.5
+    assert len(mob_avgs) == 4
+    for i in range(1, len(mob_avgs)):
+        assert mob_avgs[i]["yLabel"] - mob_avgs[i - 1]["yLabel"] >= 15.5
 
     assert not console_errors, f"Local test console/JS errors: {console_errors}"
     context.close()
@@ -575,6 +650,7 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
                         "gap.listMinMinutes": 2,
                         "avgLine.enabled": "false",
                         "layout.summaryCollapsed": "true",
+                        "layout.compareFiltersCollapsed": "false",
                         "chartOrder.charts": "vpd,rh,temp",
                         "chartOrder.compare": "dew,vpd,temp,rh",
                         "comfort.showVpdBand": "true",
@@ -659,6 +735,7 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
 
     page.click("#tabCompare")
     page.wait_for_timeout(120)
+    assert page.locator("#compareFiltersPanel").is_visible(), "Sheet override layout.compareFiltersCollapsed=false should expand Compare panel"
     cmp_override_order = page.evaluate('() => Array.from(document.querySelectorAll("#compareChartsStack canvas")).map(c => c.id)')
     assert cmp_override_order == ["cmpCanvas_dew", "cmpCanvas_vpd", "cmpCanvas_temp", "cmpCanvas_rh"], (
         f"Expected Sheet chartOrder.compare override, got {cmp_override_order}"
@@ -680,6 +757,7 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.locator("#txtTitle").text_content() == "Sensor Analyzer"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().avgLine.enabled") is True
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().layout.summaryCollapsed") is False
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().layout.compareFiltersCollapsed") is True
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().comfort.showDewBand") is True
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().comfort.showVpdBand") is False
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().chartOrder.compare") == ["temp", "rh", "dew", "vpd"]
@@ -715,7 +793,7 @@ def run_tests():
             run_mocked_drive_backend_tests(browser, csv_contents)
             browser.close()
 
-    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.06.00)!")
+    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.06.01)!")
 
 
 if __name__ == "__main__":

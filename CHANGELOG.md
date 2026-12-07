@@ -5,6 +5,32 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.06.01 (Prompt no. 6) — 2026-12-06
+
+### What Changed
+- **Frozen sticky top bar on Compare Dates + clearer sticky separation:**
+  - Replaced the non-sticky controls card on Compare Dates with a slim frozen sticky bar (`#compareStickyBar`, `position: sticky; top: 0`) that stays pinned while scrolling through Temp, RH, Dew Point, VPD, and Summary (1 row on desktop, 2 compact rows ~70px tall on `390×844` mobile), showing active sensor name, Line 1 date span (blue dot), Line 2 date span (orange dot), and a **`Dates / Metric ▾`** toggle (`SETTINGS.text.btnCmpFilters`) for the collapsible pickers panel (collapsed by default via `SETTINGS.layout.compareFiltersCollapsed = true`, Sheet-first overridable).
+  - Upgraded `.sticky-bar` on both Charts and Compare Dates with a clearer bottom border (`1.5px`) and subtle layered drop shadow so it separates cleanly from scrolling cards underneath.
+- **Keep Dew Point comfort band (`50–55°F` / `°C` equiv.) always visible on Y-axis:**
+  - Whenever the Dew Point comfort band is enabled and drawn (Compare Dates Dew Point chart, and main Temperature chart when Dew Pt + Comfort bands + `comfort.showDewBand` are ON), Y-axis min/max auto-scaling now includes the Dew Point comfort band bounds so the cool-teal band is never clipped off when readings sit above `55°F`.
+- **Dew Point horizontal dashed Avg line on main Temperature chart:**
+  - When Dew Point and Avg line are ON on the main Temperature chart, draws a color-matched horizontal dashed Avg line (`Dew Avg` inner tag, softer alpha/weight) + left-axis pill for Dew Point alongside Temperature (real readings only, live on zoom/pan, reusing anti-overlap spacing `>= 16px` so Temp and Dew Pt pills never collide).
+- Bumped displayed page version to `v00.06.01`. `apps-script/Code.gs` did **not** change (still `SENSOR SCRIPT 1`).
+
+### What Was Tested
+- `node tests/test_apps_script.js` — **PASSED** (`Code.gs` unchanged and verified).
+- `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 console/JS errors):
+  - Verified Compare Dates sticky bar stays pinned (`top <= 2px`) on scroll at both desktop (`1280×900`) and mobile (`390×844`), shows active sensor + Line 1/Line 2 date ranges, toggles `Dates / Metric`, respects Control Sheet `layout.compareFiltersCollapsed = false` override (resetting on Sign Out), and keeps `0px` horizontal overflow on mobile.
+  - Verified Dew Point comfort band stays strictly within rendered Y-axis bounds on both main Temperature and Compare Dates Dew Point charts — including when set to `42–47°F` strictly below all synthetic readings (`> 50°F`).
+  - Verified Dew Point dashed Avg line (`Dew Avg`) + anti-overlap left-axis pills render on the main Temperature chart when Dew Point is ON, disappear when Dew Point is OFF, and omit sensors with 0 real readings inside a gap (`11:37–11:40`).
+  - Visual screenshot verification confirmed desktop Charts, desktop Compare Dates scrolled, and mobile Compare Dates scrolled (`69.7px` 2-row sticky bar).
+  - All existing GAPS STAY GAPS, sliding crosshair pill, Compare Dates 4-chart `"All"`, Stats, Gaps, and mocked Drive tests remain passing.
+
+### What Is Left
+- Ready for the next prompt on `Sensor Analyzer Brain > Prompts`.
+
+---
+
 ## v00.06.00 (Prompt no. 5) — 2026-12-06
 
 ### What Changed
