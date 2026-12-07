@@ -5,6 +5,35 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.08.00 (Prompt no. 8) — 2026-12-06
+
+### What Changed
+- **Vent / Runtime sensor tagging (Sheet-first) & room-stats protection:**
+  - Added `SETTINGS.ventCycles` (`ventSensors`, `autoDetectNamePattern: "vent"`, `startDropPerMinF: 1.5`, `startDrop2MinF: 2.5`, `stopReboundF: 1.0`, `minCycleMinutes: 2`) to `SETTINGS` and `FALLBACK_SETTINGS` with full Control Sheet `Settings` override support (`ventCycles.ventSensors`, `ventCycles.startDropPerMinF`, etc.).
+  - Sensors whose names contain `"vent"` (case-insensitive) auto-detect as Vent / Runtime sensors when no explicit list is set; any sensor can be tagged or untagged in **Settings** (`#setVentSensorsList`) or directly on the **Cycles** tab (`Tag as Vent sensor`).
+  - Vent-tagged sensors display a subtle **`Vent`** pill on their sensor chip and are excluded from the default Charts frozen Summary KPI averages whenever any non-vent room sensor is active, while remaining fully plottable on Charts.
+- **Rate-of-change AC cycle detection engine (`detectVentCycles` — strictly GAPS STAY GAPS):**
+  - Evaluates strictly consecutive real readings in °F internally (never interpolates across missing minutes; produces identical cycle results in °F and °C display modes).
+  - Marks **AC START** on a sharp 1-min drop (`≤ -1.5°F/min`) or 2-min cumulative drop while falling (`≤ -2.5°F`), tracks the cold trough + last cold plateau minute (with `±0.15°F` tolerance for Govee jitter), and confirms **AC STOP** on rebound (`≥ +1.0°F` above trough) pinned cleanly to the exact last cold minute right before warming; discards micro-blips shorter than `minCycleMinutes`.
+  - Any missing-minute gap while ON immediately closes and flags that cycle as **`Gap-interrupted`** (excluded from clean Avg/Min/Max ON durations, listed transparently in the cycle table). OFF durations omit intervals spanning a gap, and **Duty Cycle %** is computed strictly over real observed reading minutes (excluding gap time).
+- **New `Cycles` mode tab (`Charts | Compare Dates | Stats | Gaps | Cycles`):**
+  - Shares the frozen sticky range bar (presets, `◀`/`▶` pan, `↩ Back`, horizontal timeline slider).
+  - Includes Vent sensor picker, `Tag as Vent sensor` toggle, live threshold tuner inputs (`Start drop`, `2-min drop`, `Stop rebound`, `Min run`), 6 compact KPI tiles (`Cycles`, `Frequency /hr & /day`, `ON Duration Avg/Min/Max`, `OFF Duration Avg/Min/Max`, `Total ON Time`, `Duty Cycle % excl. gaps`), verification Canvas chart (`#canvasCycles`) with shaded ON bands (blue for Complete/Ongoing, amber for Gap-interrupted), Start (green) / Stop (red) / Gap-cutoff (amber) markers, drag-zoom, and a cycle-by-cycle log table with `Status` pills and 1-tap **`View`** jump to Charts.
+  - Polished mobile tabs bar so all 5 tabs fit cleanly on a `390px` phone screen with `0px` horizontal overflow.
+- Bumped displayed page version to `v00.08.00`. `apps-script/Code.gs` did **not** change (still `SENSOR SCRIPT 1`).
+
+### What Was Tested
+- `node tests/test_apps_script.js` — **PASSED** (`Code.gs` unchanged and verified).
+- `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 console/JS errors):
+  - Generated synthetic sawtooth supply vent CSV (`Test Supply Vent_export_202601021200.csv`) in a temporary directory with 3 known complete AC cycles (`12m`, `15m` via 2-min drop + `±0.1°F` jitter + gradual rebound, `10m`), known OFF times (`20m`, `25m`, `48m`), and 1 mid-cycle 20-minute gap (`8m` pre-gap).
+  - Verified Vent auto-detection + `Vent` pill, room-stats protection (Charts Summary KPI keeps room sensor avg even when vent sensor loads first), exact cycle counts (`3` complete + `1` `Gap-interrupted`), exact ON/OFF durations, Duty Cycle % strictly excluding the 20-min gap (`45 / 219 = 20.5%`), identical cycle counts in °C mode, live threshold tuner recalculation, Settings modal untag/re-tag, 1-tap `View` jump to Charts, Control Sheet `ventCycles` overrides + Sign-Out reset, and `0px` horizontal overflow on `390×844` mobile with visual desktop & mobile screenshot inspection.
+  - All existing GAPS STAY GAPS, stay-signed-in `sessionStorage` auth, clamped zoom/pan + `↩ Back` + timeline slider, frozen Summary strip, Compare Dates sticky bar & 4-chart `"All"`, Avg lines, Dew Point comfort band, Stats, Gaps, and mocked Drive tests remain passing.
+
+### What Is Left
+- Ready for the next prompt on `Sensor Analyzer Brain > Prompts`.
+
+---
+
 ## v00.07.00 (Prompt no. 7) — 2026-12-06
 
 ### What Changed
