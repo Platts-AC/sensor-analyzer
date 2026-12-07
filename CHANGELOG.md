@@ -5,6 +5,35 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.12.00 (Prompt no. 12) — 2026-12-07
+
+### What Changed
+- **Crosshair readout card docked strictly ABOVE the chart grid (0px plot overlap, stays inside `.chart-card`):**
+  - Replaced the in-plot `v00.11.00` vertical card (which sat over the middle of the graph on phones) with a compact `pointer-events: none` stacked readout card docked strictly above the top gridline (`bottom = topGridY - 3px`, `0px` overlap with the plot area and `0px` layout shift), using a tight 2×2 metric grid for 3–4 metrics so it stays compact (`~50–67px` tall) and never protrudes above `.chart-card` or under the sticky bar.
+  - Visually hides the redundant gray `.readout-bar` on the hovered chart while keeping DOM text accessible and height fixed, connects cleanly down to the vertical crosshair line with a crisp stem, clamps horizontally inside plot bounds on desktop and `390×844` mobile, and honors red **`No reading (gap)`** inside gaps.
+- **Crosshair bullseye dot + exact Running Avg / Daily Avg value on hover:**
+  - When **`Running avg`** is enabled (Cumulative or Day-by-day), hovering draws a distinct bullseye ring/dot right where the vertical crosshair intersects each Running Avg / Daily Avg line (strictly skipping inside missing-minute gaps — GAPS STAY GAPS).
+  - Displays exact **`Run Avg ...`** or **`Day Avg ...`** values directly inside the docked crosshair card and readout bar (promoting them to the primary readout when **`Raw lines`** is unchecked).
+- **`Raw lines` toggle + 1-tap Cumulative/Day-by-day switcher in Filters + filter-aware crosshair metrics:**
+  - Added Sheet-first `SETTINGS.showRawLines = true` (with `FALLBACK_SETTINGS`, Control Sheet `showRawLines` override, Settings modal checkbox `#setShowRawLines`, and Filters bar checkbox `#chkRawLines`) so raw noisy curves can be hidden to inspect Running/Daily Avg + horizontal Avg lines cleanly.
+  - Added a compact inline mode dropdown (`#selRunningAvgMode`: **Cumulative** / **Day-by-day**) right beside **`Running avg`** in the **Filters** bar, two-way synced with the **Settings** modal dropdown.
+  - Filtered unified crosshair readout metrics against active **Filters** checkboxes (`Temp`, `Dew Pt`, `RH`, `VPD`) so unchecking a chart/metric automatically omits it from the crosshair card.
+- Bumped displayed page version to `v00.12.00`. `apps-script/Code.gs` did **not** change (still `SENSOR SCRIPT 1`).
+
+### What Was Tested
+- `node tests/test_apps_script.js` — **PASSED** (`Code.gs` unchanged and verified).
+- `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 console/JS errors):
+  - Verified docked crosshair card satisfies `cardBottom <= canvasTopGridClientY` (0px plot overlap) AND `cardTop >= chartCardTop` (never protrudes above `.chart-card` / under sticky bar) and clamps horizontally on both desktop (`1280×900`) and mobile (`390×844`).
+  - Verified hovering with **`Running avg`** ON renders bullseye hover dots ONLY on real readings (skipped inside Alpha's gap) and shows exact `Run Avg` / `Day Avg` values in the docked card and readout bar.
+  - Verified unchecking **`Raw lines`** hides raw lines while keeping Running/Daily Avg curves and hover dots visible, plus mocked Control Sheet `showRawLines = false` override and Sign-Out reset.
+  - Verified 1-tap `#selRunningAvgMode` switcher toggles Cumulative ↔ Day-by-day cleanly without opening Settings, unchecking VPD/Dew Pt in Filters removes them from the unified crosshair card, `0px` mobile horizontal overflow, plus desktop & mobile visual screenshot inspection.
+  - All existing GAPS STAY GAPS, stay-signed-in `sessionStorage` auth, clamped zoom/pan + `↩ Back` + timeline slider, frozen Charts & Cycles KPI strips, Compare Dates, Avg lines, Dew Point comfort band, Stats, Gaps, Vent Cycles v2, and mocked Drive tests remain passing.
+
+### What Is Left
+- Ready for the next prompt on `Sensor Analyzer Brain > Prompts`.
+
+---
+
 ## v00.11.00 (Prompt no. 11) — 2026-12-07
 
 ### What Changed
