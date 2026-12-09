@@ -1030,6 +1030,302 @@
 
   tr:hover td { background: #f8fafc; }
 
+  /* Stats multi-metric toggles & compact side-by-side cells */
+  .stats-metric-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .stats-metric-toggles .toggle-pill {
+    padding: 2px 8px;
+    font-size: 11.5px;
+    min-height: 24px;
+  }
+
+  .stats-multi-avg {
+    font-weight: 700;
+    display: block;
+    line-height: 1.25;
+  }
+
+  .stats-multi-mm {
+    font-size: 10.5px;
+    color: var(--muted);
+    display: block;
+    line-height: 1.2;
+  }
+
+  #statsOverallGrid {
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  }
+  @media (max-width: 760px) {
+    #statsOverallGrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Cycles compact collapsible Time of Day runtime card */
+  .cycles-tod-card {
+    padding: 8px 12px;
+  }
+
+  .cycles-tod-hdr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .cycles-tod-title-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .cycles-tod-readout {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .cycles-tod-readout strong {
+    color: var(--text);
+  }
+
+  .cycles-tod-body {
+    margin-top: 6px;
+  }
+
+  .cycles-tod-bars {
+    display: grid;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    gap: 2px;
+    align-items: end;
+    height: 54px;
+  }
+
+  .tod-bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+    cursor: pointer;
+    border-radius: 3px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    min-width: 0;
+  }
+
+  .tod-bar-col:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .tod-bar-track {
+    width: 100%;
+    height: 40px;
+    background: #f1f5f9;
+    border-radius: 3px;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+  }
+
+  .tod-bar-col.no-data .tod-bar-track {
+    background: repeating-linear-gradient(
+      -45deg,
+      #f8fafc,
+      #f8fafc 3px,
+      #fee2e2 3px,
+      #fee2e2 5px
+    );
+  }
+
+  .tod-bar-fill {
+    width: 100%;
+    background: #3b82f6;
+    border-radius: 2px 2px 0 0;
+    transition: background 0.1s;
+  }
+
+  .tod-bar-col:hover .tod-bar-fill,
+  .tod-bar-col.active .tod-bar-fill {
+    background: #1d4ed8;
+  }
+
+  .tod-bar-col.active .tod-bar-track {
+    box-shadow: inset 0 0 0 1.5px #1d4ed8;
+  }
+
+  .tod-bar-lbl {
+    font-size: 9px;
+    line-height: 1.15;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .cycles-tod-blocks {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .tod-block {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 4px 8px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+    min-width: 0;
+  }
+
+  .tod-block-name {
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .tod-block-hrs {
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-left: 3px;
+  }
+
+  .tod-block-val {
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .tod-block-cyc {
+    font-size: 10.5px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-left: 4px;
+  }
+
+  /* Cycles Day-Grouped Collapsible Accordion */
+  .cycles-card-hdr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  tr.cycle-day-header td {
+    background: #f8fafc;
+    border-top: 1.5px solid #cbd5e1;
+    border-bottom: 1px solid var(--border);
+    padding: 7px 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  tr.cycle-day-header:hover td {
+    background: #eff6ff;
+  }
+
+  .cycle-day-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    font-size: 12.5px;
+    white-space: normal;
+  }
+
+  .cycle-day-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 800;
+    color: var(--text);
+    min-width: 102px;
+  }
+
+  .cycle-day-caret {
+    display: inline-block;
+    width: 12px;
+    text-align: center;
+    color: var(--accent);
+    font-size: 11px;
+  }
+
+  .cycle-day-metric {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .cycle-day-lbl {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .cycle-day-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .cycle-day-gap-badge {
+    font-size: 10px;
+    font-weight: 700;
+    color: #b45309;
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    border-radius: 999px;
+    padding: 0 6px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 760px) {
+    .stats-metric-toggles .toggle-pill {
+      padding: 1px 6px;
+      font-size: 11px;
+      min-height: 22px;
+    }
+    .tod-bar-col:not(:nth-child(3n+1)) .tod-bar-lbl {
+      visibility: hidden;
+    }
+    .cycles-tod-blocks {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .tod-block {
+      padding: 3px 6px;
+      font-size: 10.5px;
+    }
+    .tod-block-hrs {
+      display: none;
+    }
+    .cycle-day-summary {
+      gap: 4px 10px;
+      font-size: 11.5px;
+    }
+  }
+
   .range-bar-track {
     position: relative;
     width: 110px;
@@ -1609,7 +1905,7 @@
   <header class="header">
     <div class="brand">
       <h1 id="txtTitle">Sensor Analyzer</h1>
-      <span class="version-badge" id="versionBadge">v00.13.00</span>
+      <span class="version-badge" id="versionBadge">v00.14.00</span>
     </div>
     <div class="header-actions">
       <div class="segmented" role="group" aria-label="Temperature Unit">
@@ -1749,13 +2045,13 @@
         <div class="controls-row">
           <label style="font-size:11.5px;font-weight:700;color:var(--muted);" id="lblStatsSensor">Sensor</label>
           <select id="statsSensor"></select>
-          <label style="font-size:11.5px;font-weight:700;color:var(--muted);" id="lblStatsMetric">Metric</label>
-          <select id="statsMetric">
-            <option value="temp">Temperature</option>
-            <option value="rh">Relative Humidity</option>
-            <option value="vpd">VPD (kPa)</option>
-            <option value="dew">Dew Point</option>
-          </select>
+          <span style="font-size:11.5px;font-weight:700;color:var(--muted);" id="lblStatsMetric">Metrics</span>
+          <div class="stats-metric-toggles" id="statsMetricToggles" role="group" aria-label="Stats metrics">
+            <label class="toggle-pill"><input type="checkbox" id="chkStatsTemp" value="temp" checked> <span>Temp</span></label>
+            <label class="toggle-pill"><input type="checkbox" id="chkStatsRh" value="rh" checked> <span>RH</span></label>
+            <label class="toggle-pill"><input type="checkbox" id="chkStatsDew" value="dew" checked> <span>Dew Pt</span></label>
+            <label class="toggle-pill"><input type="checkbox" id="chkStatsVpd" value="vpd" checked> <span>VPD</span></label>
+          </div>
         </div>
         <div class="status-line" id="statsRangeInfo" style="margin:0;"></div>
       </div>
@@ -1977,8 +2273,30 @@
         <div class="canvas-wrap"><canvas id="canvasCycles"></canvas></div>
       </div>
 
+      <div class="section-card cycles-tod-card hidden" id="cyclesTodCard">
+        <div class="cycles-tod-hdr">
+          <div class="cycles-tod-title-wrap">
+            <h3 style="margin:0;font-size:13.5px;" id="txtCyclesTodTitle">Time of Day</h3>
+            <span class="cycles-tod-readout num" id="readoutCyclesTod">Hover or tap an hour to inspect runtime</span>
+          </div>
+          <button type="button" class="btn-sm" id="btnToggleCyclesTod" aria-expanded="true">
+            <span id="txtBtnCyclesTod">Hide</span> <span id="icoCyclesTodCaret">▴</span>
+          </button>
+        </div>
+        <div class="cycles-tod-body" id="cyclesTodBody">
+          <div class="cycles-tod-bars num" id="cyclesTodBars" role="group" aria-label="Hourly AC ON percentage"></div>
+          <div class="cycles-tod-blocks num" id="cyclesTodBlocks"></div>
+        </div>
+      </div>
+
       <div class="section-card">
-        <h3 id="txtCyclesListTitle">Detected AC Cycles</h3>
+        <div class="cycles-card-hdr">
+          <h3 id="txtCyclesListTitle" style="margin:0;">Detected AC Cycles</h3>
+          <div class="controls-row" id="cyclesAccordionControls">
+            <button type="button" class="btn-sm" id="btnCyclesExpandAll">Expand all</button>
+            <button type="button" class="btn-sm" id="btnCyclesCollapseAll">Collapse all</button>
+          </div>
+        </div>
         <div class="table-wrap" id="cyclesTableWrap"></div>
       </div>
     </section>
@@ -2175,7 +2493,7 @@
    Code defaults below act ONLY as fallbacks if a key is omitted.
    ============================================================================ */
 const SETTINGS = {
-  version: "v00.13.00",
+  version: "v00.14.00",
   googleBackend: {
     clientId: "518028041919-d6dir799lk0ml484ni3l6fuapj404dij.apps.googleusercontent.com",
     webAppUrl: "https://script.google.com/macros/s/AKfycbxBUOYLecKap83XcAKbXeqMWZQqurBCjRaD6AEVUOzmLBcSzzrgOXM02KMxYsgMX-ts/exec",
@@ -2223,6 +2541,7 @@ const SETTINGS = {
     charts: ["temp", "rh", "vpd"],
     compare: ["temp", "rh", "dew", "vpd"]
   },
+  statsMetrics: ["temp", "rh", "dew", "vpd"], // Side-by-side metrics shown on Stats tab (Control Sheet overridable)
   defaults: {
     rangePreset: "1W",           // "1H", "1D", "1W", "1M", "1Y", "ALL"
     activeTab: "charts",         // "charts", "compare", "stats", "gaps", "cycles"
@@ -2360,7 +2679,7 @@ const SETTINGS = {
    FALLBACK SETTINGS (used only if a key is missing from SETTINGS / Sheet)
    ============================================================================ */
 const FALLBACK_SETTINGS = {
-  version: "v00.13.00",
+  version: "v00.14.00",
   googleBackend: { clientId: "", webAppUrl: "", batchMaxBytes: 4194304, batchMaxFiles: 10, maxConcurrentBatches: 2 },
   units: { temp: "F", vpd: "kPa" },
   gap: { expectedIntervalSec: 60, lineBreakMultiplier: 1.5, listMinMinutes: 5, showGapBandsOnChart: true },
@@ -2370,6 +2689,7 @@ const FALLBACK_SETTINGS = {
   crosshairPill: { mode: "all", layout: "vertical", metrics: ["temp", "dew", "rh", "vpd"] },
   layout: { accountDrawerCollapsed: true, filtersCollapsed: true, compareFiltersCollapsed: true, summaryCollapsed: false },
   chartOrder: { charts: ["temp", "rh", "vpd"], compare: ["temp", "rh", "dew", "vpd"] },
+  statsMetrics: ["temp", "rh", "dew", "vpd"],
   defaults: { rangePreset: "1W", activeTab: "charts", showTemp: true, showDewPoint: true, showRh: true, showVpd: true, showComfortBands: true, compareDurationHours: 24 },
   comfort: { tempF: [68, 76], rh: [40, 60], dewF: [50, 55], vpdKpa: [0.8, 1.2], showDewBand: true, showVpdBand: false },
   ventCycles: { ventSensors: [], compareSensor: "", autoDetectNamePattern: "vent", startDropPerMinF: 1.5, startDrop2MinF: 2.5, stopReboundF: 1.0, minCycleMinutes: 2 },
@@ -2499,6 +2819,20 @@ const FALLBACK_SETTINGS = {
   let CFG = deepMerge(FALLBACK_SETTINGS, typeof SETTINGS !== "undefined" ? SETTINGS : {});
   let lastSheetSettings = null;
 
+  const STATS_METRIC_ORDER = ["temp", "rh", "dew", "vpd"];
+  function normalizeStatsMetrics(list) {
+    const src = Array.isArray(list)
+      ? list
+      : (typeof list === "string" ? list.split(",") : FALLBACK_SETTINGS.statsMetrics);
+    const seen = new Set();
+    for (const item of src) {
+      const k = String(item || "").trim().toLowerCase();
+      if (STATS_METRIC_ORDER.includes(k)) seen.add(k);
+    }
+    const out = STATS_METRIC_ORDER.filter(k => seen.has(k));
+    return out.length ? out : STATS_METRIC_ORDER.slice();
+  }
+
   /* ==========================================================================
      STATE (All sensor readings live strictly in RAM; only short-lived ID token
      may be cached in sessionStorage and is cleared on tab close or Sign Out)
@@ -2539,7 +2873,7 @@ const FALLBACK_SETTINGS = {
     cmpHoverElapsed: null,
     // Stats state
     statsSensorKey: null,
-    statsMetric: "temp",
+    statsMetrics: normalizeStatsMetrics(CFG.statsMetrics),
     // Gaps state
     gapsSensorKey: "__ALL__",
     gapsRangeOnly: false,
@@ -2549,6 +2883,10 @@ const FALLBACK_SETTINGS = {
     cyclesHoverTs: null,
     cycleDetailIndex: null,
     cycleDetailHoverTs: null,
+    cyclesExpandedDays: new Set(),
+    cyclesDaySig: "",
+    cyclesTodCollapsed: false,
+    cyclesTodActiveHour: null,
     ventTagsExplicit: Array.isArray(CFG.ventCycles.ventSensors) && CFG.ventCycles.ventSensors.length > 0,
     // Load counters
     filesLoaded: 0,
@@ -2919,6 +3257,9 @@ const FALLBACK_SETTINGS = {
     state.cyclesCompareSensorKey = null;
     state.cycleDetailIndex = null;
     state.cycleDetailHoverTs = null;
+    state.cyclesExpandedDays = new Set();
+    state.cyclesDaySig = "";
+    state.cyclesTodActiveHour = null;
     const cdm = document.getElementById("cycleDetailModal");
     if (cdm) cdm.classList.remove("open");
   }
@@ -3120,6 +3461,7 @@ const FALLBACK_SETTINGS = {
     state.ventTagsExplicit = Boolean(CFG.ventCycles && Array.isArray(CFG.ventCycles.ventSensors) && CFG.ventCycles.ventSensors.length > 0);
     state.cyclesCompareSensorKey = null;
     state.sensorColorOverrides = {};
+    state.statsMetrics = normalizeStatsMetrics(CFG.statsMetrics);
     state.activePreset = CFG.defaults.rangePreset;
     syncSensorColorsFromConfig();
     applyStaticText();
@@ -3361,6 +3703,8 @@ const FALLBACK_SETTINGS = {
     state.summaryCollapsed = CFG.layout.summaryCollapsed;
     state.colorsTrayOpen = false;
     state.sensorColorOverrides = {};
+    state.statsMetrics = normalizeStatsMetrics(CFG.statsMetrics);
+    state.cyclesTodCollapsed = false;
     state.ventTagsExplicit = Boolean(CFG.ventCycles && Array.isArray(CFG.ventCycles.ventSensors) && CFG.ventCycles.ventSensors.length > 0);
     syncSensorColorsFromConfig();
     renderAll();
@@ -3991,6 +4335,211 @@ const FALLBACK_SETTINGS = {
       avgDDewF: count ? sumDDew / count : null
     };
     return res;
+  }
+
+  // Strictly gap-honest per-day grouping & summary for Detected AC Cycles (GAPS STAY GAPS)
+  function computeCyclesByDay(sensor, res, startTs, endTs) {
+    if (!sensor || !res || !Array.isArray(res.cycles) || !res.cycles.length) return [];
+    const ts = sensor.ts || [];
+    const i0 = lowerBound(ts, startTs);
+    const i1 = upperBound(ts, endTs);
+    const breakMs = getLineBreakMs(sensor);
+
+    // 1. Compute exact real observed minutes per calendar day inside [startTs, endTs] (never bridging gaps)
+    const obsByDay = new Map();
+    for (let i = i0 + 1; i < i1; i++) {
+      const dt = ts[i] - ts[i - 1];
+      if (dt > breakMs || dt <= 0) continue;
+      let cur = ts[i - 1];
+      const segEnd = ts[i];
+      while (cur < segEnd) {
+        const dayKey = fmtDateYmd(cur);
+        const dObj = new Date(cur);
+        const nextMidnight = Date.UTC(dObj.getUTCFullYear(), dObj.getUTCMonth(), dObj.getUTCDate() + 1, 0, 0, 0);
+        const sliceEnd = Math.min(segEnd, nextMidnight);
+        const mins = (sliceEnd - cur) / 60000;
+        obsByDay.set(dayKey, (obsByDay.get(dayKey) || 0) + mins);
+        cur = sliceEnd;
+      }
+    }
+
+    // 2. Group cycles by start date (YYYY-MM-DD) while keeping original 0-based index for View detail popup
+    const dayMap = new Map();
+    for (let idx = 0; idx < res.cycles.length; idx++) {
+      const c = res.cycles[idx];
+      const dayKey = fmtDateYmd(c.startTs);
+      let g = dayMap.get(dayKey);
+      if (!g) {
+        g = {
+          date: dayKey,
+          cycles: [],
+          totalCount: 0,
+          completeCount: 0,
+          gapInterruptedCount: 0,
+          ongoingCount: 0,
+          totalOnMin: 0,
+          onDurs: [],
+          offDurs: [],
+          roomCount: 0,
+          sumDT: 0,
+          sumDRh: 0,
+          sumDDew: 0
+        };
+        dayMap.set(dayKey, g);
+      }
+      g.cycles.push({ cycle: c, index: idx });
+      g.totalCount++;
+      g.totalOnMin += c.durationMin;
+      if (c.status === "complete") {
+        g.completeCount++;
+        g.onDurs.push(c.durationMin);
+      } else if (c.status === "gap-interrupted") {
+        g.gapInterruptedCount++;
+      } else if (c.status === "ongoing") {
+        g.ongoingCount++;
+      }
+      if (c.offAfterMin !== null && Number.isFinite(c.offAfterMin)) {
+        g.offDurs.push(c.offAfterMin);
+      }
+      if (c.status === "complete" && c.room && c.room.dTempF !== null) {
+        g.roomCount++;
+        g.sumDT += c.room.dTempF;
+        g.sumDRh += c.room.dRh;
+        g.sumDDew += c.room.dDewF;
+      }
+    }
+
+    return Array.from(dayMap.values())
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map(g => {
+        const observedMin = obsByDay.get(g.date) || 0;
+        const onPct = observedMin > 0 ? Math.min(100, (g.totalOnMin / observedMin) * 100) : null;
+        const onPool = g.onDurs.length ? g.onDurs : g.cycles.map(x => x.cycle.durationMin);
+        const onAvgMin = onPool.length ? onPool.reduce((a, b) => a + b, 0) / onPool.length : null;
+        const onMinMin = onPool.length ? Math.min(...onPool) : null;
+        const onMaxMin = onPool.length ? Math.max(...onPool) : null;
+        const offAvgMin = g.offDurs.length ? g.offDurs.reduce((a, b) => a + b, 0) / g.offDurs.length : null;
+        const offMinMin = g.offDurs.length ? Math.min(...g.offDurs) : null;
+        const offMaxMin = g.offDurs.length ? Math.max(...g.offDurs) : null;
+        return {
+          date: g.date,
+          cycles: g.cycles,
+          totalCount: g.totalCount,
+          completeCount: g.completeCount,
+          gapInterruptedCount: g.gapInterruptedCount,
+          ongoingCount: g.ongoingCount,
+          totalOnMin: g.totalOnMin,
+          observedMin,
+          onPct,
+          onAvgMin,
+          onMinMin,
+          onMaxMin,
+          offAvgMin,
+          offMinMin,
+          offMaxMin,
+          roomImpact: {
+            count: g.roomCount,
+            avgDTempF: g.roomCount ? g.sumDT / g.roomCount : null,
+            avgDRh: g.roomCount ? g.sumDRh / g.roomCount : null,
+            avgDDewF: g.roomCount ? g.sumDDew / g.roomCount : null
+          }
+        };
+      });
+  }
+
+  // Strictly gap-honest 24-hour + 4-block (Overnight/Morning/Afternoon/Evening) Time-of-Day runtime breakdown
+  function computeCyclesTimeOfDay(sensor, res, startTs, endTs) {
+    const hours = Array.from({ length: 24 }, (_, h) => ({
+      hour: h,
+      onMin: 0,
+      observedMin: 0,
+      onPct: null,
+      cycleStarts: 0,
+      startDurSum: 0,
+      avgRunMin: null
+    }));
+
+    if (sensor && sensor.ts && sensor.ts.length) {
+      const ts = sensor.ts;
+      const i0 = lowerBound(ts, startTs);
+      const i1 = upperBound(ts, endTs);
+      const breakMs = getLineBreakMs(sensor);
+      for (let i = i0 + 1; i < i1; i++) {
+        const dt = ts[i] - ts[i - 1];
+        if (dt > breakMs || dt <= 0) continue;
+        let cur = ts[i - 1];
+        const segEnd = ts[i];
+        while (cur < segEnd) {
+          const dObj = new Date(cur);
+          const h = dObj.getUTCHours();
+          const nextHour = Date.UTC(dObj.getUTCFullYear(), dObj.getUTCMonth(), dObj.getUTCDate(), h + 1, 0, 0);
+          const sliceEnd = Math.min(segEnd, nextHour);
+          hours[h].observedMin += (sliceEnd - cur) / 60000;
+          cur = sliceEnd;
+        }
+      }
+    }
+
+    if (res && Array.isArray(res.cycles)) {
+      for (const c of res.cycles) {
+        const startH = new Date(c.startTs).getUTCHours();
+        hours[startH].cycleStarts++;
+        hours[startH].startDurSum += c.durationMin;
+
+        // Attribute each cycle's strictly gap-free ON span across exact clock hours
+        let cur = c.startTs;
+        const segEnd = c.stopTs;
+        while (cur < segEnd) {
+          const dObj = new Date(cur);
+          const h = dObj.getUTCHours();
+          const nextHour = Date.UTC(dObj.getUTCFullYear(), dObj.getUTCMonth(), dObj.getUTCDate(), h + 1, 0, 0);
+          const sliceEnd = Math.min(segEnd, nextHour);
+          hours[h].onMin += (sliceEnd - cur) / 60000;
+          cur = sliceEnd;
+        }
+      }
+    }
+
+    let maxOnPct = 0;
+    let totalObservedMin = 0;
+    for (const h of hours) {
+      totalObservedMin += h.observedMin;
+      if (h.observedMin > 0) {
+        h.onPct = Math.min(100, (h.onMin / h.observedMin) * 100);
+        if (h.onPct > maxOnPct) maxOnPct = h.onPct;
+      }
+      if (h.cycleStarts > 0) {
+        h.avgRunMin = h.startDurSum / h.cycleStarts;
+      }
+    }
+
+    const blockDefs = [
+      { key: "overnight", label: "Overnight", rangeLabel: "00–06", hStart: 0, hEnd: 6 },
+      { key: "morning", label: "Morning", rangeLabel: "06–12", hStart: 6, hEnd: 12 },
+      { key: "afternoon", label: "Afternoon", rangeLabel: "12–18", hStart: 12, hEnd: 18 },
+      { key: "evening", label: "Evening", rangeLabel: "18–24", hStart: 18, hEnd: 24 }
+    ];
+    const blocks = blockDefs.map(b => {
+      let onMin = 0;
+      let observedMin = 0;
+      let cycleStarts = 0;
+      for (let h = b.hStart; h < b.hEnd; h++) {
+        onMin += hours[h].onMin;
+        observedMin += hours[h].observedMin;
+        cycleStarts += hours[h].cycleStarts;
+      }
+      return {
+        key: b.key,
+        label: b.label,
+        rangeLabel: b.rangeLabel,
+        onMin,
+        observedMin,
+        onPct: observedMin > 0 ? Math.min(100, (onMin / observedMin) * 100) : null,
+        cycleStarts
+      };
+    });
+
+    return { hours, blocks, maxOnPct, totalObservedMin };
   }
 
   /* ==========================================================================
@@ -6886,125 +7435,253 @@ const FALLBACK_SETTINGS = {
   /* ==========================================================================
      VIEW: STATS (Overall, Multi-Sensor Summary, By Hour of Day, By Day)
      ========================================================================== */
+  const STATS_SHORT_LABELS = { temp: "Temp", rh: "RH", dew: "Dew Pt", vpd: "VPD" };
+
+  function syncStatsMetricCheckboxes() {
+    const activeSet = new Set(normalizeStatsMetrics(state.statsMetrics));
+    const map = { temp: "chkStatsTemp", rh: "chkStatsRh", dew: "chkStatsDew", vpd: "chkStatsVpd" };
+    for (const k of STATS_METRIC_ORDER) {
+      const el = document.getElementById(map[k]);
+      if (el) el.checked = activeSet.has(k);
+    }
+  }
+
   function renderStatsView() {
+    syncStatsMetricCheckboxes();
     const sensor = state.sensors.get(state.statsSensorKey);
-    const metric = state.statsMetric;
+    const metrics = normalizeStatsMetrics(state.statsMetrics);
+    const singleMode = metrics.length === 1;
+    const primaryMetric = metrics[0];
     if (!sensor) return;
 
     document.getElementById("statsRangeInfo").textContent =
       `Active range: ${fmtDateTime(state.rangeStart, false)} → ${fmtDateTime(state.rangeEnd, false)}`;
+
+    const fmtMinMaxSub = (minVal, maxVal, m) =>
+      `${formatVal(minVal, m)} – ${formatVal(maxVal, m)}`;
 
     // Multi-sensor summary table (shown when >1 active sensor)
     const active = getActiveSensors();
     const allCard = document.getElementById("statsAllSensorsCard");
     if (active.length > 1) {
       allCard.classList.remove("hidden");
-      const rows = active.map(s => {
-        const st = computeStatsForSlice(s.ts, getMetricArray(s, metric), state.rangeStart, state.rangeEnd, s.expectedIntervalSec);
-        return `
-          <tr class="num">
-            <td><span class="sensor-dot" style="background:${s.color};display:inline-block;margin-right:6px;"></span><strong>${escapeHtml(getSensorDisplayName(s.key))}</strong></td>
-            <td><strong>${formatVal(st.avg, metric)}</strong></td>
-            <td>${formatVal(st.min, metric)}</td>
-            <td>${formatVal(st.max, metric)}</td>
-            <td>${st.count.toLocaleString()}</td>
-            <td>${st.coverage.toFixed(1)}%</td>
-          </tr>
+      if (singleMode) {
+        const rows = active.map(s => {
+          const st = computeStatsForSlice(s.ts, getMetricArray(s, primaryMetric), state.rangeStart, state.rangeEnd, s.expectedIntervalSec);
+          return `
+            <tr class="num">
+              <td><span class="sensor-dot" style="background:${s.color};display:inline-block;margin-right:6px;"></span><strong>${escapeHtml(getSensorDisplayName(s.key))}</strong></td>
+              <td><strong>${formatVal(st.avg, primaryMetric)}</strong></td>
+              <td>${formatVal(st.min, primaryMetric)}</td>
+              <td>${formatVal(st.max, primaryMetric)}</td>
+              <td>${st.count.toLocaleString()}</td>
+              <td>${st.coverage.toFixed(1)}%</td>
+            </tr>
+          `;
+        }).join("");
+        document.getElementById("statsAllSensorsTable").innerHTML = `
+          <table>
+            <thead><tr><th>Sensor</th><th>Avg</th><th>Min</th><th>Max</th><th>Real Readings</th><th>Coverage</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
         `;
-      }).join("");
-      document.getElementById("statsAllSensorsTable").innerHTML = `
-        <table>
-          <thead><tr><th>Sensor</th><th>Avg</th><th>Min</th><th>Max</th><th>Real Readings</th><th>Coverage</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      `;
+      } else {
+        const metricColsHdr = metrics.map(m => `<th>${escapeHtml(STATS_SHORT_LABELS[m] || m)} <span style="font-weight:500;text-transform:none;">(Avg / Min–Max)</span></th>`).join("");
+        const rows = active.map(s => {
+          const statsByM = metrics.map(m => computeStatsForSlice(s.ts, getMetricArray(s, m), state.rangeStart, state.rangeEnd, s.expectedIntervalSec));
+          const first = statsByM[0];
+          const cells = statsByM.map((st, idx) => {
+            const m = metrics[idx];
+            if (!st.count) return `<td>—</td>`;
+            return `<td><span class="stats-multi-avg">${formatVal(st.avg, m)}</span><span class="stats-multi-mm">${fmtMinMaxSub(st.min, st.max, m)}</span></td>`;
+          }).join("");
+          return `
+            <tr class="num">
+              <td><span class="sensor-dot" style="background:${s.color};display:inline-block;margin-right:6px;"></span><strong>${escapeHtml(getSensorDisplayName(s.key))}</strong></td>
+              ${cells}
+              <td>${first.count.toLocaleString()}</td>
+              <td>${first.coverage.toFixed(1)}%</td>
+            </tr>
+          `;
+        }).join("");
+        document.getElementById("statsAllSensorsTable").innerHTML = `
+          <table>
+            <thead><tr><th>Sensor</th>${metricColsHdr}<th>Real Readings</th><th>Coverage</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
     } else {
       allCard.classList.add("hidden");
     }
 
-    const arr = getMetricArray(sensor, metric);
-    const overall = computeStatsForSlice(sensor.ts, arr, state.rangeStart, state.rangeEnd, sensor.expectedIntervalSec);
+    // Overall Summary (synced to checked metrics; strictly real readings)
+    const overallByMetric = {};
+    for (const m of metrics) {
+      overallByMetric[m] = computeStatsForSlice(sensor.ts, getMetricArray(sensor, m), state.rangeStart, state.rangeEnd, sensor.expectedIntervalSec);
+    }
+    const primaryOverall = overallByMetric[primaryMetric];
 
-    document.getElementById("statsOverallGrid").innerHTML = `
-      <div class="kpi-card">
-        <div class="kpi-title">Average (${escapeHtml(metricLabel(metric))})</div>
-        <div class="kpi-avg num">${formatVal(overall.avg, metric)}</div>
-        <div class="kpi-minmax num">From ${overall.count.toLocaleString()} real readings</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-title">Minimum</div>
-        <div class="kpi-avg num">${formatVal(overall.min, metric)}</div>
-        <div class="kpi-minmax num">${overall.minTs ? fmtDateTime(overall.minTs, false) : "—"}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-title">Maximum</div>
-        <div class="kpi-avg num">${formatVal(overall.max, metric)}</div>
-        <div class="kpi-minmax num">${overall.maxTs ? fmtDateTime(overall.maxTs, false) : "—"}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-title">Data Coverage</div>
-        <div class="kpi-avg num">${overall.coverage.toFixed(1)}%</div>
-        <div class="kpi-minmax num">${overall.count.toLocaleString()} / ${overall.expectedCount.toLocaleString()} expected</div>
-      </div>
-    `;
+    if (singleMode) {
+      document.getElementById("statsOverallGrid").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-title">Average (${escapeHtml(metricLabel(primaryMetric))})</div>
+          <div class="kpi-avg num">${formatVal(primaryOverall.avg, primaryMetric)}</div>
+          <div class="kpi-minmax num">From ${primaryOverall.count.toLocaleString()} real readings</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Minimum</div>
+          <div class="kpi-avg num">${formatVal(primaryOverall.min, primaryMetric)}</div>
+          <div class="kpi-minmax num">${primaryOverall.minTs ? fmtDateTime(primaryOverall.minTs, false) : "—"}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Maximum</div>
+          <div class="kpi-avg num">${formatVal(primaryOverall.max, primaryMetric)}</div>
+          <div class="kpi-minmax num">${primaryOverall.maxTs ? fmtDateTime(primaryOverall.maxTs, false) : "—"}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Data Coverage</div>
+          <div class="kpi-avg num">${primaryOverall.coverage.toFixed(1)}%</div>
+          <div class="kpi-minmax num">${primaryOverall.count.toLocaleString()} / ${primaryOverall.expectedCount.toLocaleString()} expected</div>
+        </div>
+      `;
+    } else {
+      const metricCards = metrics.map(m => {
+        const ov = overallByMetric[m];
+        return `
+          <div class="kpi-card" data-stats-overall-metric="${m}">
+            <div class="kpi-inline-top">
+              <span class="kpi-title">${escapeHtml(STATS_SHORT_LABELS[m] || m)}</span>
+              <span class="kpi-avg num"><span class="kpi-avg-label">${escapeHtml(CFG.text.labelAvg)}</span><span>${formatVal(ov.avg, m)}</span></span>
+            </div>
+            <div class="kpi-minmax num">
+              <span>${escapeHtml(CFG.text.labelMin)}: <strong>${formatVal(ov.min, m)}</strong></span>
+              <span>${escapeHtml(CFG.text.labelMax)}: <strong>${formatVal(ov.max, m)}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join("");
+      const covCard = `
+        <div class="kpi-card">
+          <div class="kpi-inline-top">
+            <span class="kpi-title">Coverage</span>
+            <span class="kpi-avg num">${primaryOverall.coverage.toFixed(1)}%</span>
+          </div>
+          <div class="kpi-minmax num">${primaryOverall.count.toLocaleString()} / ${primaryOverall.expectedCount.toLocaleString()} real readings</div>
+        </div>
+      `;
+      document.getElementById("statsOverallGrid").innerHTML = metricCards + covCard;
+    }
 
     // By Hour of Day (00-23)
-    const hourly = computeHourlyStats(sensor.ts, arr, state.rangeStart, state.rangeEnd);
-    const gMin = overall.min !== null ? overall.min : 0;
-    const gMax = overall.max !== null ? overall.max : 1;
-    const gSpan = Math.max(1e-9, gMax - gMin);
+    if (singleMode) {
+      const arr = getMetricArray(sensor, primaryMetric);
+      const hourly = computeHourlyStats(sensor.ts, arr, state.rangeStart, state.rangeEnd);
+      const gMin = primaryOverall.min !== null ? primaryOverall.min : 0;
+      const gMax = primaryOverall.max !== null ? primaryOverall.max : 1;
+      const gSpan = Math.max(1e-9, gMax - gMin);
 
-    document.getElementById("statsHourTable").innerHTML = `
-      <table>
-        <thead>
-          <tr><th>Hour</th><th>Avg</th><th>Min</th><th>Max</th><th>Range</th><th>Readings</th></tr>
-        </thead>
-        <tbody>
-          ${hourly.map(h => {
-            let bar = "—";
-            if (h.count > 0) {
-              const leftPct = ((h.min - gMin) / gSpan) * 100;
-              const widthPct = Math.max(2, ((h.max - h.min) / gSpan) * 100);
-              const avgPct = ((h.avg - gMin) / gSpan) * 100;
-              bar = `<span class="range-bar-track"><span class="range-bar-span" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%;"></span><span class="range-bar-avg" style="left:${avgPct.toFixed(1)}%;"></span></span>`;
-            }
-            return `
-              <tr class="num">
-                <td><strong>${pad2(h.hour)}:00</strong></td>
-                <td><strong>${formatVal(h.avg, metric)}</strong></td>
-                <td>${formatVal(h.min, metric)}</td>
-                <td>${formatVal(h.max, metric)}</td>
-                <td>${bar}</td>
-                <td>${h.count.toLocaleString()}</td>
-              </tr>
-            `;
-          }).join("")}
-        </tbody>
-      </table>
-    `;
+      document.getElementById("statsHourTable").innerHTML = `
+        <table>
+          <thead>
+            <tr><th>Hour</th><th>Avg</th><th>Min</th><th>Max</th><th>Range</th><th>Readings</th></tr>
+          </thead>
+          <tbody>
+            ${hourly.map(h => {
+              let bar = "—";
+              if (h.count > 0) {
+                const leftPct = ((h.min - gMin) / gSpan) * 100;
+                const widthPct = Math.max(2, ((h.max - h.min) / gSpan) * 100);
+                const avgPct = ((h.avg - gMin) / gSpan) * 100;
+                bar = `<span class="range-bar-track"><span class="range-bar-span" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%;"></span><span class="range-bar-avg" style="left:${avgPct.toFixed(1)}%;"></span></span>`;
+              }
+              return `
+                <tr class="num">
+                  <td><strong>${pad2(h.hour)}:00</strong></td>
+                  <td><strong>${formatVal(h.avg, primaryMetric)}</strong></td>
+                  <td>${formatVal(h.min, primaryMetric)}</td>
+                  <td>${formatVal(h.max, primaryMetric)}</td>
+                  <td>${bar}</td>
+                  <td>${h.count.toLocaleString()}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    } else {
+      const hourlyByM = metrics.map(m => computeHourlyStats(sensor.ts, getMetricArray(sensor, m), state.rangeStart, state.rangeEnd));
+      const hdrCols = metrics.map(m => `<th data-stats-col="${m}">${escapeHtml(STATS_SHORT_LABELS[m] || m)} <span style="font-weight:500;text-transform:none;">(Avg / Min–Max)</span></th>`).join("");
+      const rowsHtml = Array.from({ length: 24 }, (_, hr) => {
+        const count = hourlyByM[0][hr].count;
+        const cells = metrics.map((m, idx) => {
+          const h = hourlyByM[idx][hr];
+          if (!h.count) return `<td>—</td>`;
+          return `<td><span class="stats-multi-avg">${formatVal(h.avg, m)}</span><span class="stats-multi-mm">${fmtMinMaxSub(h.min, h.max, m)}</span></td>`;
+        }).join("");
+        return `
+          <tr class="num">
+            <td><strong>${pad2(hr)}:00</strong></td>
+            ${cells}
+            <td>${count.toLocaleString()}</td>
+          </tr>
+        `;
+      }).join("");
+      document.getElementById("statsHourTable").innerHTML = `
+        <table>
+          <thead><tr><th>Hour</th>${hdrCols}<th>Readings</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
 
     // By Day
-    const daily = computeDailyStats(sensor, arr, state.rangeStart, state.rangeEnd);
-    if (!daily.length) {
+    const dailyByM = metrics.map(m => computeDailyStats(sensor, getMetricArray(sensor, m), state.rangeStart, state.rangeEnd));
+    const primaryDaily = dailyByM[0];
+    if (!primaryDaily.length) {
       document.getElementById("statsDayTable").innerHTML = `<div class="banner-note">No real readings in this range.</div>`;
-    } else {
+    } else if (singleMode) {
       document.getElementById("statsDayTable").innerHTML = `
         <table>
           <thead>
             <tr><th>Date</th><th>Avg</th><th>Min</th><th>Max</th><th>Readings</th><th>Listed Gaps</th></tr>
           </thead>
           <tbody>
-            ${daily.map(d => `
+            ${primaryDaily.map(d => `
               <tr class="num">
                 <td><strong>${d.day}</strong></td>
-                <td><strong>${formatVal(d.avg, metric)}</strong></td>
-                <td>${formatVal(d.min, metric)}</td>
-                <td>${formatVal(d.max, metric)}</td>
+                <td><strong>${formatVal(d.avg, primaryMetric)}</strong></td>
+                <td>${formatVal(d.min, primaryMetric)}</td>
+                <td>${formatVal(d.max, primaryMetric)}</td>
                 <td>${d.count.toLocaleString()}</td>
                 <td>${d.gaps ? `<span class="gap-pill">${d.gaps}</span>` : "0"}</td>
               </tr>
             `).join("")}
           </tbody>
+        </table>
+      `;
+    } else {
+      const dailyMaps = dailyByM.map(list => new Map(list.map(d => [d.day, d])));
+      const hdrCols = metrics.map(m => `<th data-stats-col="${m}">${escapeHtml(STATS_SHORT_LABELS[m] || m)} <span style="font-weight:500;text-transform:none;">(Avg / Min–Max)</span></th>`).join("");
+      const rowsHtml = primaryDaily.map(baseDay => {
+        const cells = metrics.map((m, idx) => {
+          const d = dailyMaps[idx].get(baseDay.day);
+          if (!d || !d.count) return `<td>—</td>`;
+          return `<td><span class="stats-multi-avg">${formatVal(d.avg, m)}</span><span class="stats-multi-mm">${fmtMinMaxSub(d.min, d.max, m)}</span></td>`;
+        }).join("");
+        return `
+          <tr class="num">
+            <td><strong>${baseDay.day}</strong></td>
+            ${cells}
+            <td>${baseDay.count.toLocaleString()}</td>
+            <td>${baseDay.gaps ? `<span class="gap-pill">${baseDay.gaps}</span>` : "0"}</td>
+          </tr>
+        `;
+      }).join("");
+      document.getElementById("statsDayTable").innerHTML = `
+        <table>
+          <thead><tr><th>Date</th>${hdrCols}<th>Readings</th><th>Listed Gaps</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
         </table>
       `;
     }
@@ -7263,12 +7940,112 @@ const FALLBACK_SETTINGS = {
     });
   }
 
+  function renderCyclesTimeOfDay(tod) {
+    const card = document.getElementById("cyclesTodCard");
+    const body = document.getElementById("cyclesTodBody");
+    const barsEl = document.getElementById("cyclesTodBars");
+    const blocksEl = document.getElementById("cyclesTodBlocks");
+    const readoutEl = document.getElementById("readoutCyclesTod");
+    const btnToggle = document.getElementById("btnToggleCyclesTod");
+    const txtBtn = document.getElementById("txtBtnCyclesTod");
+    const icoCaret = document.getElementById("icoCyclesTodCaret");
+    if (!card || !body || !barsEl || !blocksEl) return;
+
+    if (!tod || !tod.totalObservedMin) {
+      card.classList.add("hidden");
+      return;
+    }
+    card.classList.remove("hidden");
+
+    const open = !state.cyclesTodCollapsed;
+    body.classList.toggle("hidden", !open);
+    if (btnToggle) btnToggle.setAttribute("aria-expanded", String(open));
+    if (txtBtn) txtBtn.textContent = open ? CFG.text.btnHide : CFG.text.btnShow;
+    if (icoCaret) icoCaret.textContent = open ? "▴" : "▾";
+
+    const scaleMax = Math.max(10, tod.maxOnPct || 0);
+    const fmtHourReadout = (h) => {
+      if (!h) return `Hover or tap an hour to inspect runtime`;
+      const hLbl = `${pad2(h.hour)}:00–${pad2((h.hour + 1) % 24)}:00`;
+      if (h.observedMin <= 0) {
+        return `<strong>${hLbl}</strong> · <span style="color:#b91c1c;">No real readings (gap)</span>`;
+      }
+      const pctStr = `${h.onPct.toFixed(1)}% ON`;
+      const onStr = h.onMin > 0 ? `${Math.round(h.onMin)}m ON` : "0m ON";
+      const cycStr = `${h.cycleStarts} cycle${h.cycleStarts === 1 ? "" : "s"}`;
+      const avgStr = h.avgRunMin !== null ? ` · Avg ${fmtCycleDur(h.avgRunMin)}` : "";
+      return `<strong>${hLbl}</strong> · <strong>${pctStr}</strong> (${onStr}) · ${cycStr}${avgStr}`;
+    };
+
+    barsEl.innerHTML = tod.hours.map(h => {
+      const noData = h.observedMin <= 0;
+      const pct = h.onPct !== null ? h.onPct : 0;
+      const barH = noData ? 0 : (pct > 0 ? Math.max(6, Math.round((pct / scaleMax) * 100)) : 0);
+      const isAct = state.cyclesTodActiveHour === h.hour;
+      const title = noData
+        ? `${pad2(h.hour)}:00 — No real readings (gap)`
+        : `${pad2(h.hour)}:00 — ${pct.toFixed(1)}% ON (${Math.round(h.onMin)}m), ${h.cycleStarts} cycle${h.cycleStarts === 1 ? "" : "s"}`;
+      return `
+        <button type="button" class="tod-bar-col${noData ? " no-data" : ""}${isAct ? " active" : ""}" data-tod-hour="${h.hour}" title="${escapeHtml(title)}">
+          <span class="tod-bar-track"><span class="tod-bar-fill" style="height:${barH}%;"></span></span>
+          <span class="tod-bar-lbl">${pad2(h.hour)}</span>
+        </button>
+      `;
+    }).join("");
+
+    blocksEl.innerHTML = tod.blocks.map(b => {
+      const pctStr = b.onPct !== null ? `${b.onPct.toFixed(1)}%` : "—";
+      return `
+        <div class="tod-block" data-tod-block="${b.key}">
+          <span class="tod-block-name">${escapeHtml(b.label)}<span class="tod-block-hrs">${escapeHtml(b.rangeLabel)}</span></span>
+          <span><span class="tod-block-val">${pctStr}</span><span class="tod-block-cyc">${b.cycleStarts} cyc</span></span>
+        </div>
+      `;
+    }).join("");
+
+    if (readoutEl) {
+      const activeH = state.cyclesTodActiveHour !== null ? tod.hours[state.cyclesTodActiveHour] : null;
+      readoutEl.innerHTML = fmtHourReadout(activeH);
+    }
+
+    const selectHour = (hourIdx) => {
+      state.cyclesTodActiveHour = hourIdx;
+      barsEl.querySelectorAll(".tod-bar-col").forEach(col => {
+        col.classList.toggle("active", Number(col.dataset.todHour) === hourIdx);
+      });
+      if (readoutEl) readoutEl.innerHTML = fmtHourReadout(tod.hours[hourIdx]);
+    };
+
+    barsEl.querySelectorAll(".tod-bar-col").forEach(col => {
+      const hIdx = Number(col.dataset.todHour);
+      col.addEventListener("mouseenter", () => selectHour(hIdx));
+      col.addEventListener("click", () => selectHour(hIdx));
+      col.addEventListener("focus", () => selectHour(hIdx));
+    });
+  }
+
+  function applyCyclesDayAccordionVisibility(tableWrap) {
+    if (!tableWrap) return;
+    tableWrap.querySelectorAll("tr.cycle-day-header").forEach(hdr => {
+      const dayKey = hdr.dataset.cycleDay;
+      const isOpen = state.cyclesExpandedDays.has(dayKey);
+      hdr.setAttribute("aria-expanded", String(isOpen));
+      const caret = hdr.querySelector(".cycle-day-caret");
+      if (caret) caret.textContent = isOpen ? "▾" : "▸";
+    });
+    tableWrap.querySelectorAll("tr.cycle-detail-row").forEach(row => {
+      const dayKey = row.dataset.cycleDay;
+      row.classList.toggle("hidden", !state.cyclesExpandedDays.has(dayKey));
+    });
+  }
+
   function renderCyclesView() {
     const sensor = state.sensors.get(state.cyclesSensorKey);
     const roomSensor = getCyclesCompareSensor();
     const kpiGrid = document.getElementById("cyclesKpiGrid");
     const tableWrap = document.getElementById("cyclesTableWrap");
     const rangeInfo = document.getElementById("cyclesRangeInfo");
+    const accControls = document.getElementById("cyclesAccordionControls");
     const vc = getVentConfig();
 
     document.getElementById("inputCycleStartDrop").value = vc.startDropPerMinF;
@@ -7280,6 +8057,8 @@ const FALLBACK_SETTINGS = {
       if (rangeInfo) rangeInfo.textContent = "";
       kpiGrid.innerHTML = `<div class="banner-note" style="grid-column:1/-1;">Load a sensor to analyze AC cycles.</div>`;
       tableWrap.innerHTML = "";
+      if (accControls) accControls.classList.add("hidden");
+      renderCyclesTimeOfDay(null);
       closeCycleDetailModal();
       return;
     }
@@ -7372,16 +8151,115 @@ const FALLBACK_SETTINGS = {
 
     renderCyclesChart(null, res);
 
+    // Compact collapsible Time of Day runtime breakdown (strictly real readings)
+    const tod = computeCyclesTimeOfDay(sensor, res, state.rangeStart, state.rangeEnd);
+    renderCyclesTimeOfDay(tod);
+
     if (!res.cycles.length) {
+      if (accControls) accControls.classList.add("hidden");
       tableWrap.innerHTML = `<div class="banner-note">No AC cycles detected in this range with current thresholds (start drop ≥ ${vc.startDropPerMinF}°F/min or ${vc.startDrop2MinF}°F/2min, stop rebound ≥ ${vc.stopReboundF}°F).</div>`;
       closeCycleDetailModal();
       return;
     }
 
+    const dayGroups = computeCyclesByDay(sensor, res, state.rangeStart, state.rangeEnd);
+    const daySig = `${sensor.key}|${state.rangeStart}|${state.rangeEnd}|${dayGroups.map(d => d.date).join(",")}`;
+    if (state.cyclesDaySig !== daySig) {
+      state.cyclesDaySig = daySig;
+      // Default to collapsed when >1 day is shown (instant By Day summary), expanded on single day
+      state.cyclesExpandedDays = new Set(dayGroups.length === 1 ? [dayGroups[0].date] : []);
+    }
+    if (accControls) accControls.classList.remove("hidden");
+
     const showRoomCols = Boolean(roomSensor);
+    const totalCols = showRoomCols ? 11 : 9;
     const roomColHeaders = showRoomCols
       ? `<th>Room Start</th><th>Room Δ (T / RH / Dew)</th>`
       : "";
+
+    const bodyRowsHtml = dayGroups.map(day => {
+      const isOpen = state.cyclesExpandedDays.has(day.date);
+      const gapNoteBadges = [];
+      if (day.gapInterruptedCount) gapNoteBadges.push(`${day.gapInterruptedCount} gap-cut`);
+      if (day.ongoingCount) gapNoteBadges.push(`${day.ongoingCount} ongoing`);
+      const badgeHtml = gapNoteBadges.length
+        ? `<span class="cycle-day-gap-badge">${escapeHtml(gapNoteBadges.join(" · "))}</span>`
+        : "";
+
+      const onPctStr = day.onPct !== null ? `${day.onPct.toFixed(1)}% ON` : "—";
+      const onMinMaxSub = (day.onMinMin !== null && day.onMaxMin !== null)
+        ? `<span class="cycle-day-sub">(${fmtCycleDur(day.onMinMin)}–${fmtCycleDur(day.onMaxMin)})</span>`
+        : "";
+      const offAvgStr = day.offAvgMin !== null ? fmtCycleDur(day.offAvgMin) : "—";
+      const offMinMaxSub = (day.offMinMin !== null && day.offMaxMin !== null)
+        ? `<span class="cycle-day-sub">(${fmtCycleDur(day.offMinMin)}–${fmtCycleDur(day.offMaxMin)})</span>`
+        : "";
+
+      let dayRoomHtml = "";
+      if (showRoomCols) {
+        if (day.roomImpact && day.roomImpact.count > 0) {
+          const ri = day.roomImpact;
+          dayRoomHtml = `
+            <span class="cycle-day-metric">
+              <span class="cycle-day-lbl">Room Δ</span>
+              <strong class="${deltaClass(ri.avgDTempF)}">${fmtSignedTempDeltaF(ri.avgDTempF)}</strong>
+              <span class="cycle-day-sub">${fmtSignedRhDelta(ri.avgDRh)} RH · ${fmtSignedTempDeltaF(ri.avgDDewF)} Dew</span>
+            </span>
+          `;
+        } else {
+          dayRoomHtml = `<span class="cycle-day-metric"><span class="cycle-day-lbl">Room Δ</span><span class="cycle-day-sub">—</span></span>`;
+        }
+      }
+
+      const dayHeaderRow = `
+        <tr class="cycle-day-header num" data-cycle-day="${escapeHtml(day.date)}" aria-expanded="${isOpen}" tabindex="0">
+          <td colspan="${totalCols}">
+            <div class="cycle-day-summary">
+              <span class="cycle-day-date"><span class="cycle-day-caret">${isOpen ? "▾" : "▸"}</span>${escapeHtml(day.date)}</span>
+              <span class="cycle-day-metric"><strong>${day.totalCount}</strong><span class="cycle-day-sub">cycle${day.totalCount === 1 ? "" : "s"}</span>${badgeHtml}</span>
+              <span class="cycle-day-metric"><span class="cycle-day-lbl">ON</span><strong>${fmtDurationMin(day.totalOnMin)}</strong><span class="cycle-day-sub">(${onPctStr})</span></span>
+              <span class="cycle-day-metric"><span class="cycle-day-lbl">Avg ON</span><strong>${fmtCycleDur(day.onAvgMin)}</strong>${onMinMaxSub}</span>
+              <span class="cycle-day-metric"><span class="cycle-day-lbl">Avg OFF</span><strong>${offAvgStr}</strong>${offMinMaxSub}</span>
+              ${dayRoomHtml}
+            </div>
+          </td>
+        </tr>
+      `;
+
+      const detailRows = day.cycles.map(({ cycle: c, index: idx }) => {
+        const offHtml = c.offAfterMin !== null
+          ? `${fmtCycleDur(c.offAfterMin)}${c.offAfterGapMin > 0 ? `<span class="off-gap-note">(incl. ${escapeHtml(fmtGapCompact(c.offAfterGapMin))} gap)</span>` : ""}`
+          : "—";
+        let roomCells = "";
+        if (showRoomCols) {
+          const rs = c.room && c.room.start;
+          const hasDelta = c.room && c.room.dTempF !== null;
+          const startHtml = rs
+            ? `<strong>${formatVal(tempFToDisplay(rs.tempF), "temp")}</strong><span class="room-subline">${rs.rh.toFixed(0)}% · ${formatVal(tempFToDisplay(rs.dewF), "dew")} dew</span>`
+            : "—";
+          const deltaHtml = hasDelta
+            ? `<span class="${deltaClass(c.room.dTempF)}">${fmtSignedTempDeltaF(c.room.dTempF)}</span><span class="room-subline">${fmtSignedRhDelta(c.room.dRh)} RH · ${fmtSignedTempDeltaF(c.room.dDewF)} dew</span>`
+            : "—";
+          roomCells = `<td>${startHtml}</td><td>${deltaHtml}</td>`;
+        }
+        return `
+          <tr class="cycle-detail-row num${isOpen ? "" : " hidden"}" data-cycle-day="${escapeHtml(day.date)}">
+            <td><strong>${idx + 1}</strong></td>
+            <td>${fmtDateTime(c.startTs, false)}</td>
+            <td>${c.status === "ongoing" ? `<span style="color:var(--muted);">${fmtDateTime(c.stopTs, false)}…</span>` : fmtDateTime(c.stopTs, false)}</td>
+            <td><strong>${fmtCycleDur(c.durationMin)}</strong></td>
+            <td>${offHtml}</td>
+            <td>${fmtTempDropDisplay(c.tempDropF)}</td>
+            <td>${formatVal(tempFToDisplay(c.troughTempF), "temp")}</td>
+            ${roomCells}
+            <td>${cycleStatusBadgeHtml(c.status)}</td>
+            <td><button type="button" class="btn-sm" data-view-cycle="${idx}">${escapeHtml(CFG.text.btnViewOnChart)}</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      return dayHeaderRow + detailRows;
+    }).join("");
 
     tableWrap.innerHTML = `
       <table>
@@ -7400,40 +8278,27 @@ const FALLBACK_SETTINGS = {
           </tr>
         </thead>
         <tbody>
-          ${res.cycles.map((c, idx) => {
-            const offHtml = c.offAfterMin !== null
-              ? `${fmtCycleDur(c.offAfterMin)}${c.offAfterGapMin > 0 ? `<span class="off-gap-note">(incl. ${escapeHtml(fmtGapCompact(c.offAfterGapMin))} gap)</span>` : ""}`
-              : "—";
-            let roomCells = "";
-            if (showRoomCols) {
-              const rs = c.room && c.room.start;
-              const hasDelta = c.room && c.room.dTempF !== null;
-              const startHtml = rs
-                ? `<strong>${formatVal(tempFToDisplay(rs.tempF), "temp")}</strong><span class="room-subline">${rs.rh.toFixed(0)}% · ${formatVal(tempFToDisplay(rs.dewF), "dew")} dew</span>`
-                : "—";
-              const deltaHtml = hasDelta
-                ? `<span class="${deltaClass(c.room.dTempF)}">${fmtSignedTempDeltaF(c.room.dTempF)}</span><span class="room-subline">${fmtSignedRhDelta(c.room.dRh)} RH · ${fmtSignedTempDeltaF(c.room.dDewF)} dew</span>`
-                : "—";
-              roomCells = `<td>${startHtml}</td><td>${deltaHtml}</td>`;
-            }
-            return `
-              <tr class="num">
-                <td><strong>${idx + 1}</strong></td>
-                <td>${fmtDateTime(c.startTs, false)}</td>
-                <td>${c.status === "ongoing" ? `<span style="color:var(--muted);">${fmtDateTime(c.stopTs, false)}…</span>` : fmtDateTime(c.stopTs, false)}</td>
-                <td><strong>${fmtCycleDur(c.durationMin)}</strong></td>
-                <td>${offHtml}</td>
-                <td>${fmtTempDropDisplay(c.tempDropF)}</td>
-                <td>${formatVal(tempFToDisplay(c.troughTempF), "temp")}</td>
-                ${roomCells}
-                <td>${cycleStatusBadgeHtml(c.status)}</td>
-                <td><button type="button" class="btn-sm" data-view-cycle="${idx}">${escapeHtml(CFG.text.btnViewOnChart)}</button></td>
-              </tr>
-            `;
-          }).join("")}
+          ${bodyRowsHtml}
         </tbody>
       </table>
     `;
+
+    tableWrap.querySelectorAll("tr.cycle-day-header").forEach(hdr => {
+      const toggleDay = () => {
+        const dayKey = hdr.dataset.cycleDay;
+        if (!dayKey) return;
+        if (state.cyclesExpandedDays.has(dayKey)) state.cyclesExpandedDays.delete(dayKey);
+        else state.cyclesExpandedDays.add(dayKey);
+        applyCyclesDayAccordionVisibility(tableWrap);
+      };
+      hdr.addEventListener("click", toggleDay);
+      hdr.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleDay();
+        }
+      });
+    });
 
     tableWrap.querySelectorAll("[data-view-cycle]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -8164,14 +9029,25 @@ const FALLBACK_SETTINGS = {
     document.getElementById("btnCmpPrevWeek").addEventListener("click", () => shiftLine2(7 * 86400e3));
     document.getElementById("btnCmpPrevMonth").addEventListener("click", () => shiftLine2(30 * 86400e3));
 
-    // Stats controls
+    // Stats controls (pinned Sensor select + multi-metric checkboxes)
     document.getElementById("statsSensor").addEventListener("change", e => {
       state.statsSensorKey = e.target.value;
       renderStatsView();
     });
-    document.getElementById("statsMetric").addEventListener("change", e => {
-      state.statsMetric = e.target.value;
-      renderStatsView();
+    document.querySelectorAll("#statsMetricToggles input[type='checkbox']").forEach(chk => {
+      chk.addEventListener("change", () => {
+        const checked = Array.from(document.querySelectorAll("#statsMetricToggles input[type='checkbox']"))
+          .filter(c => c.checked)
+          .map(c => c.value);
+        if (!checked.length) {
+          chk.checked = true;
+          showToast("Keep at least one metric enabled.");
+          return;
+        }
+        state.statsMetrics = normalizeStatsMetrics(checked);
+        CFG.statsMetrics = state.statsMetrics.slice();
+        renderStatsView();
+      });
     });
 
     // Gaps controls
@@ -8197,6 +9073,38 @@ const FALLBACK_SETTINGS = {
     });
 
     // Cycles controls
+    const btnToggleTod = document.getElementById("btnToggleCyclesTod");
+    if (btnToggleTod) {
+      btnToggleTod.addEventListener("click", () => {
+        state.cyclesTodCollapsed = !state.cyclesTodCollapsed;
+        const body = document.getElementById("cyclesTodBody");
+        const txt = document.getElementById("txtBtnCyclesTod");
+        const ico = document.getElementById("icoCyclesTodCaret");
+        const open = !state.cyclesTodCollapsed;
+        if (body) body.classList.toggle("hidden", !open);
+        btnToggleTod.setAttribute("aria-expanded", String(open));
+        if (txt) txt.textContent = open ? CFG.text.btnHide : CFG.text.btnShow;
+        if (ico) ico.textContent = open ? "▴" : "▾";
+      });
+    }
+    const btnExpandAll = document.getElementById("btnCyclesExpandAll");
+    if (btnExpandAll) {
+      btnExpandAll.addEventListener("click", () => {
+        const wrap = document.getElementById("cyclesTableWrap");
+        if (!wrap) return;
+        wrap.querySelectorAll("tr.cycle-day-header").forEach(hdr => {
+          if (hdr.dataset.cycleDay) state.cyclesExpandedDays.add(hdr.dataset.cycleDay);
+        });
+        applyCyclesDayAccordionVisibility(wrap);
+      });
+    }
+    const btnCollapseAll = document.getElementById("btnCyclesCollapseAll");
+    if (btnCollapseAll) {
+      btnCollapseAll.addEventListener("click", () => {
+        state.cyclesExpandedDays.clear();
+        applyCyclesDayAccordionVisibility(document.getElementById("cyclesTableWrap"));
+      });
+    }
     document.getElementById("cyclesSensor").addEventListener("change", e => {
       state.cyclesSensorKey = e.target.value;
       state.cyclesHoverTs = null;
@@ -8293,6 +9201,8 @@ const FALLBACK_SETTINGS = {
       state.summaryCollapsed = CFG.layout.summaryCollapsed;
       state.colorsTrayOpen = false;
       state.sensorColorOverrides = {};
+      state.statsMetrics = normalizeStatsMetrics(CFG.statsMetrics);
+      state.cyclesTodCollapsed = false;
       state.ventTagsExplicit = Boolean(CFG.ventCycles && Array.isArray(CFG.ventCycles.ventSensors) && CFG.ventCycles.ventSensors.length > 0);
       state.cyclesCompareSensorKey = null;
       lastCyclesCache = null;
@@ -8332,6 +9242,8 @@ const FALLBACK_SETTINGS = {
     detectVentCycles,
     lookupRoomSnapshotAt,
     enrichCyclesWithRoomSensor,
+    computeCyclesByDay,
+    computeCyclesTimeOfDay,
     isVentSensor,
     applyFlatSheetSettings,
     handleGoogleCredentialResponse,

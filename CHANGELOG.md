@@ -5,6 +5,35 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.14.00 (Prompt no. 14) — 2026-12-09
+
+### What Changed
+- **Cycles tab — Collapsible day-grouped `Detected AC Cycles` accordion + compact `Time of Day` runtime card (Ideas row 29):**
+  - Added pure gap-honest helper `computeCyclesByDay(sensor, res, startTs, endTs)` grouping detected AC cycles by calendar date (`YYYY-MM-DD`) and computing strictly real-reading per-day summaries: **Date**, **Cycles** count (with amber badge for any `gap-cut` or `ongoing` runs), **Total ON & ON %** (strictly of real observed minutes on that date — GAPS STAY GAPS), **Avg ON** (with compact `Min–Max`), **Avg OFF** (with compact `Min–Max`), and **Avg Room Δ** (`Temp / RH / Dew Pt` when a paired room sensor is active).
+  - Replaced flat cycle rows in `#cyclesTableWrap` with clickable **Day Header** summary rows (`tr.cycle-day-header`) that expand/collapse each day's individual cycle rows in place (no duplicate second table, keeping all columns and the in-place **`View`** detail popup with Prev/Next/Close).
+  - Added **`Expand all`** (`#btnCyclesExpandAll`) and **`Collapse all`** (`#btnCyclesCollapseAll`) controls in the Detected AC Cycles header; defaults **collapsed** when `>1` day is shown (instant By Day summary) and **expanded** when a single day is shown.
+  - Added pure helper `computeCyclesTimeOfDay(sensor, res, startTs, endTs)` and a compact, collapsible **`Time of Day`** card (`#cyclesTodCard`, ~120–140px tall) directly above Detected AC Cycles featuring an interactive **24-hour mini bar chart** (`00–23` ON % with hover/tap readout showing hour, ON %, minutes ON, cycles, and avg run) and a slim **4-block footer** (**Overnight** `00–06`, **Morning** `06–12`, **Afternoon** `12–18`, **Evening** `18–24` with ON % and cycle count), strictly from real observed readings.
+- **Stats tab — Side-by-side multi-metric columns with pinned on/off toggles (Ideas row 28):**
+  - Added Sheet-first `SETTINGS.statsMetrics = ["temp", "rh", "dew", "vpd"]` (and `FALLBACK_SETTINGS.statsMetrics`, Control Sheet `statsMetrics` comma-list override, and clean Sign-Out / Reset Defaults reset).
+  - Replaced the single Metric dropdown in the pinned Stats sticky bar (`#statsStickyControls`) with live toggle checkboxes (**Temp**, **RH**, **Dew Pt**, **VPD**; enforces keeping at least 1 metric checked) so metrics can be turned on/off while scrolled down.
+  - Updated **`By Hour of Day (00:00 – 23:00)`**, **`By Day`**, **`Active Sensors Summary`**, and **`Overall Summary`** to render all checked metrics side-by-side (bold **Avg** with compact `Min–Max` subtext per metric, alongside Readings / Listed Gaps) inside `.table-wrap` horizontal-scroll containers (`0px` page overflow on `390×844` mobile), while preserving the visual **Range** bar on `By Hour of Day` and the detailed 4-card Overall Summary when a single metric is checked.
+- Bumped displayed page version to `v00.14.00`. `apps-script/Code.gs` did **not** change (still `SENSOR SCRIPT 1`).
+
+### What Was Tested
+- `node tests/test_apps_script.js` — **PASSED** (`Code.gs` unchanged and verified).
+- `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 console/JS errors):
+  - Verified `computeCyclesByDay` & `computeCyclesTimeOfDay` gap-honest math (observed minutes match `realObservedMin`, exact per-day Total ON / ON % / gap-cut / Avg Room Δ, exact 24-hr & 4-block ON minutes and cycle starts).
+  - Verified multi-day Cycles accordion defaults **collapsed** (2 Day Headers, 0 detail rows visible), clicking a Day Header expands that day's cycles, **`Expand all`** / **`Collapse all`** work, **`1D`** single-day range defaults **expanded**, and **`View`** detail popup works identically.
+  - Verified compact **`Time of Day`** card renders 24 interactive hour bars + 4 time-of-day blocks, tapping hour `08` updates the live readout, and **`Hide`/`Show`** collapses/expands cleanly.
+  - Verified **Stats** defaults to all 4 metrics side-by-side in `By Hour of Day` and `By Day`, toggling checkboxes while scrolled updates columns live, single-metric mode restores the visual **Range** bar, last-metric guard prevents unchecking all metrics, and mocked Control Sheet `statsMetrics` override applies on Sign-In and resets cleanly on Sign-Out.
+  - Verified `0px` page horizontal overflow on `390×844` mobile across Charts, Compare Dates, Stats, and Cycles + desktop & mobile visual screenshot inspection (made-up data only).
+  - All existing GAPS STAY GAPS, stay-signed-in `sessionStorage` auth, clamped zoom/pan + `↩ Back` + timeline slider, distinct line colors + live Filters Colors pickers, sticky tab bar, docked crosshair card, Compare Dates, Running/Daily Avg, Raw lines toggle, Gaps, and mocked Drive tests remain passing.
+
+### What Is Left
+- Ready for the next prompt on `Sensor Analyzer Brain > Prompts`.
+
+---
+
 ## v00.13.00 (Prompt no. 13) — 2026-12-09
 
 ### What Changed

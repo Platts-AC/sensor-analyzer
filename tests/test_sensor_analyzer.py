@@ -219,7 +219,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
 
     page.goto(INDEX_URL)
     version_text = page.locator("#versionBadge").text_content().strip()
-    assert version_text == "v00.13.00", f"Expected v00.13.00, got {version_text}"
+    assert version_text == "v00.14.00", f"Expected v00.14.00, got {version_text}"
     assert page.locator("#driveSignInBox").is_visible(), "Google Sign-In box should be visible when SETTINGS.googleBackend is wired"
 
     # 1. Load 3 made-up CSVs (2 overlapping for Test Alpha + 1 continuous for Test Beta)
@@ -905,11 +905,38 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert stats_pin["scTop"] >= stats_pin["barTop"] - 1 and stats_pin["scBottom"] <= stats_pin["barBottom"] + 2, (
         f"Stats Sensor/Metric controls did not stay pinned inside sticky bar on desktop scroll: {stats_pin}"
     )
-    # Switch Metric while scrolled down and verify By Hour table updates live
-    page.select_option("#statsMetric", "rh")
+    # Verify all 4 metrics render side-by-side by default in By Hour & By Day tables, and pinned checkboxes toggle live while scrolled!
+    hour_cols_all = page.evaluate('() => Array.from(document.querySelectorAll("#statsHourTable th[data-stats-col]")).map(el => el.dataset.statsCol)')
+    day_cols_all = page.evaluate('() => Array.from(document.querySelectorAll("#statsDayTable th[data-stats-col]")).map(el => el.dataset.statsCol)')
+    assert hour_cols_all == ["temp", "rh", "dew", "vpd"], f"Expected 4 side-by-side metrics in By Hour, got {hour_cols_all}"
+    assert day_cols_all == ["temp", "rh", "dew", "vpd"], f"Expected 4 side-by-side metrics in By Day, got {day_cols_all}"
+    assert page.locator("#statsOverallGrid [data-stats-overall-metric]").count() == 4
+    assert "kPa" in page.locator("#statsHourTable").text_content() and "%" in page.locator("#statsHourTable").text_content()
+
+    # Toggle off Dew Pt & VPD while scrolled down -> only Temp & RH remain side-by-side
+    page.uncheck("#chkStatsDew")
+    page.uncheck("#chkStatsVpd")
     page.wait_for_timeout(60)
+    hour_cols_2 = page.evaluate('() => Array.from(document.querySelectorAll("#statsHourTable th[data-stats-col]")).map(el => el.dataset.statsCol)')
+    day_cols_2 = page.evaluate('() => Array.from(document.querySelectorAll("#statsDayTable th[data-stats-col]")).map(el => el.dataset.statsCol)')
+    assert hour_cols_2 == ["temp", "rh"] and day_cols_2 == ["temp", "rh"], f"Expected Temp+RH side-by-side, got {hour_cols_2}/{day_cols_2}"
+
+    # Toggle off Temp -> single-metric RH mode restores visual Range bar on By Hour of Day
+    page.uncheck("#chkStatsTemp")
+    page.wait_for_timeout(60)
+    assert page.locator("#statsHourTable .range-bar-track").count() >= 1, "Single-metric Stats mode must render visual Range bar"
     assert "%" in page.locator("#statsHourTable").text_content()
-    page.select_option("#statsMetric", "temp")
+
+    # Guard: cannot uncheck the last active metric
+    page.click("#chkStatsRh")
+    page.wait_for_timeout(60)
+    assert page.locator("#chkStatsRh").is_checked(), "Must keep at least one Stats metric checked"
+
+    # Restore all 4 metrics checked
+    page.check("#chkStatsTemp")
+    page.check("#chkStatsDew")
+    page.check("#chkStatsVpd")
+    page.wait_for_timeout(60)
     page.evaluate("() => window.scrollTo(0, 0)")
 
     stats_check = page.evaluate(
@@ -1196,6 +1223,7 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
                         "colors.dewPoint": "#0284c7",
                         "colors.runningAvg": "#e11d48",
                         "colors.avgLine": "#0f766e",
+                        "statsMetrics": "temp,dew",
                     },
                     "files": [
                         {"id": fid, "name": file_records[fid][0], "size": len(file_records[fid][1])}
@@ -1286,6 +1314,12 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert sheet_run_avg[0]["color"] == "#e11d48", f"Sheet colors.runningAvg override did not apply: {sheet_run_avg[0]}"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().colors.dewPoint") == "#0284c7"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().colors.avgLine") == "#0f766e"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getState().statsMetrics") == ["temp", "dew"]
+    page.click("#tabStats")
+    page.wait_for_timeout(80)
+    sheet_stats_cols = page.evaluate('() => Array.from(document.querySelectorAll("#statsHourTable th[data-stats-col]")).map(el => el.dataset.statsCol)')
+    assert sheet_stats_cols == ["temp", "dew"], f"Sheet statsMetrics override did not apply to Stats table: {sheet_stats_cols}"
+    page.click("#tabCharts")
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.mode") == "per-chart"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.layout") == "horizontal"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.metrics") == ["dew", "temp", "rh"]
@@ -1348,6 +1382,8 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().colors.dewPoint") == "#0891b2"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().colors.runningAvg") == "#9333ea"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().colors.avgLine") == "#d97706"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().statsMetrics") == ["temp", "rh", "dew", "vpd"]
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getState().statsMetrics") == ["temp", "rh", "dew", "vpd"]
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().layout.summaryCollapsed") is False
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().layout.compareFiltersCollapsed") is True
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().comfort.showDewBand") is True
@@ -1478,13 +1514,95 @@ def run_vent_cycles_tests(browser, vent_file: str, room_file: str):
     assert "-2.0°F" in page.locator("#kpiCyclesRoomImpact").text_content()
     assert "-4.0% RH" in page.locator("#kpiCyclesRoomImpactSub").text_content()
 
+    # 4b. Programmatic verification of computeCyclesByDay & computeCyclesTimeOfDay (gap-honest!)
+    day_and_tod = page.evaluate(
+        """() => {
+        const api = window.__SENSOR_ANALYZER_TEST__;
+        const v = api.getState().sensors.get("Test Supply Vent");
+        const r = api.getState().sensors.get("Test Living Room");
+        const res = api.enrichCyclesWithRoomSensor(api.detectVentCycles(v, v.minTs, v.maxTs), r);
+        return {
+            days: api.computeCyclesByDay(v, res, v.minTs, v.maxTs),
+            tod: api.computeCyclesTimeOfDay(v, res, v.minTs, v.maxTs),
+            realObservedMin: res.realObservedMin
+        };
+    }"""
+    )
+    days_data = day_and_tod["days"]
+    tod_data = day_and_tod["tod"]
+    assert [d["date"] for d in days_data] == ["2026-01-02", "2026-01-04"], f"Expected 2 cycle days, got {days_data}"
+    assert days_data[0]["totalCount"] == 4 and days_data[0]["gapInterruptedCount"] == 1
+    assert abs(days_data[0]["totalOnMin"] - 45.0) < 0.1
+    assert abs(days_data[0]["roomImpact"]["avgDTempF"] - (-2.5)) < 0.05
+    assert days_data[1]["totalCount"] == 1 and abs(days_data[1]["totalOnMin"] - 12.0) < 0.1
+    assert abs(days_data[1]["roomImpact"]["avgDTempF"] - (-1.0)) < 0.05
+    assert len(tod_data["hours"]) == 24 and len(tod_data["blocks"]) == 4
+    assert abs(tod_data["totalObservedMin"] - day_and_tod["realObservedMin"]) < 0.1, (
+        f"Time-of-Day observed min must match realObservedMin (GAPS STAY GAPS): {tod_data['totalObservedMin']} vs {day_and_tod['realObservedMin']}"
+    )
+    morning_block = next(b for b in tod_data["blocks"] if b["key"] == "morning")
+    assert morning_block["cycleStarts"] == 5 and abs(morning_block["onMin"] - 57.0) < 0.1
+
+    # 4c. Compact collapsible Time-of-Day card UI: 24 bars + 4 blocks + hover/tap readout + Hide/Show toggle
+    assert page.locator("#cyclesTodCard").is_visible()
+    tod_box = page.locator("#cyclesTodCard").bounding_box()
+    assert tod_box and tod_box["height"] <= 170, f"Time-of-Day card should stay compact (~120-140px), got {tod_box['height']}px"
+    assert page.locator("#cyclesTodBars .tod-bar-col").count() == 24
+    assert page.locator("#cyclesTodBlocks .tod-block").count() == 4
+    assert "5 cyc" in page.locator('#cyclesTodBlocks [data-tod-block="morning"]').text_content()
+    page.locator('#cyclesTodBars [data-tod-hour="8"]').click()
+    page.wait_for_timeout(40)
+    tod_readout = page.locator("#readoutCyclesTod").text_content()
+    assert "08:00" in tod_readout and "2 cycles" in tod_readout and "ON" in tod_readout, f"Unexpected Time-of-Day readout: {tod_readout}"
+    page.click("#btnToggleCyclesTod")
+    assert page.locator("#cyclesTodBody").is_hidden()
+    page.click("#btnToggleCyclesTod")
+    assert page.locator("#cyclesTodBody").is_visible()
+
+    # 4d. Day-grouped collapsible Detected AC Cycles accordion:
+    # Multi-day range defaults COLLAPSED (2 Day Headers visible, 0 cycle detail rows visible)
+    assert page.locator("#cyclesTableWrap tbody tr.cycle-day-header").count() == 2
+    assert page.locator("#cyclesTableWrap tbody tr.cycle-detail-row").count() == 5
+    assert page.locator("#cyclesTableWrap tbody tr.cycle-detail-row:not(.hidden)").count() == 0, (
+        "Multi-day Cycles accordion must default to collapsed"
+    )
+    day1_hdr = page.locator('#cyclesTableWrap tr.cycle-day-header[data-cycle-day="2026-01-02"]')
+    day1_text = day1_hdr.text_content()
+    assert "2026-01-02" in day1_text and "4" in day1_text and "1 gap-cut" in day1_text and "45 min" in day1_text and "-2.5°F" in day1_text
+
+    # Clicking Day 1 header expands Day 1's 4 cycles while keeping Day 2 collapsed
+    day1_hdr.click()
+    page.wait_for_timeout(50)
+    assert day1_hdr.get_attribute("aria-expanded") == "true"
+    assert page.locator('#cyclesTableWrap tbody tr.cycle-detail-row[data-cycle-day="2026-01-02"]:not(.hidden)').count() == 4
+    assert page.locator('#cyclesTableWrap tbody tr.cycle-detail-row[data-cycle-day="2026-01-04"]:not(.hidden)').count() == 0
+
+    # Expand all / Collapse all buttons work cleanly
+    page.click("#btnCyclesExpandAll")
+    assert page.locator("#cyclesTableWrap tbody tr.cycle-detail-row:not(.hidden)").count() == 5
+    page.click("#btnCyclesCollapseAll")
+    assert page.locator("#cyclesTableWrap tbody tr.cycle-detail-row:not(.hidden)").count() == 0
+
+    # Single-day range (1D preset -> only 2026-01-04) defaults EXPANDED automatically!
+    page.click('#presetGroup [data-preset="1D"]')
+    page.wait_for_timeout(80)
+    assert page.locator("#cyclesTableWrap tbody tr.cycle-day-header").count() == 1
+    assert page.locator("#cyclesTableWrap tbody tr.cycle-detail-row:not(.hidden)").count() == 1, (
+        "Single-day Cycles accordion must default to expanded"
+    )
+
+    # Restore full multi-day range and expand all for detail-row & View modal checks
+    page.click('#presetGroup [data-preset="ALL"]')
+    page.wait_for_timeout(80)
+    assert page.locator("#cyclesTableWrap tbody tr.cycle-detail-row:not(.hidden)").count() == 0
+    page.click("#btnCyclesExpandAll")
+
     table_text = page.locator("#cyclesTableWrap").text_content()
     assert "Room Start" in table_text and "Room Δ" in table_text
     assert "(incl. 35m gap)" in table_text
     assert "Gap-interrupted" in table_text and "Complete" in table_text
-    assert page.locator("#cyclesTableWrap tbody tr").count() == 5
     # Verify Cycle 3 row displays "—" for Room Start and Room Δ because of room sensor gap
-    cycle3_cells = page.locator("#cyclesTableWrap tbody tr").nth(2).locator("td").all_text_contents()
+    cycle3_cells = page.locator("#cyclesTableWrap tbody tr.cycle-detail-row").nth(2).locator("td").all_text_contents()
     assert cycle3_cells[7].strip() == "—" and cycle3_cells[8].strip() == "—", f"Cycle 3 room gap cells must be '—', got {cycle3_cells}"
 
     canvas_box = page.locator("#canvasCycles").bounding_box()
@@ -1565,6 +1683,7 @@ def run_vent_cycles_tests(browser, vent_file: str, room_file: str):
     page.dispatch_event("#inputCycleStartDrop2", "change")
     page.wait_for_timeout(60)
     assert page.locator("#kpiCyclesCount").text_content().strip() == "4", "Restoring threshold should restore 4 complete cycles"
+    page.click("#btnCyclesExpandAll")
 
     # 9. Settings modal Vent sensor untag / re-tag updates room-stats & sensor strip
     page.click("#btnSettings")
@@ -1650,7 +1769,7 @@ def run_tests():
             run_vent_cycles_tests(browser, vent_file, room_pair_file)
             browser.close()
 
-    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.13.00)!")
+    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.14.00)!")
 
 
 if __name__ == "__main__":
