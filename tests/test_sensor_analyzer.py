@@ -219,7 +219,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
 
     page.goto(INDEX_URL)
     version_text = page.locator("#versionBadge").text_content().strip()
-    assert version_text == "v00.12.00", f"Expected v00.12.00, got {version_text}"
+    assert version_text == "v00.13.00", f"Expected v00.13.00, got {version_text}"
     assert page.locator("#driveSignInBox").is_visible(), "Google Sign-In box should be visible when SETTINGS.googleBackend is wired"
 
     # 1. Load 3 made-up CSVs (2 overlapping for Test Alpha + 1 continuous for Test Beta)
@@ -232,6 +232,9 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert page.locator("#kpiGrid").is_visible(), "Frozen inline Summary strip should start expanded"
     assert page.evaluate("() => document.getElementById('rangeControls').contains(document.getElementById('summarySection'))"), (
         "Summary strip must live inside #rangeControls so it stays frozen on scroll"
+    )
+    assert page.evaluate("() => document.getElementById('rangeControls').contains(document.getElementById('tabsBar'))"), (
+        "Tabs bar must live inside sticky #rangeControls on Charts tab"
     )
 
     # Toggle Account/Files drawer open & closed
@@ -247,17 +250,21 @@ def run_local_tests(browser, files, expected_alpha_11h):
     page.click("#btnToggleSummary")
     assert page.locator("#kpiGrid").is_visible()
 
-    # Verify sticky bar AND inline Summary strip stay pinned at top when scrolling down on desktop
+    # Verify sticky bar, tabs bar AND inline Summary strip stay pinned at top when scrolling down on desktop
     page.evaluate("() => window.scrollTo(0, 500)")
     page.wait_for_timeout(80)
     sticky_rect = page.evaluate(
         """() => {
         const bar = document.getElementById('rangeControls').getBoundingClientRect();
+        const tabs = document.getElementById('tabsBar').getBoundingClientRect();
         const sum = document.getElementById('summarySection').getBoundingClientRect();
-        return { barTop: bar.top, barBottom: bar.bottom, sumTop: sum.top, sumBottom: sum.bottom };
+        return { barTop: bar.top, barBottom: bar.bottom, tabsTop: tabs.top, tabsBottom: tabs.bottom, sumTop: sum.top, sumBottom: sum.bottom };
     }"""
     )
     assert -1 <= sticky_rect["barTop"] <= 2, f"Sticky bar did not stay pinned on desktop scroll: {sticky_rect}"
+    assert sticky_rect["tabsTop"] >= sticky_rect["barTop"] - 1 and sticky_rect["tabsTop"] <= 14, (
+        f"Tabs bar did not stay pinned at top of sticky bar on desktop scroll: {sticky_rect}"
+    )
     assert sticky_rect["sumTop"] >= sticky_rect["barTop"] and sticky_rect["sumBottom"] <= sticky_rect["barBottom"] + 2, (
         f"Inline Summary strip did not stay frozen inside sticky bar: {sticky_rect}"
     )
@@ -812,6 +819,50 @@ def run_local_tests(browser, files, expected_alpha_11h):
     day_dots = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRunningAvgHoverDots("canvasTemp")')
     assert len(day_dots) == 4 and all(d["mode"] == "daily" for d in day_dots), f"Expected 4 daily hover dots: {day_dots}"
 
+    # 6c. Distinct default line colors (Raw Temp, Dew Point, Running/Daily Avg, Horizontal Avg) + on-the-fly Filters Colors picker
+    draw_colors = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getChartDrawState("canvasTemp").seriesColors')
+    alpha_temp_col = next(s for s in draw_colors if s["label"] == "Test Alpha" and s["metric"] == "temp")
+    alpha_dew_col = next(s for s in draw_colors if s["label"] == "Test Alpha Dew" and s["metric"] == "dew")
+    assert alpha_temp_col["color"] == "#2563eb", f"Expected default Sensor 1 raw blue, got {alpha_temp_col}"
+    assert alpha_dew_col["color"] == "#0891b2", f"Expected default Dew Point teal, got {alpha_dew_col}"
+    assert alpha_temp_col["runColor"] == "#9333ea", f"Expected default Running Avg purple, got {alpha_temp_col}"
+    assert alpha_temp_col["avgColor"] == "#d97706", f"Expected default Horizontal Avg amber, got {alpha_temp_col}"
+    assert len({alpha_temp_col["color"], alpha_dew_col["color"], alpha_temp_col["runColor"], alpha_temp_col["avgColor"]}) == 4, (
+        "All 4 line roles (Raw, Dew Point, Running Avg, Horizontal Avg) must have distinct default colors"
+    )
+    assert any(d["label"] == "Test Alpha" and d["color"] == "#9333ea" for d in day_dots), (
+        f"Running Avg hover bullseye dot must use role color #9333ea: {day_dots}"
+    )
+
+    # Open inline Filters Colors tray, customize role colors live, verify chart updates, then 1-click Reset colors
+    assert page.locator("#colorsTray").is_hidden()
+    page.click("#btnToggleColors")
+    assert page.locator("#colorsTray").is_visible()
+    page.fill("#pickColorRunAvg", "#16a34a")
+    page.dispatch_event("#pickColorRunAvg", "input")
+    page.fill("#pickColorAvgLine", "#dc2626")
+    page.dispatch_event("#pickColorAvgLine", "input")
+    page.fill("#pickColorDew", "#0284c7")
+    page.dispatch_event("#pickColorDew", "input")
+    page.wait_for_timeout(100)
+    custom_run = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedRunningAvg("canvasTemp")')
+    custom_avgs = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedAvgLines("canvasTemp")')
+    custom_series = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getChartDrawState("canvasTemp").seriesColors')
+    assert next(s for s in custom_run if s["label"] == "Test Alpha" and s["metric"] == "temp")["color"] == "#16a34a"
+    assert next(a for a in custom_avgs if a["label"] == "Test Alpha" and a["metric"] == "temp")["color"] == "#dc2626"
+    assert next(s for s in custom_series if s["label"] == "Test Alpha Dew")["color"] == "#0284c7"
+
+    page.click("#btnResetColors")
+    page.wait_for_timeout(100)
+    reset_series = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getChartDrawState("canvasTemp").seriesColors')
+    reset_alpha = next(s for s in reset_series if s["label"] == "Test Alpha" and s["metric"] == "temp")
+    reset_dew = next(s for s in reset_series if s["label"] == "Test Alpha Dew")
+    assert reset_alpha["runColor"] == "#9333ea" and reset_alpha["avgColor"] == "#d97706" and reset_dew["color"] == "#0891b2", (
+        f"Reset colors failed to restore defaults: {reset_alpha} / {reset_dew}"
+    )
+    page.click("#btnToggleColors")
+    assert page.locator("#colorsTray").is_hidden()
+
     day_check = page.evaluate(
         """() => {
         const api = window.__SENSOR_ANALYZER_TEST__;
@@ -830,12 +881,37 @@ def run_local_tests(browser, files, expected_alpha_11h):
     page.wait_for_timeout(100)
     assert page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedRunningAvg("canvasTemp")') == []
 
-    # 7. Honest stats (strictly real readings only)
+    # 7. Honest stats (strictly real readings only) + pinned Stats Sensor/Metric & sticky tabs on scroll
     page.fill("#rangeStart", "2026-01-02T11:00")
     page.fill("#rangeEnd", "2026-01-02T11:59")
     page.click("#btnApplyRange")
     page.click("#tabStats")
     page.wait_for_timeout(120)
+    assert page.locator("#statsStickyControls").is_visible(), "Pinned Stats Sensor/Metric bar must be visible on Stats tab"
+    assert page.evaluate("() => document.getElementById('rangeControls').contains(document.getElementById('statsStickyControls'))"), (
+        "Stats Sensor/Metric controls must live inside sticky #rangeControls"
+    )
+    page.evaluate("() => window.scrollTo(0, 600)")
+    page.wait_for_timeout(80)
+    stats_pin = page.evaluate(
+        """() => {
+        const bar = document.getElementById('rangeControls').getBoundingClientRect();
+        const tabs = document.getElementById('tabsBar').getBoundingClientRect();
+        const sc = document.getElementById('statsStickyControls').getBoundingClientRect();
+        return { barTop: bar.top, barBottom: bar.bottom, tabsTop: tabs.top, scTop: sc.top, scBottom: sc.bottom };
+    }"""
+    )
+    assert -1 <= stats_pin["barTop"] <= 2 and stats_pin["tabsTop"] <= 14, f"Tabs bar not pinned on Stats desktop scroll: {stats_pin}"
+    assert stats_pin["scTop"] >= stats_pin["barTop"] - 1 and stats_pin["scBottom"] <= stats_pin["barBottom"] + 2, (
+        f"Stats Sensor/Metric controls did not stay pinned inside sticky bar on desktop scroll: {stats_pin}"
+    )
+    # Switch Metric while scrolled down and verify By Hour table updates live
+    page.select_option("#statsMetric", "rh")
+    page.wait_for_timeout(60)
+    assert "%" in page.locator("#statsHourTable").text_content()
+    page.select_option("#statsMetric", "temp")
+    page.evaluate("() => window.scrollTo(0, 0)")
+
     stats_check = page.evaluate(
         """() => {
         const api = window.__SENSOR_ANALYZER_TEST__;
@@ -858,19 +934,29 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert "14:11" in page.locator("#gapsTableWrap").text_content()
     page.click('[data-gap-quick="5"]')
 
-    # 9. Compare Dates: sticky bar stays pinned on scroll, All renders 4 charts + Dew Point band visible on Y-axis + Avg lines + sliding pill
+    # 9. Compare Dates: sticky bar + tabs bar stay pinned on scroll, All renders 4 charts + Dew Point band visible on Y-axis + Avg lines + sliding pill
     page.click("#tabCompare")
     page.wait_for_timeout(120)
     assert page.locator("#compareFiltersPanel").is_hidden(), "Compare Dates pickers panel should start collapsed"
     assert page.locator("#cmpActiveSensorLabel").text_content().strip() == "Test Alpha"
     assert "–" in page.locator("#cmpActiveL1Label").text_content()
     assert "–" in page.locator("#cmpActiveL2Label").text_content()
+    assert page.evaluate("() => document.getElementById('compareStickyBar').contains(document.getElementById('tabsBar'))"), (
+        "Tabs bar must reparent into #compareStickyBar on Compare Dates tab"
+    )
 
-    # Verify Compare Dates sticky bar stays pinned on desktop scroll
+    # Verify Compare Dates sticky bar & tabs bar stay pinned on desktop scroll
     page.evaluate("() => window.scrollTo(0, 600)")
     page.wait_for_timeout(80)
-    cmp_sticky_desktop = page.evaluate("() => document.getElementById('compareStickyBar').getBoundingClientRect().top")
-    assert -1 <= cmp_sticky_desktop <= 2, f"Compare Dates sticky bar did not stay pinned on desktop scroll: top={cmp_sticky_desktop}"
+    cmp_sticky_desktop = page.evaluate(
+        """() => ({
+        barTop: document.getElementById('compareStickyBar').getBoundingClientRect().top,
+        tabsTop: document.getElementById('tabsBar').getBoundingClientRect().top
+    })"""
+    )
+    assert -1 <= cmp_sticky_desktop["barTop"] <= 2 and cmp_sticky_desktop["tabsTop"] <= 14, (
+        f"Compare Dates sticky bar / tabs did not stay pinned on desktop scroll: {cmp_sticky_desktop}"
+    )
     page.evaluate("() => window.scrollTo(0, 0)")
 
     # Expand Dates / Metric panel to change sensor/dates
@@ -940,7 +1026,7 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert "°C" in page.locator("#cmpSub_dew").text_content()
     page.click("#btnUnitF")
 
-    # 11. Mobile layout (390x844): sticky bars stay pinned on both Charts and Compare Dates, 0px horizontal overflow, sliding pill clamped, non-overlapping Avg pills
+    # 11. Mobile layout (390x844): sticky bars + tabs stay pinned on Charts, Compare Dates & Stats, 0px horizontal overflow, sliding pill clamped
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_timeout(120)
 
@@ -949,8 +1035,33 @@ def run_local_tests(browser, files, expected_alpha_11h):
     assert cmp_mob_overflow <= 1, f"Compare Dates mobile horizontal overflow: {cmp_mob_overflow}px"
     page.evaluate("() => window.scrollTo(0, 500)")
     page.wait_for_timeout(80)
-    cmp_sticky_mobile = page.evaluate("() => document.getElementById('compareStickyBar').getBoundingClientRect().top")
-    assert -1 <= cmp_sticky_mobile <= 2, f"Compare Dates sticky bar did not stay pinned on mobile scroll: top={cmp_sticky_mobile}"
+    cmp_sticky_mobile = page.evaluate(
+        """() => ({
+        barTop: document.getElementById('compareStickyBar').getBoundingClientRect().top,
+        tabsTop: document.getElementById('tabsBar').getBoundingClientRect().top
+    })"""
+    )
+    assert -1 <= cmp_sticky_mobile["barTop"] <= 2 and cmp_sticky_mobile["tabsTop"] <= 14, (
+        f"Compare Dates sticky bar / tabs did not stay pinned on mobile scroll: {cmp_sticky_mobile}"
+    )
+    # Tap Stats tab directly from the sticky tab bar while scrolled down on mobile!
+    page.click("#tabStats")
+    page.wait_for_timeout(120)
+    stats_mob_overflow = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
+    assert stats_mob_overflow <= 1, f"Stats mobile horizontal overflow: {stats_mob_overflow}px"
+    page.evaluate("() => window.scrollTo(0, 500)")
+    page.wait_for_timeout(80)
+    stats_mob_pin = page.evaluate(
+        """() => {
+        const bar = document.getElementById('rangeControls').getBoundingClientRect();
+        const tabs = document.getElementById('tabsBar').getBoundingClientRect();
+        const sc = document.getElementById('statsStickyControls').getBoundingClientRect();
+        return { barTop: bar.top, barBottom: bar.bottom, tabsTop: tabs.top, scBottom: sc.bottom };
+    }"""
+    )
+    assert -1 <= stats_mob_pin["barTop"] <= 2 and stats_mob_pin["tabsTop"] <= 14 and stats_mob_pin["scBottom"] <= stats_mob_pin["barBottom"] + 2, (
+        f"Stats sticky bar / tabs / pickers did not stay pinned on mobile scroll: {stats_mob_pin}"
+    )
     page.evaluate("() => window.scrollTo(0, 0)")
 
     page.click("#tabCharts")
@@ -960,17 +1071,18 @@ def run_local_tests(browser, files, expected_alpha_11h):
     overflow_collapsed = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
     assert overflow_collapsed <= 1, f"Mobile horizontal overflow (collapsed): {overflow_collapsed}px"
 
-    # Scroll down on mobile and assert sticky bar AND inline Summary strip stay pinned at top
+    # Scroll down on mobile and assert sticky bar, tabs bar AND inline Summary strip stay pinned at top
     page.evaluate("() => window.scrollTo(0, 450)")
     page.wait_for_timeout(80)
     mob_sticky = page.evaluate(
         """() => {
         const bar = document.getElementById('rangeControls').getBoundingClientRect();
+        const tabs = document.getElementById('tabsBar').getBoundingClientRect();
         const sum = document.getElementById('summarySection').getBoundingClientRect();
-        return { barTop: bar.top, barBottom: bar.bottom, sumTop: sum.top, sumBottom: sum.bottom };
+        return { barTop: bar.top, barBottom: bar.bottom, tabsTop: tabs.top, sumTop: sum.top, sumBottom: sum.bottom };
     }"""
     )
-    assert -1 <= mob_sticky["barTop"] <= 2, f"Sticky bar did not stay pinned on mobile scroll: {mob_sticky}"
+    assert -1 <= mob_sticky["barTop"] <= 2 and mob_sticky["tabsTop"] <= 14, f"Sticky bar / tabs did not stay pinned on mobile scroll: {mob_sticky}"
     assert mob_sticky["sumTop"] >= mob_sticky["barTop"] and mob_sticky["sumBottom"] <= mob_sticky["barBottom"] + 2, (
         f"Inline Summary strip did not stay frozen inside mobile sticky bar: {mob_sticky}"
     )
@@ -983,12 +1095,14 @@ def run_local_tests(browser, files, expected_alpha_11h):
     mob_pill = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getSlidingPill("canvasTemp")')
     assert_docked_above_grid(mob_pill, "Mobile 390x844")
 
-    # Expand Filters & Account drawer on mobile and verify still 0px horizontal overflow
+    # Expand Filters + Colors tray & Account drawer on mobile and verify still 0px horizontal overflow
     page.click("#btnToggleFilters")
+    page.click("#btnToggleColors")
     page.click("#btnAccountDrawer")
     page.wait_for_timeout(100)
     overflow_expanded = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
     assert overflow_expanded <= 1, f"Mobile horizontal overflow (expanded): {overflow_expanded}px"
+    page.click("#btnToggleColors")
     page.click("#btnToggleFilters")
     page.click("#btnAccountDrawer")
 
@@ -1079,6 +1193,9 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
                         "crosshairPill.mode": "per-chart",
                         "crosshairPill.layout": "horizontal",
                         "crosshairPill.metrics": "dew,temp,rh",
+                        "colors.dewPoint": "#0284c7",
+                        "colors.runningAvg": "#e11d48",
+                        "colors.avgLine": "#0f766e",
                     },
                     "files": [
                         {"id": fid, "name": file_records[fid][0], "size": len(file_records[fid][1])}
@@ -1166,6 +1283,9 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.locator("#selRunningAvgMode").input_value() == "daily"
     sheet_run_avg = page.evaluate('() => window.__SENSOR_ANALYZER_TEST__.getRenderedRunningAvg("canvasTemp")')
     assert len(sheet_run_avg) > 0 and sheet_run_avg[0]["mode"] == "daily", f"Sheet runningAvg override did not render: {sheet_run_avg}"
+    assert sheet_run_avg[0]["color"] == "#e11d48", f"Sheet colors.runningAvg override did not apply: {sheet_run_avg[0]}"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().colors.dewPoint") == "#0284c7"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().colors.avgLine") == "#0f766e"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.mode") == "per-chart"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.layout") == "horizontal"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().crosshairPill.metrics") == ["dew", "temp", "rh"]
@@ -1225,6 +1345,9 @@ def run_mocked_drive_backend_tests(browser, csv_contents):
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().runningAvg.enabled") is False
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().runningAvg.mode") == "cumulative"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getState().showRunningAvg") is False
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().colors.dewPoint") == "#0891b2"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().colors.runningAvg") == "#9333ea"
+    assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().colors.avgLine") == "#d97706"
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().layout.summaryCollapsed") is False
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().layout.compareFiltersCollapsed") is True
     assert page.evaluate("() => window.__SENSOR_ANALYZER_TEST__.getConfig().comfort.showDewBand") is True
@@ -1468,12 +1591,13 @@ def run_vent_cycles_tests(browser, vent_file: str, room_file: str):
     pin_desktop = page.evaluate(
         """() => {
         const bar = document.getElementById("rangeControls").getBoundingClientRect();
+        const tabs = document.getElementById("tabsBar").getBoundingClientRect();
         const strip = document.getElementById("cyclesSummarySection").getBoundingClientRect();
-        return { scrollY: window.scrollY, barTop: bar.top, barBottom: bar.bottom, stripTop: strip.top, stripBottom: strip.bottom };
+        return { scrollY: window.scrollY, barTop: bar.top, barBottom: bar.bottom, tabsTop: tabs.top, stripTop: strip.top, stripBottom: strip.bottom };
     }"""
     )
-    assert pin_desktop["barTop"] <= 2 and pin_desktop["stripTop"] >= pin_desktop["barTop"] - 1 and pin_desktop["stripBottom"] <= pin_desktop["barBottom"] + 2, (
-        f"Cycles KPI strip not frozen inside sticky #rangeControls on desktop scroll: {pin_desktop}"
+    assert pin_desktop["barTop"] <= 2 and pin_desktop["tabsTop"] <= 14 and pin_desktop["stripTop"] >= pin_desktop["barTop"] - 1 and pin_desktop["stripBottom"] <= pin_desktop["barBottom"] + 2, (
+        f"Cycles tabs/KPI strip not frozen inside sticky #rangeControls on desktop scroll: {pin_desktop}"
     )
     # Summary button collapses & expands the frozen Cycles KPI strip cleanly
     page.click("#btnToggleSummary")
@@ -1494,12 +1618,13 @@ def run_vent_cycles_tests(browser, vent_file: str, room_file: str):
     pin_mobile = page.evaluate(
         """() => {
         const bar = document.getElementById("rangeControls").getBoundingClientRect();
+        const tabs = document.getElementById("tabsBar").getBoundingClientRect();
         const strip = document.getElementById("cyclesSummarySection").getBoundingClientRect();
-        return { scrollY: window.scrollY, barTop: bar.top, barBottom: bar.bottom, stripTop: strip.top, stripBottom: strip.bottom };
+        return { scrollY: window.scrollY, barTop: bar.top, barBottom: bar.bottom, tabsTop: tabs.top, stripTop: strip.top, stripBottom: strip.bottom };
     }"""
     )
-    assert pin_mobile["barTop"] <= 2 and pin_mobile["stripBottom"] <= pin_mobile["barBottom"] + 2, (
-        f"Cycles KPI strip not frozen inside sticky #rangeControls on mobile scroll: {pin_mobile}"
+    assert pin_mobile["barTop"] <= 2 and pin_mobile["tabsTop"] <= 14 and pin_mobile["stripBottom"] <= pin_mobile["barBottom"] + 2, (
+        f"Cycles tabs/KPI strip not frozen inside sticky #rangeControls on mobile scroll: {pin_mobile}"
     )
     page.evaluate("() => window.scrollTo(0, 0)")
     page.locator('#cyclesTableWrap [data-view-cycle="0"]').click()
@@ -1525,7 +1650,7 @@ def run_tests():
             run_vent_cycles_tests(browser, vent_file, room_pair_file)
             browser.close()
 
-    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.12.00)!")
+    print("ALL SENSOR ANALYZER PLAYWRIGHT TESTS PASSED (v00.13.00)!")
 
 
 if __name__ == "__main__":

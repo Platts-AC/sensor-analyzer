@@ -5,6 +5,37 @@ Format: `vMAJOR.FEATURE.FIX` (`v00.01.00`).
 
 ---
 
+## v00.13.00 (Prompt no. 13) — 2026-12-09
+
+### What Changed
+- **Distinct high-contrast default line colors + on-the-fly color pickers (Ideas row 25):**
+  - Added Sheet-first role colors in `SETTINGS.colors` / `FALLBACK_SETTINGS.colors` (Control Sheet overridable via `colors.dewPoint`, `colors.runningAvg`, `colors.avgLine`, `colors.sensors`):
+    - Raw sensor curves: `SETTINGS.colors.sensors` (Sensor 1 `#2563eb` blue, Sensor 2 `#ea580c` orange, etc.)
+    - Dew Point line & Dew Avg pill: `colors.dewPoint` (`#0891b2` teal; secondary `#db2777`, `#0d9488`, `#ca8a04` for Sensor 2+)
+    - Running / Daily Avg overlay & bullseye hover dots & `Run Avg` readout text: `colors.runningAvg` (`#9333ea` purple; secondary `#059669`, `#7c3aed`, `#e11d48`)
+    - Horizontal Overall Avg dashed line & left-axis value pill: `colors.avgLine` (`#d97706` amber; secondary `#4f46e5`, `#b45309`, `#be123c`)
+  - Added a compact **`Colors ▾`** toggle (`#btnToggleColors`) inside the **Filters** bar opening an inline swatch tray (`#colorsTray`) with live `<input type="color">` pickers for every loaded sensor's raw line plus **Dew Pt**, **Run / Day Avg**, and **Avg line**, plus a 1-click **`Reset colors`** button (`#btnResetColors`).
+  - Mirrored the same color pickers inside the **Settings** modal (`#setColorsTray`), synced live with sensor chips, curves, bullseye dots, horizontal Avg pills, and crosshair cards, and cleanly reset on **Sign Out** / **Reset Defaults**.
+- **Sticky tab bar across every tab + pinned Stats `Sensor` / `Metric` controls (Ideas row 27):**
+  - Integrated `#tabsBar` (`Charts | Compare Dates | Stats | Gaps | Cycles`) as a slim top row inside the active sticky bar (`#rangeControls` on Charts/Stats/Gaps/Cycles; automatically reparented into `#compareStickyBar` on Compare Dates) so switching tabs stays frozen and 1-tap clickable while scrolled down on desktop and mobile.
+  - Moved the Stats tab's **`Sensor`** (`#statsSensor`) and **`Metric`** (`#statsMetric`) dropdowns into `#statsStickyControls` inside sticky `#rangeControls` (visible on Stats tab only) so changing sensor or metric stays pinned while scrolling `By Hour of Day` and `By Day` tables.
+- Bumped displayed page version to `v00.13.00`. `apps-script/Code.gs` did **not** change (still `SENSOR SCRIPT 1`).
+
+### What Was Tested
+- `node tests/test_apps_script.js` — **PASSED** (`Code.gs` unchanged and verified).
+- `python3 tests/test_sensor_analyzer.py` — **PASSED** (0 console/JS errors):
+  - Verified 4 distinct default role colors on `#canvasTemp` (Raw `#2563eb`, Dew Point `#0891b2`, Running Avg `#9333ea`, Horizontal Avg `#d97706`) and matching bullseye hover dot color.
+  - Verified inline **Filters > `Colors`** tray opens, live color picker edits immediately update Running Avg, Horizontal Avg, and Dew Point colors on charts, and **`Reset colors`** restores defaults.
+  - Verified mocked Control Sheet overrides (`colors.dewPoint`, `colors.runningAvg`, `colors.avgLine`) apply on Sign-In and cleanly reset to defaults on Sign-Out.
+  - Verified sticky `#tabsBar` stays pinned and clickable at the top while scrolling on Charts, Compare Dates, Stats, and Cycles (desktop `1280×900` & mobile `390×844`), and Stats `Sensor` & `Metric` stay pinned and interactive while scrolled down, with `0px` mobile horizontal overflow and docked crosshair card bounds (`cardTop >= chartCardTop` & `cardBottom <= canvasTopGridClientY`).
+  - Visually inspected desktop & mobile screenshots (made-up synthetic data only).
+  - All existing GAPS STAY GAPS, stay-signed-in `sessionStorage` auth, clamped zoom/pan + `↩ Back` + timeline slider, frozen Charts & Cycles KPI strips, Compare Dates, Running/Daily Avg, Raw lines toggle, Gaps, Vent Cycles v2, and mocked Drive tests remain passing.
+
+### What Is Left
+- Ready for the next prompt on `Sensor Analyzer Brain > Prompts`.
+
+---
+
 ## v00.12.00 (Prompt no. 12) — 2026-12-07
 
 ### What Changed

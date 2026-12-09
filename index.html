@@ -339,6 +339,80 @@
     gap: 6px;
   }
 
+  .sticky-bar .tabs-bar {
+    margin-top: 0;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #e2e8f0;
+    gap: 4px;
+  }
+
+  .sticky-bar .tab-btn {
+    padding: 3px 10px;
+    font-size: 12px;
+    min-height: 26px;
+    border-radius: 7px;
+  }
+
+  .stats-sticky-controls {
+    border-top: 1px solid var(--border);
+    padding-top: 5px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .stats-sticky-controls select {
+    min-height: 26px;
+    padding: 2px 7px;
+    font-size: 12px;
+  }
+
+  .colors-tray {
+    border-top: 1px solid var(--border);
+    padding-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 7px;
+  }
+
+  .color-swatch-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 8px 2px 5px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .color-swatch-chip input[type="color"] {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+
+  .color-swatch-chip input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  .color-swatch-chip input[type="color"]::-webkit-color-swatch {
+    border: none;
+    border-radius: 50%;
+  }
+
   .sticky-top-row {
     display: flex;
     flex-wrap: wrap;
@@ -352,10 +426,31 @@
       padding: 5px 8px;
       gap: 4px;
     }
+    .sticky-bar .tabs-bar {
+      padding-bottom: 4px;
+      gap: 3px;
+    }
+    .sticky-bar .tab-btn {
+      padding: 2px 7px;
+      font-size: 11px;
+      min-height: 24px;
+    }
     .sticky-bar .btn-sm {
       min-height: 24px;
       padding: 2px 7px;
       font-size: 11px;
+    }
+    .stats-sticky-controls {
+      padding-top: 4px;
+      gap: 4px;
+    }
+    .stats-sticky-controls select {
+      min-height: 24px;
+      padding: 1px 6px;
+      font-size: 11px;
+    }
+    .stats-sticky-controls #statsRangeInfo {
+      display: none;
     }
     .sticky-top-row .preset-group {
       order: 3;
@@ -820,7 +915,7 @@
   .crosshair-card-run {
     font-weight: 600;
     font-size: 9.5px;
-    color: #1d4ed8;
+    color: #9333ea;
     margin-left: 3px;
   }
 
@@ -1514,7 +1609,7 @@
   <header class="header">
     <div class="brand">
       <h1 id="txtTitle">Sensor Analyzer</h1>
-      <span class="version-badge" id="versionBadge">v00.12.00</span>
+      <span class="version-badge" id="versionBadge">v00.13.00</span>
     </div>
     <div class="header-actions">
       <div class="segmented" role="group" aria-label="Temperature Unit">
@@ -1596,17 +1691,17 @@
 
   <!-- Main Workspace (shown once data is loaded) -->
   <main id="workspace" class="hidden">
-    <!-- Mode Tabs -->
-    <nav class="tabs-bar" id="tabsBar">
-      <button type="button" class="tab-btn active" data-tab="charts" id="tabCharts">Charts</button>
-      <button type="button" class="tab-btn" data-tab="compare" id="tabCompare">Compare Dates</button>
-      <button type="button" class="tab-btn" data-tab="stats" id="tabStats">Stats</button>
-      <button type="button" class="tab-btn" data-tab="gaps" id="tabGaps">Gaps</button>
-      <button type="button" class="tab-btn" data-tab="cycles" id="tabCycles">Cycles</button>
-    </nav>
-
-    <!-- Frozen Sticky Range Bar (Charts, Stats, Gaps, Cycles) -->
+    <!-- Frozen Sticky Range & Tabs Bar (Charts, Stats, Gaps, Cycles; tabsBar reparents into compareStickyBar on Compare) -->
     <section class="sticky-bar" id="rangeControls">
+      <!-- Mode Tabs (always frozen at top across every tab) -->
+      <nav class="tabs-bar" id="tabsBar">
+        <button type="button" class="tab-btn active" data-tab="charts" id="tabCharts">Charts</button>
+        <button type="button" class="tab-btn" data-tab="compare" id="tabCompare">Compare Dates</button>
+        <button type="button" class="tab-btn" data-tab="stats" id="tabStats">Stats</button>
+        <button type="button" class="tab-btn" data-tab="gaps" id="tabGaps">Gaps</button>
+        <button type="button" class="tab-btn" data-tab="cycles" id="tabCycles">Cycles</button>
+      </nav>
+
       <div class="sticky-top-row">
         <span class="active-range-badge num" id="activeRangeLabel">—</span>
         <div class="preset-group" id="presetGroup">
@@ -1649,6 +1744,22 @@
         <div class="cycles-kpi-grid" id="cyclesKpiGrid"></div>
       </div>
 
+      <!-- Frozen Stats Sensor & Metric Controls (Stats tab) -->
+      <div class="stats-sticky-controls hidden" id="statsStickyControls">
+        <div class="controls-row">
+          <label style="font-size:11.5px;font-weight:700;color:var(--muted);" id="lblStatsSensor">Sensor</label>
+          <select id="statsSensor"></select>
+          <label style="font-size:11.5px;font-weight:700;color:var(--muted);" id="lblStatsMetric">Metric</label>
+          <select id="statsMetric">
+            <option value="temp">Temperature</option>
+            <option value="rh">Relative Humidity</option>
+            <option value="vpd">VPD (kPa)</option>
+            <option value="dew">Dew Point</option>
+          </select>
+        </div>
+        <div class="status-line" id="statsRangeInfo" style="margin:0;"></div>
+      </div>
+
       <!-- Collapsible Filters Panel -->
       <div class="filters-panel hidden" id="filtersPanel">
         <div class="controls-row" style="justify-content:space-between;">
@@ -1679,7 +1790,12 @@
             <option value="cumulative">Cumulative</option>
             <option value="daily">Day-by-day</option>
           </select>
+          <button type="button" class="btn-sm" id="btnToggleColors" aria-expanded="false">
+            <span id="txtBtnColors">Colors</span> <span id="icoColorsCaret">▾</span>
+          </button>
         </div>
+
+        <div class="colors-tray hidden" id="colorsTray"></div>
       </div>
     </section>
 
@@ -1782,23 +1898,6 @@
 
     <!-- VIEW: STATS -->
     <section id="viewStats" class="hidden">
-      <div class="controls-card">
-        <div class="controls-row" style="justify-content:space-between;">
-          <div class="controls-row">
-            <label style="font-size:12px;font-weight:700;color:var(--muted);" id="lblStatsSensor">Sensor</label>
-            <select id="statsSensor"></select>
-            <label style="font-size:12px;font-weight:700;color:var(--muted);" id="lblStatsMetric">Metric</label>
-            <select id="statsMetric">
-              <option value="temp">Temperature</option>
-              <option value="rh">Relative Humidity</option>
-              <option value="vpd">VPD (kPa)</option>
-              <option value="dew">Dew Point</option>
-            </select>
-          </div>
-          <div class="status-line" id="statsRangeInfo" style="margin:0;"></div>
-        </div>
-      </div>
-
       <div class="section-card" id="statsAllSensorsCard">
         <h3 id="txtStatsAllSensors">Active Sensors Summary (Active Range)</h3>
         <div class="table-wrap" id="statsAllSensorsTable"></div>
@@ -1978,6 +2077,10 @@
         </select>
       </div>
       <div class="field" style="grid-column:1/-1;border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
+        <label>Line &amp; Overlay Colors (Charts)</label>
+        <div class="colors-tray" id="setColorsTray" style="border-top:none;padding-top:2px;"></div>
+      </div>
+      <div class="field" style="grid-column:1/-1;border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
         <label>Crosshair Readout Layout (Charts)</label>
         <select id="setPillLayout">
           <option value="vertical">Compact stacked card above chart grid</option>
@@ -2072,7 +2175,7 @@
    Code defaults below act ONLY as fallbacks if a key is omitted.
    ============================================================================ */
 const SETTINGS = {
-  version: "v00.12.00",
+  version: "v00.13.00",
   googleBackend: {
     clientId: "518028041919-d6dir799lk0ml484ni3l6fuapj404dij.apps.googleusercontent.com",
     webAppUrl: "https://script.google.com/macros/s/AKfycbxBUOYLecKap83XcAKbXeqMWZQqurBCjRaD6AEVUOzmLBcSzzrgOXM02KMxYsgMX-ts/exec",
@@ -2154,6 +2257,12 @@ const SETTINGS = {
     ],
     compareLine1: "#2563eb",
     compareLine2: "#ea580c",
+    dewPoint: "#0891b2",         // Cool teal for Dew Point line (distinct from blue Raw Temp)
+    dewPointSecondary: ["#db2777", "#0d9488", "#ca8a04"],
+    runningAvg: "#9333ea",       // Rich purple for Running / Daily Avg overlay
+    runningAvgSecondary: ["#059669", "#7c3aed", "#e11d48"],
+    avgLine: "#d97706",          // Warm amber for Horizontal Overall Avg dashed line & pill
+    avgLineSecondary: ["#4f46e5", "#b45309", "#be123c"],
     comfortBand: "rgba(34, 197, 94, 0.11)",
     comfortBorder: "rgba(22, 163, 74, 0.30)",
     dewComfortBand: "rgba(14, 165, 233, 0.11)",
@@ -2251,7 +2360,7 @@ const SETTINGS = {
    FALLBACK SETTINGS (used only if a key is missing from SETTINGS / Sheet)
    ============================================================================ */
 const FALLBACK_SETTINGS = {
-  version: "v00.12.00",
+  version: "v00.13.00",
   googleBackend: { clientId: "", webAppUrl: "", batchMaxBytes: 4194304, batchMaxFiles: 10, maxConcurrentBatches: 2 },
   units: { temp: "F", vpd: "kPa" },
   gap: { expectedIntervalSec: 60, lineBreakMultiplier: 1.5, listMinMinutes: 5, showGapBandsOnChart: true },
@@ -2267,6 +2376,9 @@ const FALLBACK_SETTINGS = {
   colors: {
     sensors: ["#2563eb", "#ea580c", "#059669", "#9333ea", "#dc2626", "#0891b2", "#ca8a04", "#db2777"],
     compareLine1: "#2563eb", compareLine2: "#ea580c",
+    dewPoint: "#0891b2", dewPointSecondary: ["#db2777", "#0d9488", "#ca8a04"],
+    runningAvg: "#9333ea", runningAvgSecondary: ["#059669", "#7c3aed", "#e11d48"],
+    avgLine: "#d97706", avgLineSecondary: ["#4f46e5", "#b45309", "#be123c"],
     comfortBand: "rgba(34, 197, 94, 0.11)", comfortBorder: "rgba(22, 163, 74, 0.30)",
     dewComfortBand: "rgba(14, 165, 233, 0.11)", dewComfortBorder: "rgba(2, 132, 199, 0.34)",
     cycleBand: "rgba(37, 99, 235, 0.13)", cycleBorder: "rgba(37, 99, 235, 0.42)",
@@ -2413,6 +2525,8 @@ const FALLBACK_SETTINGS = {
     filtersCollapsed: CFG.layout.filtersCollapsed,
     compareFiltersCollapsed: CFG.layout.compareFiltersCollapsed,
     summaryCollapsed: CFG.layout.summaryCollapsed,
+    colorsTrayOpen: false,
+    sensorColorOverrides: {},
     hoverTs: null,
     hoverCanvasId: null,
     // Compare Dates state
@@ -2576,6 +2690,67 @@ const FALLBACK_SETTINGS = {
   function getSensorDisplayName(rawName) {
     if (CFG.sensorNames && CFG.sensorNames[rawName]) return CFG.sensorNames[rawName];
     return rawName;
+  }
+
+  function normalizeHexColor(val, fallback) {
+    const raw = String(val || "").trim().toLowerCase();
+    if (/^#[0-9a-f]{6}$/.test(raw)) return raw;
+    if (/^#[0-9a-f]{3}$/.test(raw)) {
+      return `#${raw[1]}${raw[1]}${raw[2]}${raw[2]}${raw[3]}${raw[3]}`;
+    }
+    return fallback || "#2563eb";
+  }
+
+  function getSensorRawColor(sensor, idx) {
+    const palette = (CFG.colors && Array.isArray(CFG.colors.sensors) && CFG.colors.sensors.length)
+      ? CFG.colors.sensors
+      : FALLBACK_SETTINGS.colors.sensors;
+    const base = normalizeHexColor(palette[idx % palette.length], "#2563eb");
+    if (sensor && state.sensorColorOverrides && state.sensorColorOverrides[sensor.key]) {
+      return normalizeHexColor(state.sensorColorOverrides[sensor.key], base);
+    }
+    return base;
+  }
+
+  function syncSensorColorsFromConfig() {
+    const all = getAllSensors();
+    for (let i = 0; i < all.length; i++) {
+      all[i].color = getSensorRawColor(all[i], i);
+    }
+  }
+
+  function getOverlayRoleColor(role, sensorIdx) {
+    const idx = Math.max(0, Number(sensorIdx) || 0);
+    const c = (CFG.colors && typeof CFG.colors === "object") ? CFG.colors : FALLBACK_SETTINGS.colors;
+    const fb = FALLBACK_SETTINGS.colors;
+    if (role === "dewPoint") {
+      if (idx === 0) return normalizeHexColor(c.dewPoint, fb.dewPoint);
+      const sec = Array.isArray(c.dewPointSecondary) && c.dewPointSecondary.length ? c.dewPointSecondary : fb.dewPointSecondary;
+      return normalizeHexColor(sec[(idx - 1) % sec.length], fb.dewPointSecondary[0]);
+    }
+    if (role === "runningAvg") {
+      if (idx === 0) return normalizeHexColor(c.runningAvg, fb.runningAvg);
+      const sec = Array.isArray(c.runningAvgSecondary) && c.runningAvgSecondary.length ? c.runningAvgSecondary : fb.runningAvgSecondary;
+      return normalizeHexColor(sec[(idx - 1) % sec.length], fb.runningAvgSecondary[0]);
+    }
+    if (role === "avgLine") {
+      if (idx === 0) return normalizeHexColor(c.avgLine, fb.avgLine);
+      const sec = Array.isArray(c.avgLineSecondary) && c.avgLineSecondary.length ? c.avgLineSecondary : fb.avgLineSecondary;
+      return normalizeHexColor(sec[(idx - 1) % sec.length], fb.avgLineSecondary[0]);
+    }
+    return "#2563eb";
+  }
+
+  function resetCustomColors() {
+    const base = deepMerge(FALLBACK_SETTINGS, typeof SETTINGS !== "undefined" ? SETTINGS : {});
+    const sheetMerged = applyFlatSheetSettings(base, lastSheetSettings);
+    CFG.colors = deepClone(sheetMerged.colors);
+    state.sensorColorOverrides = {};
+    syncSensorColorsFromConfig();
+    renderSensorStrip();
+    renderColorsTray("colorsTray", true);
+    renderActiveView();
+    showToast("Line colors reset to defaults.");
   }
 
   function extractSensorNameFromFilename(fileName) {
@@ -2944,7 +3119,9 @@ const FALLBACK_SETTINGS = {
     state.summaryCollapsed = CFG.layout.summaryCollapsed;
     state.ventTagsExplicit = Boolean(CFG.ventCycles && Array.isArray(CFG.ventCycles.ventSensors) && CFG.ventCycles.ventSensors.length > 0);
     state.cyclesCompareSensorKey = null;
+    state.sensorColorOverrides = {};
     state.activePreset = CFG.defaults.rangePreset;
+    syncSensorColorsFromConfig();
     applyStaticText();
   }
 
@@ -3182,7 +3359,10 @@ const FALLBACK_SETTINGS = {
     state.filtersCollapsed = CFG.layout.filtersCollapsed;
     state.compareFiltersCollapsed = CFG.layout.compareFiltersCollapsed;
     state.summaryCollapsed = CFG.layout.summaryCollapsed;
+    state.colorsTrayOpen = false;
+    state.sensorColorOverrides = {};
     state.ventTagsExplicit = Boolean(CFG.ventCycles && Array.isArray(CFG.ventCycles.ventSensors) && CFG.ventCycles.ventSensors.length > 0);
+    syncSensorColorsFromConfig();
     renderAll();
     showToast("Signed out and cleared readings from browser memory.");
   }
@@ -4106,6 +4286,13 @@ const FALLBACK_SETTINGS = {
     const instanceMeta = {
       spec, pad, plotW, plotH, cssW, cssH,
       avgLines: [], runningAvgSeries: [], runningAvgHoverDots: [],
+      seriesColors: (seriesList || []).map(s => ({
+        label: s.label,
+        metric: s.metric || metric,
+        color: s.color,
+        avgColor: s.avgColor || s.color,
+        runColor: s.runColor || s.color
+      })),
       rawLinesDrawn: spec.showRawLines !== false,
       slidingPill: null, yAxisMin: null, yAxisMax: null
     };
@@ -4202,7 +4389,7 @@ const FALLBACK_SETTINGS = {
             : `${avg.toFixed(1)}°`;
         avgLines.push({
           label: ser.label,
-          color: ser.color,
+          color: ser.avgColor || ser.color,
           metric: mType,
           isDashed: Boolean(ser.dashed),
           tagText: ser.dashed ? `Dew ${avgTagBase}` : avgTagBase,
@@ -4439,6 +4626,7 @@ const FALLBACK_SETTINGS = {
 
         const lw = ser.dashed ? Math.max(1.4, baseWidth - 0.5) : baseWidth;
         const alpha = ser.dashed ? Math.min(0.78, baseAlpha) : baseAlpha;
+        const runStrokeColor = ser.runColor || ser.color;
         let totalPts = 0;
         const segSummaries = [];
 
@@ -4466,8 +4654,8 @@ const FALLBACK_SETTINGS = {
 
           // Distinct running-average curve (dash-dot in cumulative mode, crisp solid step in daily mode)
           ctx.save();
-          ctx.strokeStyle = ser.color;
-          ctx.fillStyle = ser.color;
+          ctx.strokeStyle = runStrokeColor;
+          ctx.fillStyle = runStrokeColor;
           ctx.lineWidth = lw;
           ctx.globalAlpha = alpha;
           ctx.lineJoin = "round";
@@ -4494,6 +4682,7 @@ const FALLBACK_SETTINGS = {
         renderedRunAvg.push({
           label: ser.label,
           metric: ser.metric || metric,
+          color: runStrokeColor,
           mode: runMode,
           segmentCount: res.segments.length,
           pointCount: totalPts,
@@ -4597,20 +4786,22 @@ const FALLBACK_SETTINGS = {
             const px = toX(runHit.x);
             const py = toY(runHit.val);
             const outerR = ser.dashed ? 3.8 : 4.6;
+            const runDotColor = ser.runColor || ser.color;
             ctx.beginPath();
             ctx.arc(px, py, outerR, 0, Math.PI * 2);
             ctx.fillStyle = "#ffffff";
             ctx.fill();
             ctx.lineWidth = 2;
-            ctx.strokeStyle = ser.color;
+            ctx.strokeStyle = runDotColor;
             ctx.stroke();
             ctx.beginPath();
             ctx.arc(px, py, 1.7, 0, Math.PI * 2);
-            ctx.fillStyle = ser.color;
+            ctx.fillStyle = runDotColor;
             ctx.fill();
             instanceMeta.runningAvgHoverDots.push({
               label: ser.label,
               metric: ser.metric || metric,
+              color: runDotColor,
               mode: item.mode,
               x: px,
               y: py,
@@ -4926,6 +5117,7 @@ const FALLBACK_SETTINGS = {
       let hdrExtra = "";
       let bodyHtml = "";
 
+      const defaultRunColor = getOverlayRoleColor("runningAvg", 0);
       const fmtCellVal = (r, isComp) => {
         if (r.isGap) return `<span class="crosshair-card-gap-txt">${escapeHtml(CFG.text.noReadingGap)}</span>`;
         if (r.isMuted) return `<span style="color:var(--muted);">${escapeHtml(CFG.text.noReadingRange)}</span>`;
@@ -4933,11 +5125,12 @@ const FALLBACK_SETTINGS = {
         const hasRun = showRun && r.runStatus === "ok" && r.runValue;
         const runTxt = hasRun ? (isComp ? r.compactRunValue : r.runValue) : "";
         const rLbl = isComp ? runShort : runTag;
+        const rCol = r.runColor || defaultRunColor;
         if (!showRaw && hasRun) {
-          return `<span class="crosshair-card-run" style="margin-left:0;">${escapeHtml(rLbl)} ${escapeHtml(runTxt)}</span>`;
+          return `<span class="crosshair-card-run" style="margin-left:0;color:${rCol};">${escapeHtml(rLbl)} ${escapeHtml(runTxt)}</span>`;
         }
         if (hasRun) {
-          return `${escapeHtml(rawTxt)}<span class="crosshair-card-run">${escapeHtml(rLbl)} ${escapeHtml(runTxt)}</span>`;
+          return `${escapeHtml(rawTxt)}<span class="crosshair-card-run" style="color:${rCol};">${escapeHtml(rLbl)} ${escapeHtml(runTxt)}</span>`;
         }
         return escapeHtml(rawTxt);
       };
@@ -5632,6 +5825,89 @@ const FALLBACK_SETTINGS = {
     btnSummary.setAttribute("aria-expanded", String(!state.summaryCollapsed));
     btnSummary.classList.toggle("btn-toggle-active", !state.summaryCollapsed);
     document.getElementById("icoSummaryCaret").textContent = !state.summaryCollapsed ? "▴" : "▾";
+
+    const colorsOpen = Boolean(state.colorsTrayOpen && state.activeTab === "charts");
+    const colorsTrayEl = document.getElementById("colorsTray");
+    if (colorsTrayEl) colorsTrayEl.classList.toggle("hidden", !colorsOpen);
+    const btnColors = document.getElementById("btnToggleColors");
+    if (btnColors) {
+      btnColors.setAttribute("aria-expanded", String(colorsOpen));
+      btnColors.classList.toggle("btn-toggle-active", colorsOpen);
+    }
+    const icoColors = document.getElementById("icoColorsCaret");
+    if (icoColors) icoColors.textContent = colorsOpen ? "▴" : "▾";
+  }
+
+  function renderColorsTray(containerId, liveApply) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    syncSensorColorsFromConfig();
+    const all = getAllSensors();
+    const parts = [];
+
+    all.forEach((s, idx) => {
+      const hex = normalizeHexColor(getSensorRawColor(s, idx), "#2563eb");
+      const idAttr = liveApply ? ` id="pickColorSensor_${idx}"` : "";
+      parts.push(
+        `<label class="color-swatch-chip" title="Raw line color for ${escapeHtml(getSensorDisplayName(s.key))}">` +
+        `<input type="color"${idAttr} data-color-sensor="${escapeHtml(s.key)}" value="${hex}">` +
+        `<span>${escapeHtml(getSensorDisplayName(s.key))}</span></label>`
+      );
+    });
+
+    const roles = [
+      { role: "dewPoint", label: "Dew Pt", id: "pickColorDew", title: "Dew Point line color" },
+      { role: "runningAvg", label: "Run / Day Avg", id: "pickColorRunAvg", title: "Running / Daily Average overlay color" },
+      { role: "avgLine", label: "Avg line", id: "pickColorAvgLine", title: "Horizontal Overall Avg dashed line & pill color" }
+    ];
+    for (const r of roles) {
+      const hex = getOverlayRoleColor(r.role, 0);
+      const idAttr = liveApply ? ` id="${r.id}"` : "";
+      parts.push(
+        `<label class="color-swatch-chip" title="${escapeHtml(r.title)}">` +
+        `<input type="color"${idAttr} data-color-role="${r.role}" value="${hex}">` +
+        `<span>${escapeHtml(r.label)}</span></label>`
+      );
+    }
+
+    if (liveApply) {
+      parts.push(`<button type="button" class="btn-sm" id="btnResetColors" style="margin-left:auto;">Reset colors</button>`);
+    }
+    el.innerHTML = parts.join("");
+
+    if (liveApply) {
+      const onSensorColorChange = (e) => {
+        const key = e.target.getAttribute("data-color-sensor");
+        const val = normalizeHexColor(e.target.value, "#2563eb");
+        if (!key) return;
+        state.sensorColorOverrides[key] = val;
+        syncSensorColorsFromConfig();
+        renderSensorStrip();
+        if (state.activeTab === "charts") renderMainCharts(null);
+        else renderActiveView();
+      };
+      el.querySelectorAll("input[data-color-sensor]").forEach(inp => {
+        inp.addEventListener("input", onSensorColorChange);
+        inp.addEventListener("change", onSensorColorChange);
+      });
+
+      const onRoleColorChange = (e) => {
+        const role = e.target.getAttribute("data-color-role");
+        if (!role) return;
+        const val = normalizeHexColor(e.target.value, getOverlayRoleColor(role, 0));
+        if (!CFG.colors || typeof CFG.colors !== "object") CFG.colors = deepClone(FALLBACK_SETTINGS.colors);
+        CFG.colors[role] = val;
+        if (state.activeTab === "charts") renderMainCharts(null);
+        else renderActiveView();
+      };
+      el.querySelectorAll("input[data-color-role]").forEach(inp => {
+        inp.addEventListener("input", onRoleColorChange);
+        inp.addEventListener("change", onRoleColorChange);
+      });
+
+      const btnReset = document.getElementById("btnResetColors");
+      if (btnReset) btnReset.addEventListener("click", resetCustomColors);
+    }
   }
 
   function applyStaticText() {
@@ -5852,7 +6128,8 @@ const FALLBACK_SETTINGS = {
         const segRes = computeRunningAvgSegments(ser.x, ser.y, runAvgOpts.xMin, runAvgOpts.xMax, ser.breakMs, runMode);
         const rHit = lookupRunningAvgValueAtX(segRes.segments, hit, ser.breakMs);
         if (rHit.status === "ok" && Number.isFinite(rHit.val)) {
-          runExtra = ` <span style="color:#1d4ed8;font-weight:600;">(${runTag} ${formatVal(rHit.val, ser.metric || metric)})</span>`;
+          const rCol = ser.runColor || getOverlayRoleColor("runningAvg", 0);
+          runExtra = ` <span style="color:${rCol};font-weight:600;">(${runTag} ${formatVal(rHit.val, ser.metric || metric)})</span>`;
         }
       }
       return `<span class="readout-item">${dot}<span>${escapeHtml(ser.label)}:</span> <strong>${formatVal(hit.val, ser.metric || metric)}</strong>${runExtra}${extraTime}</span>`;
@@ -5958,9 +6235,10 @@ const FALLBACK_SETTINGS = {
     const showRun = Boolean(runAvgOpts && runAvgOpts.enabled);
     const runMode = showRun && runAvgOpts.mode === "daily" ? "daily" : "cumulative";
     const metrics = metricKeys.map(k => ({ key: k, label: PILL_SHORT_LABELS[k] || k }));
-    const sensors = active.map(s => {
+    const sensors = active.map((s, sIdx) => {
       const stepMs = (s.expectedIntervalSec || 60) * 1000;
       const breakMs = getLineBreakMs(s);
+      const sRunColor = getOverlayRoleColor("runningAvg", sIdx);
       const hits = metrics.map(m => {
         const arr = getMetricArray(s, m.key);
         const hit = lookupReadingAtX(s.ts, arr, hoverTs, breakMs, stepMs);
@@ -5976,10 +6254,10 @@ const FALLBACK_SETTINGS = {
       const firstStatus = hits[0] ? hits[0].hit.status : "none";
       const rows = hits.map(h => {
         if (h.hit.status === "gap") {
-          return { key: h.key, label: h.label, value: CFG.text.noReadingGap, compactValue: "Gap", runStatus: "gap", runValue: "", compactRunValue: "", isGap: true, isMuted: false };
+          return { key: h.key, label: h.label, value: CFG.text.noReadingGap, compactValue: "Gap", runStatus: "gap", runValue: "", compactRunValue: "", runColor: sRunColor, isGap: true, isMuted: false };
         }
         if (h.hit.status === "none") {
-          return { key: h.key, label: h.label, value: CFG.text.noReadingRange, compactValue: "—", runStatus: "none", runValue: "", compactRunValue: "", isGap: false, isMuted: true };
+          return { key: h.key, label: h.label, value: CFG.text.noReadingRange, compactValue: "—", runStatus: "none", runValue: "", compactRunValue: "", runColor: sRunColor, isGap: false, isMuted: true };
         }
         const runOk = h.runHit && h.runHit.status === "ok" && Number.isFinite(h.runHit.val);
         return {
@@ -5990,6 +6268,7 @@ const FALLBACK_SETTINGS = {
           runStatus: runOk ? "ok" : "none",
           runValue: runOk ? formatVal(h.runHit.val, h.key) : "",
           compactRunValue: runOk ? formatCompactCardValue(h.runHit.val, h.key) : "",
+          runColor: sRunColor,
           isGap: false,
           isMuted: false
         };
@@ -6201,6 +6480,7 @@ const FALLBACK_SETTINGS = {
   }
 
   function renderMainCharts(dragRange) {
+    syncSensorColorsFromConfig();
     const active = getActiveSensors();
     const chartsStack = document.getElementById("chartsStack");
     const cardTemp = document.getElementById("cardTemp");
@@ -6281,15 +6561,20 @@ const FALLBACK_SETTINGS = {
     // 1. Temperature (+ optional Dew Point)
     if (state.showTemp || state.showDew) {
       const series = [];
-      for (const s of active) {
+      for (let sIdx = 0; sIdx < active.length; sIdx++) {
+        const s = active[sIdx];
         const stepMs = (s.expectedIntervalSec || 60) * 1000;
         const breakMs = getLineBreakMs(s);
         const name = getSensorDisplayName(s.key);
+        const rawColor = s.color;
+        const dewColor = getOverlayRoleColor("dewPoint", sIdx);
+        const runColor = getOverlayRoleColor("runningAvg", sIdx);
+        const avgColor = getOverlayRoleColor("avgLine", sIdx);
         if (state.showTemp) {
-          series.push({ label: name, color: s.color, x: s.ts, y: getMetricArray(s, "temp"), breakMs, stepMs, metric: "temp", lineWidth: 2 });
+          series.push({ label: name, color: rawColor, avgColor, runColor, x: s.ts, y: getMetricArray(s, "temp"), breakMs, stepMs, metric: "temp", lineWidth: 2 });
         }
         if (state.showDew) {
-          series.push({ label: `${name} Dew`, color: s.color, x: s.ts, y: getMetricArray(s, "dew"), breakMs, stepMs, metric: "dew", dashed: true, lineWidth: 1.5, alpha: 0.72 });
+          series.push({ label: `${name} Dew`, color: dewColor, avgColor: dewColor, runColor, x: s.ts, y: getMetricArray(s, "dew"), breakMs, stepMs, metric: "dew", dashed: true, lineWidth: 1.6, alpha: 0.85 });
         }
       }
       document.getElementById("readoutTemp").innerHTML = buildReadoutHtml(state.hoverTs, series, "temp", false, runAvgOpts);
@@ -6323,9 +6608,11 @@ const FALLBACK_SETTINGS = {
 
     // 2. Relative Humidity
     if (state.showRh) {
-      const series = active.map(s => ({
+      const series = active.map((s, sIdx) => ({
         label: getSensorDisplayName(s.key),
         color: s.color,
+        avgColor: getOverlayRoleColor("avgLine", sIdx),
+        runColor: getOverlayRoleColor("runningAvg", sIdx),
         x: s.ts,
         y: s.rh,
         breakMs: getLineBreakMs(s),
@@ -6361,9 +6648,11 @@ const FALLBACK_SETTINGS = {
 
     // 3. VPD (comfort band optional — off by default for residential HVAC)
     if (state.showVpd) {
-      const series = active.map(s => ({
+      const series = active.map((s, sIdx) => ({
         label: getSensorDisplayName(s.key),
         color: s.color,
+        avgColor: getOverlayRoleColor("avgLine", sIdx),
+        runColor: getOverlayRoleColor("runningAvg", sIdx),
         x: s.ts,
         y: s.vpd,
         breakMs: getLineBreakMs(s),
@@ -7392,6 +7681,16 @@ const FALLBACK_SETTINGS = {
      ========================================================================== */
   function setActiveTab(tab) {
     state.activeTab = tab;
+    const tabsBar = document.getElementById("tabsBar");
+    const rangeControls = document.getElementById("rangeControls");
+    const compareStickyBar = document.getElementById("compareStickyBar");
+    if (tabsBar) {
+      if (tab === "compare" && compareStickyBar) {
+        if (tabsBar.parentElement !== compareStickyBar) compareStickyBar.prepend(tabsBar);
+      } else if (rangeControls) {
+        if (tabsBar.parentElement !== rangeControls) rangeControls.prepend(tabsBar);
+      }
+    }
     document.querySelectorAll("#tabsBar .tab-btn").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.tab === tab);
     });
@@ -7402,6 +7701,8 @@ const FALLBACK_SETTINGS = {
     document.getElementById("viewCycles").classList.toggle("hidden", tab !== "cycles");
     document.getElementById("rangeControls").classList.toggle("hidden", tab === "compare");
     document.getElementById("chartOptionsRow").classList.toggle("hidden", tab !== "charts");
+    const statsStickyEl = document.getElementById("statsStickyControls");
+    if (statsStickyEl) statsStickyEl.classList.toggle("hidden", tab !== "stats");
     document.getElementById("btnToggleSummary").classList.toggle("hidden", tab !== "charts" && tab !== "cycles");
     document.getElementById("btnZoomBack").classList.toggle("hidden", tab !== "charts" && tab !== "cycles");
     renderCollapsibleState();
@@ -7436,9 +7737,11 @@ const FALLBACK_SETTINGS = {
       document.getElementById("loadStatus").classList.add("hidden");
       return;
     }
+    syncSensorColorsFromConfig();
     ensureSelectionsValid();
     populateSensorDropdowns();
     renderSensorStrip();
+    renderColorsTray("colorsTray", true);
     setActiveTab(state.activeTab);
     syncRangeInputs();
     renderActiveView();
@@ -7536,6 +7839,7 @@ const FALLBACK_SETTINGS = {
     document.getElementById("setVentStopRebound").value = vc.stopReboundF;
     document.getElementById("setVentMinMin").value = vc.minCycleMinutes;
 
+    renderColorsTray("setColorsTray", false);
     document.getElementById("settingsModal").classList.add("open");
   }
 
@@ -7588,6 +7892,19 @@ const FALLBACK_SETTINGS = {
       layout: pillLayout,
       metrics: selectedPillMetrics.length ? selectedPillMetrics : deepClone(FALLBACK_SETTINGS.crosshairPill.metrics)
     };
+
+    if (!CFG.colors || typeof CFG.colors !== "object") {
+      CFG.colors = deepClone(FALLBACK_SETTINGS.colors);
+    }
+    document.querySelectorAll("#setColorsTray input[data-color-sensor]").forEach(inp => {
+      const key = inp.getAttribute("data-color-sensor");
+      if (key) state.sensorColorOverrides[key] = normalizeHexColor(inp.value, "#2563eb");
+    });
+    document.querySelectorAll("#setColorsTray input[data-color-role]").forEach(inp => {
+      const role = inp.getAttribute("data-color-role");
+      if (role) CFG.colors[role] = normalizeHexColor(inp.value, getOverlayRoleColor(role, 0));
+    });
+    syncSensorColorsFromConfig();
 
     if (!CFG.ventCycles || typeof CFG.ventCycles !== "object") {
       CFG.ventCycles = deepClone(FALLBACK_SETTINGS.ventCycles);
@@ -7676,6 +7993,13 @@ const FALLBACK_SETTINGS = {
       state.summaryCollapsed = !state.summaryCollapsed;
       renderCollapsibleState();
     });
+    const btnToggleColors = document.getElementById("btnToggleColors");
+    if (btnToggleColors) {
+      btnToggleColors.addEventListener("click", () => {
+        state.colorsTrayOpen = !state.colorsTrayOpen;
+        renderCollapsibleState();
+      });
+    }
 
     document.getElementById("btnChooseFolder").addEventListener("click", () => inputFolder.click());
     document.getElementById("btnEmptyFolder").addEventListener("click", () => inputFolder.click());
@@ -7967,9 +8291,12 @@ const FALLBACK_SETTINGS = {
       state.filtersCollapsed = CFG.layout.filtersCollapsed;
       state.compareFiltersCollapsed = CFG.layout.compareFiltersCollapsed;
       state.summaryCollapsed = CFG.layout.summaryCollapsed;
+      state.colorsTrayOpen = false;
+      state.sensorColorOverrides = {};
       state.ventTagsExplicit = Boolean(CFG.ventCycles && Array.isArray(CFG.ventCycles.ventSensors) && CFG.ventCycles.ventSensors.length > 0);
       state.cyclesCompareSensorKey = null;
       lastCyclesCache = null;
+      syncSensorColorsFromConfig();
       closeSettingsModal();
       renderAll();
       showToast("Settings reset to defaults.");
@@ -8027,7 +8354,11 @@ const FALLBACK_SETTINGS = {
     getChartDrawState: (canvasId) => {
       const c = document.getElementById(canvasId);
       const meta = c ? chartInstances.get(c) : null;
-      return meta ? { rawLinesDrawn: Boolean(meta.rawLinesDrawn), runningAvgCount: (meta.runningAvgSeries || []).length } : null;
+      return meta ? {
+        rawLinesDrawn: Boolean(meta.rawLinesDrawn),
+        runningAvgCount: (meta.runningAvgSeries || []).length,
+        seriesColors: meta.seriesColors ? meta.seriesColors.map(x => Object.assign({}, x)) : []
+      } : null;
     },
     getSlidingPill: (canvasId) => {
       const c = document.getElementById(canvasId);
